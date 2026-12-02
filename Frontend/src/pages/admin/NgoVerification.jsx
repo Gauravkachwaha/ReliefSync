@@ -1,9 +1,13 @@
 import React, { useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { Card, Badge, Button, Tabs, Spinner, EmptyState, ErrorState, ConfirmDialog } from "../../components/ui";
-import { useNgoQueue, useUpdateNgoVerification } from "../../hooks/api/useSuperAdmin";
+import { Badge, Button, ConfirmDialog, DataTable, EmptyState, ErrorState, KeyValue, PageHeader, Pagination, Sheet, Tabs } from "../../components/ui";
+import { StatusBadge } from "../../components/domain";
+import { useNgoQueuePage, useUpdateNgoVerification } from "../../hooks/api/useSuperAdmin";
 import { useToast } from "../../context/ToastContext";
+import { categoryLabel } from "../../utils/categories";
+import { formatDateTime } from "../../utils/format";
 
+const PAGE_SIZE = 20;
 const TABS = [
   { value: "PENDING", label: "Pending" },
   { value: "VERIFIED", label: "Verified" },
@@ -12,94 +16,115 @@ const TABS = [
 
 export default function NgoVerification() {
   const [status, setStatus] = useState("PENDING");
-  const { data: ngos, isLoading, isError, refetch } = useNgoQueue(status);
-  const updateVerification = useUpdateNgoVerification();
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useNgoQueuePage(status, { page, limit: PAGE_SIZE });
+  const update = useUpdateNgoVerification();
   const toast = useToast();
-  const [confirm, setConfirm] = useState(null); // { ngoId, decision }
+  const [selectedId, setSelectedId] = useState(null);
+  const [confirm, setConfirm] = useState(null); // { ngo, decision }
 
-  const handleConfirm = async () => {
+  const rows = data?.items || [];
+  const selected = rows.find((n) => n._id === selectedId);
+
+  const decide = async () => {
     try {
-      const res = await updateVerification.mutateAsync({
-        ngoId: confirm.ngoId,
-        verificationStatus: confirm.decision,
-      });
-      if (res.success) toast.success(`NGO marked ${confirm.decision}`);
+      const res = await update.mutateAsync({ ngoId: confirm.ngo._id, verificationStatus: confirm.decision });
+      if (res.success) {
+        toast.success(`${confirm.ngo.name} ${confirm.decision === "VERIFIED" ? "verified" : "rejected"}`);
+        setSelectedId(null);
+      }
     } catch (err) {
-      toast.error("Action failed", err.message);
+      toast.error("That did not go through", err.message);
     } finally {
       setConfirm(null);
     }
   };
 
-  return (
-    <div className="flex flex-col gap-6 animate-fade-up">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+  const columns = [
+    {
+      key: "name",
+      header: "Organisation",
+      cell: (n) => (
         <div>
-          <h1 className="text-2xl font-semibold">NGO Verification</h1>
-          <p className="text-text-secondary text-sm mt-1">Approve or reject organizations requesting network access.</p>
+          <div className="font-medium">{n.name}</div>
+          <div className="text-xs text-ink-muted break-all">{n.email}</div>
         </div>
-        <Tabs value={status} onChange={setStatus} options={TABS} />
+      ),
+    },
+    { key: "areas", header: "Service areas", cell: (n) => (n.serviceAreas?.length ? n.serviceAreas.join(", ") : "Not specified") },
+    { key: "types", header: "Helps with", priority: 2, cell: (n) => n.supportedCategories?.map(categoryLabel).join(", ") || "—" },
+    { key: "status", header: "Status", cell: (n) => <StatusBadge status={n.verificationStatus} /> },
+    { key: "registered", header: "Registered", priority: 2, cell: (n) => formatDateTime(n.createdAt) },
+  ];
+
+  return (
+    <div>
+      <PageHeader eyebrow="NGO verification" title="Verify organisations" description="Only verified NGOs are offered cases. Open an organisation to review it before deciding." />
+
+      <div className="mb-4">
+        <Tabs label="Verification status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={TABS} />
       </div>
 
-      {isLoading ? (
-        <Spinner size="lg" />
-      ) : isError ? (
-        <ErrorState message="Couldn't load NGOs." onRetry={refetch} />
-      ) : !ngos?.length ? (
-        <EmptyState icon={ShieldCheck} title="All Clear" message={`No NGOs with status ${status.toLowerCase()}.`} />
+      {isError ? (
+        <ErrorState message={error?.message || "We could not load NGOs."} onRetry={refetch} />
       ) : (
-        <div className="flex flex-col gap-4">
-          {ngos.map((ngo) => (
-            <Card key={ngo._id}>
-              <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-                <div>
-                  <h4 className="font-bold text-base">{ngo.name}</h4>
-                  <p className="text-[11px] text-text-dim mt-0.5">{ngo.email} · {ngo.phone}</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {ngo.supportedCategories?.map((c, i) => <Badge key={i} status={c} tone="medium" />)}
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-3 mb-4 text-xs">
-                <div className="rounded-lg bg-surface-input border border-border px-3 py-2">
-                  <div className="text-text-dim font-bold uppercase text-[9px] mb-1">Service Areas</div>
-                  {ngo.serviceAreas?.join(", ") || "General dispatch area"}
-                </div>
-                <div className="rounded-lg bg-surface-input border border-border px-3 py-2">
-                  <div className="text-text-dim font-bold uppercase text-[9px] mb-1">Capacity</div>
-                  {ngo.capacityConfig?.maxConcurrentCases || 10} concurrent cases
-                </div>
-                <div className="rounded-lg bg-surface-input border border-border px-3 py-2">
-                  <div className="text-text-dim font-bold uppercase text-[9px] mb-1">Response SLA</div>
-                  {ngo.responseSlaMinutes || 60} minutes
-                </div>
-              </div>
-
-              {status === "PENDING" && (
-                <div className="flex justify-end gap-3 pt-3 border-t border-border">
-                  <Button variant="danger" size="sm" onClick={() => setConfirm({ ngoId: ngo._id, decision: "REJECTED" })}>
-                    Reject Registration
-                  </Button>
-                  <Button size="sm" onClick={() => setConfirm({ ngoId: ngo._id, decision: "VERIFIED" })}>
-                    Verify NGO
-                  </Button>
-                </div>
-              )}
-            </Card>
-          ))}
+        <div className={isPlaceholderData ? "opacity-60 transition-opacity" : ""}>
+          <DataTable
+            caption="NGOs by verification status"
+            columns={columns}
+            rows={rows}
+            loading={isLoading}
+            getRowKey={(n) => n._id}
+            onRowClick={(n) => setSelectedId(n._id)}
+            empty={<EmptyState icon={ShieldCheck} title={`No ${status.toLowerCase()} NGOs`} message={status === "PENDING" ? "New registrations appear here for review." : "Nothing to show for this status."} />}
+          />
+          <Pagination pagination={data?.pagination} onPageChange={setPage} label="NGOs" />
         </div>
       )}
 
+      <Sheet isOpen={Boolean(selected)} onClose={() => setSelectedId(null)} title="Organisation">
+        {selected && (
+          <div className="flex flex-col gap-5">
+            <div>
+              <h3 className="text-lg font-display">{selected.name}</h3>
+              <div className="mt-2"><StatusBadge status={selected.verificationStatus} /></div>
+            </div>
+            <KeyValue
+              items={[
+                { label: "Email", value: selected.email },
+                { label: "Phone", value: selected.phone, mono: true },
+                { label: "Address", value: selected.address },
+                { label: "Service areas", value: selected.serviceAreas?.join(", ") },
+                { label: "Capacity", value: selected.capacityConfig?.maxConcurrentCases ? `${selected.capacityConfig.maxConcurrentCases} cases at once` : null },
+                { label: "Response commitment", value: selected.responseSlaMinutes ? `${selected.responseSlaMinutes} minutes` : null },
+                { label: "Registered", value: formatDateTime(selected.createdAt) },
+              ]}
+            />
+            <div>
+              <h4 className="eyebrow mb-1.5">Helps with</h4>
+              <div className="flex flex-wrap gap-1">
+                {selected.supportedCategories?.map((c) => <Badge key={c} tone="low" label={categoryLabel(c)} />)}
+              </div>
+            </div>
+            {selected.verificationStatus === "PENDING" && (
+              <div className="flex gap-2 border-t border-border pt-4">
+                <Button variant="accent" onClick={() => setConfirm({ ngo: selected, decision: "VERIFIED" })}>Verify</Button>
+                <Button variant="danger" onClick={() => setConfirm({ ngo: selected, decision: "REJECTED" })}>Reject</Button>
+              </div>
+            )}
+          </div>
+        )}
+      </Sheet>
+
       <ConfirmDialog
-        isOpen={!!confirm}
+        isOpen={Boolean(confirm)}
         onClose={() => setConfirm(null)}
-        onConfirm={handleConfirm}
-        title={confirm?.decision === "VERIFIED" ? "Verify this NGO?" : "Reject this NGO?"}
-        message="This decision affects whether the organization can receive auto-routed cases."
-        confirmLabel={confirm?.decision === "VERIFIED" ? "Verify" : "Reject"}
+        onConfirm={decide}
+        title={confirm?.decision === "VERIFIED" ? `Verify ${confirm?.ngo.name}?` : `Reject ${confirm?.ngo.name}?`}
+        message={confirm?.decision === "VERIFIED" ? "It will start receiving case offers that match its profile." : "It will not receive any cases, and its team will see the rejection."}
+        confirmLabel={confirm?.decision === "VERIFIED" ? "Verify NGO" : "Reject NGO"}
         danger={confirm?.decision === "REJECTED"}
-        loading={updateVerification.isPending}
+        loading={update.isPending}
       />
     </div>
   );

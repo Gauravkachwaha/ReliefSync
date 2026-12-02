@@ -6,6 +6,10 @@ import {
   submitComplaintFeedback,
   submitComplaintClarification,
 } from "../controllers/publicComplaintController.js";
+import {
+  getComplaintSubmissionRateLimitConfig,
+  getComplaintTrackingRateLimitConfig,
+} from "../config/rateLimitConfig.js";
 import validate from "../middlewares/validate.js";
 import {
   clarificationBody,
@@ -18,8 +22,7 @@ import {
 const router = express.Router();
 
 const complaintSubmissionLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 5,
+  ...getComplaintSubmissionRateLimitConfig(),
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -31,8 +34,7 @@ const complaintSubmissionLimiter = rateLimit({
 });
 
 const complaintTrackingLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
+  ...getComplaintTrackingRateLimitConfig(),
   standardHeaders: true,
   legacyHeaders: false,
   message: {

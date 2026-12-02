@@ -15,3 +15,19 @@ export function getAuthRateLimitConfig() {
     max: getPositiveIntegerEnv("AUTH_RATE_LIMIT_MAX", 10, 10000),
   };
 }
+
+export function getComplaintSubmissionRateLimitConfig() {
+  return {
+    windowMs: 15 * 60 * 1000,
+    // Defaults to 5 submissions per window per IP. Only raise it for load tests.
+    max: getPositiveIntegerEnv("PUBLIC_SUBMIT_RATE_LIMIT_MAX", 5, 1000000),
+  };
+}
+
+export function getComplaintTrackingRateLimitConfig() {
+  return {
+    windowMs: 15 * 60 * 1000,
+    // Defaults to 30 tracking requests per window per IP. Only raise it for load tests.
+    max: getPositiveIntegerEnv("PUBLIC_TRACKING_RATE_LIMIT_MAX", 30, 1000000),
+  };
+}

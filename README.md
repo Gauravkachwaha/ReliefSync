@@ -351,6 +351,24 @@ GitHub Actions (`.github/workflows/`) runs these per project on every push to `m
 
 ---
 
+## 🐳 Docker
+
+```bash
+cp .env.compose.example .env            # then fill in the three secrets (openssl rand -hex 32)
+docker compose up --build               # mongo, redis, ai-service, backend (:5000), worker, escalation-worker
+docker compose --profile seed run --rm seed-admin   # create the super admin from SUPER_ADMIN_* in .env
+docker compose --profile seed run --rm seed-demo    # optional demo NGO/volunteer data (local use only)
+cd Frontend && npm run dev              # the SPA runs outside compose on :5173
+```
+
+- Data lives in the `mongo-data` and `redis-data` volumes, and downloaded model weights in `model-cache`. `docker compose down -v` deletes them.
+- The first AI request downloads the models (several hundred MB); the AI service reports healthy before that, so the first complaint can be slow.
+- The AI service is not published to the host. Check it through the API: `curl localhost:5000/api/health/ai-service`.
+- The stack runs with `NODE_ENV=production`: the server refuses to start unless `JWT_SECRET` and `JWT_REFRESH_SECRET` are set and different. Compose reports a missing variable by name.
+- **Status:** these files were written without Docker available and have not been built or run. Report any build error as a bug.
+
+---
+
 ## ☁️ Deployment
 
 The stack is split into 5 deployable pieces: **Frontend** (Vercel), **Backend API + 2 background workers** (Render), **AI microservice** (Render), **MongoDB** (Atlas), **Redis** (Upstash).

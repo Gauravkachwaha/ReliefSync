@@ -1,39 +1,77 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 
-export function Sidebar({ eyebrow, title, items }) {
+const linkClass = (isActive, layout) =>
+  [
+    "relative flex items-center rounded-md text-sm font-medium transition-colors",
+    layout === "rail" ? "justify-center h-11 w-11 mx-auto" : "gap-3 px-3 min-h-11",
+    isActive ? "bg-accent-50 text-accent-700" : "text-ink-secondary hover:bg-surface-subtle hover:text-ink",
+  ].join(" ");
+
+function NavCount({ count, className = "" }) {
+  if (!(count > 0)) return null;
   return (
-    <aside className="hidden md:flex md:flex-col w-64 shrink-0 border-r border-border bg-canvas px-4 py-7 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
-      <div className="px-2 mb-6">
-        <div className="text-[0.65rem] font-bold uppercase tracking-widest text-text-dim">{eyebrow}</div>
-        <div className="text-xl font-display font-bold">{title}</div>
-      </div>
-      <nav className="flex flex-col gap-1">
-        {items.map((item) => (
+    <span className={`bg-ink text-canvas text-[11px] font-semibold px-1.5 rounded-full min-w-5 text-center tabular ${className}`}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+/** The nav list itself, shared by the desktop sidebar, the tablet rail and the mobile drawer. */
+export function NavList({ items, layout = "full", onNavigate }) {
+  return (
+    <ul className={`flex flex-col ${layout === "rail" ? "gap-1.5" : "gap-1"}`}>
+      {items.map((item) => (
+        <li key={item.to}>
           <NavLink
-            key={item.to}
             to={item.to}
             end={item.end}
-            className={({ isActive }) =>
-              [
-                "flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-text text-canvas shadow-sm font-semibold"
-                  : "text-text-secondary hover:bg-black/5 hover:text-text",
-              ].join(" ")
-            }
+            onClick={onNavigate}
+            title={layout === "rail" ? item.label : undefined}
+            aria-label={layout === "rail" ? `${item.label}${item.count > 0 ? `, ${item.count} waiting` : ""}` : undefined}
+            className={({ isActive }) => linkClass(isActive, layout)}
           >
-            <item.icon size={16} />
-            <span className="flex-1">{item.label}</span>
-            {item.count > 0 && (
-              <span className="bg-danger text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                {item.count}
-              </span>
+            {({ isActive }) => (
+              <>
+                {isActive && <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-accent-600" />}
+                <item.icon size={18} aria-hidden="true" className="shrink-0" />
+                {layout === "rail" ? (
+                  <NavCount count={item.count} className="absolute -top-1 -right-1" />
+                ) : (
+                  <>
+                    <span className="flex-1">{item.label}</span>
+                    <NavCount count={item.count} />
+                  </>
+                )}
+              </>
             )}
           </NavLink>
-        ))}
-      </nav>
-    </aside>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 248px sidebar from lg, 72px icon rail on tablets. Hidden on phones (drawer + tabs take over). */
+export function Sidebar({ eyebrow, title, items }) {
+  return (
+    <>
+      <aside aria-label="Primary" className="hidden lg:flex lg:flex-col w-62 shrink-0 border-r border-border bg-canvas px-3 py-6 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+        <div className="px-3 mb-5">
+          <div className="eyebrow">{eyebrow}</div>
+          <div className="font-display text-xl mt-1 truncate">{title}</div>
+        </div>
+        <nav aria-label={eyebrow}>
+          <NavList items={items} />
+        </nav>
+      </aside>
+
+      <aside aria-label="Primary" className="hidden md:flex lg:hidden flex-col w-[72px] shrink-0 border-r border-border bg-canvas py-5 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+        <nav aria-label={eyebrow}>
+          <NavList items={items} layout="rail" />
+        </nav>
+      </aside>
+    </>
   );
 }
 

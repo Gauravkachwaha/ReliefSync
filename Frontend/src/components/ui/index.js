@@ -10,6 +10,7 @@ export { default as SegmentedControl } from "./SegmentedControl";
 export { default as CountdownChip } from "./CountdownChip";
 export { Label, FieldGroup, Input, Textarea, Select } from "./Field";
 export { default as Sidebar } from "./Sidebar";
+export { default as BottomTabs } from "./BottomTabs";
 export { Brand, AppTopbar } from "./Topbar";
 export { ToastViewport } from "./Toast";
 export { default as PageHeader } from "./PageHeader";

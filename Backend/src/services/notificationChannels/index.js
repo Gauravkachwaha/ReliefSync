@@ -16,10 +16,4 @@ const CHANNELS = {
 
 export const getChannel = (name) => CHANNELS[name] || null;
 
-export class NotificationSkipped extends Error {
-  constructor(reason) {
-    super(reason);
-    this.name = "NotificationSkipped";
-    this.reason = reason;
-  }
-}
+export { NotificationSkipped } from "./errors.js";

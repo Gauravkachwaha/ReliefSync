@@ -184,7 +184,8 @@ describe("notification outbox", () => {
     });
 
     it("marks a failed delivery FAILED and allows a retry", async () => {
-      const notification = await create({ channel: "SMS" });
+      // WHATSAPP has no provider yet, so delivery fails like any provider error would.
+      const notification = await create({ channel: "WHATSAPP" });
 
       await expect(notificationService.deliverNotification(notification._id)).rejects.toThrow(
         /not implemented/,

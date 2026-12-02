@@ -94,7 +94,7 @@ class NotificationRepository {
     );
   }
 
-  async markSent(notificationId) {
+  async markSent(notificationId, { providerMessageId = null, deliveryStatus = null } = {}) {
     return await NotificationLog.findByIdAndUpdate(
       notificationId,
       {
@@ -103,12 +103,33 @@ class NotificationRepository {
           sentAt: new Date(),
           failedAt: null,
           lastError: null,
+          providerMessageId,
+          deliveryStatus,
         },
       },
       {
         returnDocument: "after",
         runValidators: true,
       },
+    );
+  }
+
+  // Deliberately not sent: final, no retry, reason kept for the audit log.
+  async markSkipped(notificationId, reason) {
+    return await NotificationLog.findByIdAndUpdate(
+      notificationId,
+      { $set: { status: "CANCELLED", skipReason: String(reason).slice(0, 100), lastError: null } },
+      { returnDocument: "after", runValidators: true },
+    );
+  }
+
+  // Provider callbacks may arrive late, twice or out of order: only move an
+  // ACCEPTED message to a final state, never back.
+  async updateDeliveryStatus(providerMessageId, deliveryStatus) {
+    return await NotificationLog.findOneAndUpdate(
+      { providerMessageId, deliveryStatus: { $in: [null, "ACCEPTED"] } },
+      { $set: { deliveryStatus, ...(deliveryStatus === "DELIVERED" && { deliveredAt: new Date() }) } },
+      { returnDocument: "after" },
     );
   }
 

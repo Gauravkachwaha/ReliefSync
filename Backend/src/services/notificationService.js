@@ -1,5 +1,5 @@
 import notificationRepository from "../repositories/notificationRepository.js";
-import { getChannel } from "./notificationChannels/index.js";
+import { getChannel, NotificationSkipped } from "./notificationChannels/index.js";
 
 import { enqueueNotificationDelivery } from "../queues/reliefBackgroundQueue.js";
 import { getNotificationRequeueConfig } from "../config/notificationRequeueConfig.js";
@@ -115,9 +115,9 @@ class NotificationService {
         throw new Error(`Channel ${notification.channel} is not implemented yet`);
       }
 
-      await channel.send(notification);
+      const result = (await channel.send(notification)) || {};
 
-      await notificationRepository.markSent(notification._id);
+      await notificationRepository.markSent(notification._id, result);
 
       return {
         delivered: true,
@@ -126,6 +126,11 @@ class NotificationService {
         type: notification.type,
       };
     } catch (error) {
+      if (error instanceof NotificationSkipped) {
+        await notificationRepository.markSkipped(notification._id, error.reason);
+        return { delivered: false, notificationId: notification._id, reason: error.reason };
+      }
+
       await notificationRepository.markFailed(notification._id, error.message);
 
       throw error;

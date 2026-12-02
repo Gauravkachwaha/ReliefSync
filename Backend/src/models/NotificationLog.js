@@ -126,6 +126,30 @@ const notificationLogSchema = new mongoose.Schema(
       maxlength: 1000,
     },
 
+    // Provider-side delivery tracking (SMS today). deliveryStatus moves forward only.
+    providerMessageId: {
+      type: String,
+      default: null,
+    },
+
+    deliveryStatus: {
+      type: String,
+      enum: [null, "ACCEPTED", "DELIVERED", "FAILED", "UNDELIVERABLE"],
+      default: null,
+    },
+
+    deliveredAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Why a notification was deliberately not sent (for example NO_SMS_CONSENT).
+    skipReason: {
+      type: String,
+      default: null,
+      maxlength: 100,
+    },
+
     bullMqJobId: {
       type: String,
       default: null,
@@ -165,6 +189,9 @@ notificationLogSchema.index({
 
 // Backs the paginated list filters and the newest-first sort.
 notificationLogSchema.index({ createdAt: -1, _id: -1 });
+notificationLogSchema.index({ providerMessageId: 1 }, { partialFilterExpression: { providerMessageId: { $type: "string" } } });
+// Backs the per-channel daily cap.
+notificationLogSchema.index({ channel: 1, status: 1, sentAt: -1 });
 notificationLogSchema.index({ complaintId: 1, createdAt: -1 });
 notificationLogSchema.index({ status: 1, createdAt: -1 });
 

@@ -14,3 +14,4 @@ export { Brand, AppTopbar } from "./Topbar";
 export { ToastViewport } from "./Toast";
 export { default as PageHeader } from "./PageHeader";
 export { default as InlineAlert } from "./InlineAlert";
+export { default as DataTable } from "./DataTable";

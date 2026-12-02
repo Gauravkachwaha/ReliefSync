@@ -1,119 +1,163 @@
 import React, { useEffect, useState } from "react";
-import { Check } from "lucide-react";
-import { Card, Button, FieldGroup, Input, Spinner, ErrorState } from "../../components/ui";
+import { Button, DetailSkeleton, ErrorState, FieldGroup, InlineAlert, Input, PageHeader } from "../../components/ui";
+import { StatusBadge } from "../../components/domain";
 import { useNgoProfile, useUpdateNgoProfile } from "../../hooks/api/useNgo";
 import { useToast } from "../../context/ToastContext";
+import { getFieldErrors } from "../../services/api";
+import { CATEGORIES } from "../../utils/categories";
 
-const CATEGORIES = [
-  { v: "MEDICAL_SUPPORT", l: "Medical Support" },
-  { v: "FOOD_RELIEF", l: "Food & Water Relief" },
-  { v: "SHELTER_SUPPORT", l: "Shelter Support" },
-  { v: "DISASTER_RELIEF", l: "Disaster Relief" },
-  { v: "WOMEN_CHILD_SAFETY", l: "Women & Child Safety" },
-  { v: "CIVIC_GRIEVANCE", l: "Civic Grievance" },
-  { v: "GENERAL_SUPPORT", l: "General Support" },
-];
+const toList = (value) => value.split(",").map((a) => a.trim()).filter(Boolean);
+const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+
+const Section = ({ title, description, children }) => (
+  <section className="grid gap-4 border-t border-border py-6 first:border-0 first:pt-0 md:grid-cols-[14rem_1fr] md:gap-8">
+    <div>
+      <h2 className="text-base font-semibold font-sans">{title}</h2>
+      {description && <p className="mt-1 text-sm text-ink-secondary">{description}</p>}
+    </div>
+    <div className="flex flex-col gap-4">{children}</div>
+  </section>
+);
 
 export default function Settings() {
-  const { data: ngo, isLoading, isError, refetch } = useNgoProfile();
+  const { data: ngo, isLoading, isError, error, refetch } = useNgoProfile();
   const update = useUpdateNgoProfile();
   const toast = useToast();
 
   const [categories, setCategories] = useState([]);
   const [areas, setAreas] = useState("");
-  const [maxCases, setMaxCases] = useState(10);
+  const [maxCases, setMaxCases] = useState("");
   const [autoDispatch, setAutoDispatch] = useState(false);
-  const [sla, setSla] = useState(60);
+  const [sla, setSla] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState("");
 
+  // Load the saved values from the backend; nothing here is a made-up default.
   useEffect(() => {
-    if (ngo) {
-      setCategories(ngo.supportedCategories || []);
-      setAreas((ngo.serviceAreas || []).join(", "));
-      setMaxCases(ngo.capacityConfig?.maxConcurrentCases ?? 10);
-      setAutoDispatch(!!ngo.capacityConfig?.autoDispatchEnabled);
-      setSla(ngo.responseSlaMinutes ?? 60);
-    }
+    if (!ngo) return;
+    setCategories(ngo.supportedCategories || []);
+    setAreas((ngo.serviceAreas || []).join(", "));
+    setMaxCases(String(ngo.capacityConfig?.maxConcurrentCases ?? ""));
+    setAutoDispatch(Boolean(ngo.capacityConfig?.autoDispatchEnabled));
+    setSla(String(ngo.responseSlaMinutes ?? ""));
   }, [ngo]);
 
-  const toggleCat = (v) => setCategories((p) => (p.includes(v) ? p.filter((c) => c !== v) : [...p, v]));
+  const toggleCat = (value) => setCategories((prev) => (prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value]));
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const dirty =
+    Boolean(ngo) &&
+    (!sameSet(categories, ngo.supportedCategories || []) ||
+      areas.trim() !== (ngo.serviceAreas || []).join(", ") ||
+      Number(maxCases) !== (ngo.capacityConfig?.maxConcurrentCases ?? 0) ||
+      autoDispatch !== Boolean(ngo.capacityConfig?.autoDispatchEnabled) ||
+      Number(sla) !== (ngo.responseSlaMinutes ?? 0));
+
+  const reset = () => {
+    setCategories(ngo.supportedCategories || []);
+    setAreas((ngo.serviceAreas || []).join(", "));
+    setMaxCases(String(ngo.capacityConfig?.maxConcurrentCases ?? ""));
+    setAutoDispatch(Boolean(ngo.capacityConfig?.autoDispatchEnabled));
+    setSla(String(ngo.responseSlaMinutes ?? ""));
+    setFieldErrors({});
+    setFormError("");
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setFieldErrors({});
+    setFormError("");
+    if (categories.length === 0) {
+      setFieldErrors({ supportedCategories: "Choose at least one type of help." });
+      return;
+    }
     try {
       await update.mutateAsync({
         supportedCategories: categories,
-        serviceAreas: areas.split(",").map((a) => a.trim()).filter(Boolean),
+        serviceAreas: toList(areas),
         capacityConfig: { maxConcurrentCases: Number(maxCases), autoDispatchEnabled: autoDispatch },
         responseSlaMinutes: Number(sla),
       });
-      toast.success("Settings saved", "Your NGO routing configuration was updated.");
+      toast.success("Settings saved", "New cases will be routed using these settings.");
     } catch (err) {
-      toast.error("Save failed", err.message);
+      const errors = getFieldErrors(err);
+      setFieldErrors(errors);
+      setFormError(Object.keys(errors).length ? "Please fix the highlighted fields." : err.message);
     }
   };
 
-  if (isLoading) return <Spinner size="lg" />;
-  if (isError) return <ErrorState message="Couldn't load NGO profile." onRetry={refetch} />;
+  if (isLoading) {
+    return (
+      <div>
+        <PageHeader eyebrow="Settings" title="Routing settings" />
+        <DetailSkeleton rows={6} />
+      </div>
+    );
+  }
+  if (isError) return <ErrorState message={error?.message || "We could not load your NGO profile."} onRetry={refetch} />;
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-up max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-semibold">NGO Settings</h1>
-        <p className="text-text-secondary text-sm mt-1">
-          Control what kinds of cases get routed to {ngo?.name || "your organization"} and how many you can handle.
-        </p>
-      </div>
+    <div className="max-w-4xl pb-24">
+      <PageHeader eyebrow="Settings" title="Routing settings" description={`Control which cases are offered to ${ngo?.name || "your organisation"} and how many you can take on.`} />
 
-      <Card>
-        <form onSubmit={handleSave} className="flex flex-col gap-5">
-          <FieldGroup label="Supported Categories">
-            <div className="grid sm:grid-cols-2 gap-2">
+      {ngo.verificationStatus !== "VERIFIED" && (
+        <InlineAlert tone="warning" title="Your organisation is not verified yet" className="mb-6">
+          You will not be offered cases until the platform team verifies you. Current status: <StatusBadge status={ngo.verificationStatus} />
+        </InlineAlert>
+      )}
+
+      <form onSubmit={handleSave} noValidate>
+        {formError && <InlineAlert tone="error" title="Could not save" className="mb-4">{formError}</InlineAlert>}
+
+        <Section title="What you help with" description="Cases are only offered if their type matches.">
+          <FieldGroup label="Types of help" error={fieldErrors.supportedCategories}>
+            <div className="grid gap-2 sm:grid-cols-2">
               {CATEGORIES.map((c) => (
-                <button
-                  key={c.v}
-                  type="button"
-                  onClick={() => toggleCat(c.v)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border justify-start transition-colors ${
-                    categories.includes(c.v)
-                      ? "bg-primary border-transparent text-white"
-                      : "bg-black/5 border-border text-text-secondary hover:border-border-hover"
-                  }`}
-                >
-                  <span className="h-4 w-4 rounded border border-current/40 flex items-center justify-center shrink-0">
-                    {categories.includes(c.v) && <Check size={11} />}
-                  </span>
-                  {c.l}
-                </button>
+                <label key={c.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border-strong px-3 text-sm has-[:checked]:border-accent-600 has-[:checked]:bg-accent-50">
+                  <input type="checkbox" checked={categories.includes(c.value)} onChange={() => toggleCat(c.value)} className="h-4 w-4 accent-accent-600" />
+                  {c.label}
+                </label>
               ))}
             </div>
           </FieldGroup>
+        </Section>
 
-          <FieldGroup label="Service Areas (comma-separated)">
+        <Section title="Where you work" description="Areas are matched against the location people give.">
+          <FieldGroup label="Service areas" hint="Separate areas with commas." error={fieldErrors.serviceAreas}>
             <Input value={areas} onChange={(e) => setAreas(e.target.value)} placeholder="e.g. Sector 4, Sector 7" />
           </FieldGroup>
+        </Section>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Max Concurrent Cases">
+        <Section title="Capacity and response" description="Used when deciding how many cases to offer you and when an offer should expire.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup label="Cases at once" error={fieldErrors["capacityConfig.maxConcurrentCases"]}>
               <Input type="number" min={1} max={500} value={maxCases} onChange={(e) => setMaxCases(e.target.value)} />
             </FieldGroup>
-            <FieldGroup label="Response SLA (minutes)">
+            <FieldGroup label="Response commitment (minutes)" error={fieldErrors.responseSlaMinutes}>
               <Input type="number" min={5} max={1440} value={sla} onChange={(e) => setSla(e.target.value)} />
             </FieldGroup>
           </div>
-
-          <label className="flex items-center gap-3 rounded-xl border border-border bg-surface-input px-4 py-3 cursor-pointer">
-            <input type="checkbox" checked={autoDispatch} onChange={(e) => setAutoDispatch(e.target.checked)} className="h-4 w-4 accent-primary" />
-            <div>
-              <div className="text-sm font-semibold">Auto-dispatch enabled</div>
-              <div className="text-[11px] text-text-dim">Automatically receive AI-routed case offers without manual review.</div>
-            </div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-border-strong px-3 py-3">
+            <input type="checkbox" checked={autoDispatch} onChange={(e) => setAutoDispatch(e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent-600" />
+            <span>
+              <span className="block text-sm font-medium">Automatic dispatch</span>
+              <span className="block text-xs text-ink-secondary">Allow cases to be routed to you automatically.</span>
+            </span>
           </label>
+        </Section>
 
-          <Button type="submit" loading={update.isPending} className="self-start">
-            Save Changes
-          </Button>
-        </form>
-      </Card>
+        {/* Appears only while there are unsaved changes. */}
+        {dirty && (
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-canvas px-4 py-3 md:left-[72px] lg:left-62">
+            <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+              <p className="text-sm text-ink-secondary">You have unsaved changes.</p>
+              <div className="flex gap-2">
+                <Button variant="ghost" onClick={reset} disabled={update.isPending}>Discard</Button>
+                <Button type="submit" variant="accent" loading={update.isPending}>Save changes</Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </form>
     </div>
   );
 }

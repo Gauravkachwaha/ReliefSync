@@ -1,8 +1,18 @@
 const errorMiddleware = (err, req, res, next) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+
+  // Full detail stays in the server log only.
+  console.error(err?.stack || err);
+
+  res.status(status).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    // 4xx messages are written for the client. 5xx messages can carry
+    // database, driver or dependency internals, so they are never returned.
+    message: status >= 500 ? "Internal Server Error" : err.message || "Request failed",
   });
 };
 

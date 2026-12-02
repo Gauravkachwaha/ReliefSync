@@ -1,38 +1,40 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import RequireRole from "./RequireRole";
+import PageFallback from "../components/PageFallback";
 
 import PublicLayout from "../layouts/PublicLayout";
 import Landing from "../pages/public/Landing";
-import ReportComplaint from "../pages/public/ReportComplaint";
-import TrackComplaint from "../pages/public/TrackComplaint";
-import NgoDirectory from "../pages/public/NgoDirectory";
-import Login from "../pages/public/Login";
-import RegisterNgo from "../pages/public/RegisterNgo";
+const ReportComplaint = lazy(() => import("../pages/public/ReportComplaint"));
+const TrackComplaint = lazy(() => import("../pages/public/TrackComplaint"));
+const NgoDirectory = lazy(() => import("../pages/public/NgoDirectory"));
+const Login = lazy(() => import("../pages/public/Login"));
+const RegisterNgo = lazy(() => import("../pages/public/RegisterNgo"));
 
-import NgoAppLayout from "../layouts/NgoAppLayout";
-import Overview from "../pages/ngo/Overview";
-import CaseOffers from "../pages/ngo/CaseOffers";
-import NeedsMatching from "../pages/ngo/NeedsMatching";
-import VolunteersRoster from "../pages/ngo/VolunteersRoster";
-import Assignments from "../pages/ngo/Assignments";
-import Reports from "../pages/ngo/Reports";
-import NgoSettings from "../pages/ngo/Settings";
+const NgoAppLayout = lazy(() => import("../layouts/NgoAppLayout"));
+const Overview = lazy(() => import("../pages/ngo/Overview"));
+const CaseOffers = lazy(() => import("../pages/ngo/CaseOffers"));
+const NeedsMatching = lazy(() => import("../pages/ngo/NeedsMatching"));
+const VolunteersRoster = lazy(() => import("../pages/ngo/VolunteersRoster"));
+const Assignments = lazy(() => import("../pages/ngo/Assignments"));
+const Reports = lazy(() => import("../pages/ngo/Reports"));
+const NgoSettings = lazy(() => import("../pages/ngo/Settings"));
 
-import VolunteerAppLayout from "../layouts/VolunteerAppLayout";
-import VolunteerHome from "../pages/volunteer/Home";
-import VolunteerOffers from "../pages/volunteer/Offers";
-import VolunteerTasks from "../pages/volunteer/Tasks";
+const VolunteerAppLayout = lazy(() => import("../layouts/VolunteerAppLayout"));
+const VolunteerHome = lazy(() => import("../pages/volunteer/Home"));
+const VolunteerOffers = lazy(() => import("../pages/volunteer/Offers"));
+const VolunteerTasks = lazy(() => import("../pages/volunteer/Tasks"));
 
-import SuperAdminAppLayout from "../layouts/SuperAdminAppLayout";
-import Analytics from "../pages/admin/Analytics";
-import NgoVerification from "../pages/admin/NgoVerification";
-import SpamQueue from "../pages/admin/SpamQueue";
-import Escalations from "../pages/admin/Escalations";
-import AuditLogs from "../pages/admin/AuditLogs";
+const SuperAdminAppLayout = lazy(() => import("../layouts/SuperAdminAppLayout"));
+const Analytics = lazy(() => import("../pages/admin/Analytics"));
+const NgoVerification = lazy(() => import("../pages/admin/NgoVerification"));
+const SpamQueue = lazy(() => import("../pages/admin/SpamQueue"));
+const Escalations = lazy(() => import("../pages/admin/Escalations"));
+const AuditLogs = lazy(() => import("../pages/admin/AuditLogs"));
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<PageFallback />}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Landing />} />
@@ -75,5 +77,6 @@ export default function AppRoutes() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

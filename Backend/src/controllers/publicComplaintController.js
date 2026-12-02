@@ -61,7 +61,9 @@ const submitGuestComplaint = async (req, res, next) => {
 const trackGuestComplaint = async (req, res, next) => {
   try {
     const { complaintId } = req.params;
-    const { token } = req.query;
+    // The header keeps the token out of URLs, access logs and Referer headers.
+    // The query string is still accepted (deprecated) for existing clients.
+    const token = req.get("x-tracking-token") || req.query.token;
 
     if (typeof token !== "string" || token.trim() === "") {
       return res.status(400).json({

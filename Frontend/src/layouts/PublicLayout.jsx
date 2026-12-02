@@ -97,7 +97,7 @@ export default function PublicLayout() {
 
       <footer className="border-t border-border bg-canvas">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-ink-secondary sm:flex-row sm:items-center sm:justify-between md:px-6">
-          <p>ReliefSync AI. If someone's life is in danger, call your local emergency number first.</p>
+          <p>ReliefSync AI coordinates community and disaster relief.</p>
           <nav aria-label="Footer" className="flex gap-4">
             <Link to="/track" className="hover:text-ink hover:underline underline-offset-2">Track a report</Link>
             <Link to="/ngos" className="hover:text-ink hover:underline underline-offset-2">NGOs</Link>

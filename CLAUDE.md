@@ -182,8 +182,8 @@ Do not start long-running servers or download ML models unless the task needs it
 - **Data access:** components call TanStack Query hooks from `src/hooks/api/`, and hooks call `api.*` in `src/services/api.js`. Never call `fetch` directly from components. Add new endpoints to `api.js` and wrap them in a hook. Use stable, hierarchical `queryKey`s and invalidate every affected key in mutation `onSuccess`.
 - **Routing and auth:** add routes in `app/routes.jsx` under the correct `RequireRole` group and layout. Client guards are UX only. The backend must enforce authorization.
 - **Design system:** build from `components/ui` primitives (`Button`, `Card`, `Badge`, `Modal`, `ConfirmDialog`, `Field`, `Tabs`, `EmptyState`/`ErrorState`, `Spinner`/`Skeleton`, Toasts). Use theme tokens (`bg-canvas`, `text-text`, `text-primary`, `rounded-card`, `font-display`, …) from `styles/index.css`. **No hard-coded hex colours or new fonts.**
-  - Three-colour discipline: ivory canvas, warm ink and one terracotta accent. Semantic colours only for status and destructive actions.
-  - Fraunces for headings, Inter for UI text.
+  - Three-colour discipline: ivory canvas, warm ink and one terracotta accent (`accent-600` for text and buttons, which meets WCAG AA). Semantic colours only for status and destructive actions.
+  - Fraunces for headings, IBM Plex Sans (with IBM Plex Sans Devanagari for Hindi) for UI text, IBM Plex Mono for IDs, tokens and countdowns. Fonts are self-hosted through `@fontsource`; never load third-party font CSS.
 - **States:** every data view handles loading (skeleton/spinner), empty (`EmptyState`), error (`ErrorState` or toast) and success. Disable buttons while mutations are pending, and use `ConfirmDialog` for destructive actions.
 - **Accessibility:** use semantic HTML, label every input (`Label`/`FieldGroup`), keep visible focus states, make everything keyboard-operable (modals trap focus and close on Esc), give icon-only buttons an `aria-label`, and maintain WCAG AA contrast.
 - **Responsive:** layouts must work from 360px mobile to desktop. Volunteers and the public use phones.

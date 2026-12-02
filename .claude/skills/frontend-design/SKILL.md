@@ -40,7 +40,7 @@ All tokens live in the `@theme` block of `Frontend/src/styles/index.css`. **This
 
 ### Typography: intentional, editorial
 - **Fraunces** (`font-display`) is for page titles, section headings and large numbers (stat values). It gives the product a humane, editorial voice.
-- **Inter** (`font-sans`) is for all UI, body, labels and tables. The body is 15px with line-height 1.6, and the `cv11`/`ss01` features are enabled.
+- **IBM Plex Sans** (`font-sans`, with IBM Plex Sans Devanagari so Hindi renders in the same design) is for all UI, body, labels and tables. The body is 15px with line-height 1.6. **IBM Plex Mono** (`font-mono`) is for case IDs, tracking tokens, timestamps and countdowns.
 - Do not introduce other font families. Do not use Fraunces for buttons, labels or table cells.
 - Use one coherent type scale:
 
@@ -49,7 +49,7 @@ All tokens live in the `@theme` block of `Frontend/src/styles/index.css`. **This
 | Display (landing hero) | `font-display text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight` |
 | Page title | `font-display text-2xl sm:text-3xl font-medium` |
 | Section heading | `font-display text-xl font-medium` |
-| Card title | `text-base font-semibold` (Inter) |
+| Card title | `text-base font-semibold` (Plex Sans) |
 | Body | `text-sm` / base 15px |
 | Meta / eyebrow | `text-[0.7rem] font-bold uppercase tracking-wider text-text-dim` |
 | Numbers in tables | `tabular-nums` |
@@ -202,7 +202,7 @@ Also handle partial and offline states on the public report flow: keep the user'
 
 - [ ] The primary action and the most important information (severity, time) are obvious within 3 seconds
 - [ ] At most one or two terracotta elements; semantic colours only where meaningful
-- [ ] Fraunces for display and headings only; Inter everywhere else; consistent type scale
+- [ ] Fraunces for display and headings only; Plex Sans everywhere else (Plex Mono for IDs); consistent type scale
 - [ ] Spacing on the 4px scale, consistent card padding, shared left edges, aligned baselines
 - [ ] No nested cards, no gradients, no heavy shadows, no decorative noise
 - [ ] Works at 360, 768, 1280 and 1440 with no overflow, clipped text or tiny touch targets

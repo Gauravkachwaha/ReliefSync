@@ -13,7 +13,7 @@ import protect from "../middlewares/authMiddleware.js";
 import { requireNgoMembership, requireRole } from "../middlewares/authorizationMiddleware.js";
 
 import validate from "../middlewares/validate.js";
-import { pdfReportBody, reportIdParams, textReportBody } from "../validators/report.js";
+import { pdfReportBody, reportIdParams, reportListQuery, textReportBody } from "../validators/report.js";
 
 const router = express.Router();
 
@@ -55,7 +55,7 @@ const discardUploadOnError = (middleware) => (req, res, next) =>
   });
 
 router.post("/pdf", upload.single("pdf"), discardUploadOnError(validate({ body: pdfReportBody })), createPdfReport);
-router.get("/", getAllReports);
+router.get("/", validate({ query: reportListQuery }), getAllReports);
 router.get("/:id", validate({ params: reportIdParams }), getReportById);
 
 export default router;

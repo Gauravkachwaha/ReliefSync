@@ -5,6 +5,11 @@ paths:
       summary: List the NGO's needs
       description: Roles admin and coordinator.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { name: status, in: query, schema: { type: string, enum: [pending, completed] } }
+        - { name: priority, in: query, schema: { type: string, enum: [low, medium, high, critical] } }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
@@ -44,6 +49,9 @@ paths:
       tags: [Needs & Reports]
       summary: List the NGO's community reports
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }

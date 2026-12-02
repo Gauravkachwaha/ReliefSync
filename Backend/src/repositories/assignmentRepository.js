@@ -1,9 +1,28 @@
 import mongoose from "mongoose";
 import Assignment from "../models/Assignment.js";
+import { paginate } from "../utils/pagination.js";
 
 class AssignmentRepository {
   async create(assignmentData) {
     return await Assignment.create(assignmentData);
+  }
+
+  async findPageByNgoId(ngoId, { page, limit, status }) {
+    const filter = { ngoId };
+    if (status) filter.status = status;
+
+    return paginate(Assignment, filter, {
+      page,
+      limit,
+      configure: (query) =>
+        query
+          .populate("needId")
+          .populate({
+            path: "complaintId",
+            select: "complaintId locationHint category severity requiredPeople assignedPeopleCount status",
+          })
+          .populate("volunteerId"),
+    });
   }
 
   async findByNgoId(ngoId) {

@@ -1,12 +1,13 @@
 import needService from "../services/needService.js";
 
 const getAllNeeds = async (req, res) => {
-  const needs = await needService.getAllNeeds(req.user.ngoId);
+  const { items, pagination } = await needService.getNeedPage(req.user.ngoId, req.validatedQuery);
 
   res.json({
     success: true,
-    count: needs.length,
-    data: needs,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 

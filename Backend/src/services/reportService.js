@@ -86,6 +86,10 @@ class ReportService {
     return report;
   }
 
+  async getReportPage(ngoId, options) {
+    return await reportRepository.findPageByNgoId(ngoId, options);
+  }
+
   async getAllReports(ngoId) {
     return await reportRepository.findByNgoId(ngoId);
   }

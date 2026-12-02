@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { paginationQuery } from "../utils/pagination.js";
 import { idParams, requiredText } from "./common.js";
 
 export const reportIdParams = idParams("id");
@@ -22,3 +23,5 @@ export const textReportBody = z
 export const pdfReportBody = z.object({
   title: requiredText(200, "Title"),
 });
+
+export const reportListQuery = paginationQuery;

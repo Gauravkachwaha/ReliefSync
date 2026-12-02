@@ -1,8 +1,17 @@
 import Need from "../models/Need.js";
+import { paginate } from "../utils/pagination.js";
 
 class NeedRepository {
   async create(needData) {
     return await Need.create(needData);
+  }
+
+  async findPageByNgoId(ngoId, { page, limit, status, priority }) {
+    const filter = { ngoId };
+    if (status) filter.status = status;
+    if (priority) filter.priority = priority;
+
+    return paginate(Need, filter, { page, limit });
   }
 
   async findByNgoId(ngoId) {

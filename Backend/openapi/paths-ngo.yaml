@@ -290,6 +290,10 @@ paths:
       tags: [Assignments]
       summary: The NGO's assignments
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { name: status, in: query, schema: { type: string, enum: [pending, assigned, travelling, in_progress, completed, cancelled] } }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }

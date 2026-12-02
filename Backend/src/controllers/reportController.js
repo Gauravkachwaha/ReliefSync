@@ -47,12 +47,13 @@ const createPdfReport = async (req, res) => {
 };
 
 const getAllReports = async (req, res) => {
-  const reports = await reportService.getAllReports(req.user.ngoId);
+  const { items, pagination } = await reportService.getReportPage(req.user.ngoId, req.validatedQuery);
 
   res.json({
     success: true,
-    count: reports.length,
-    data: reports,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 

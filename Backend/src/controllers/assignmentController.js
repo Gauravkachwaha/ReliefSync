@@ -18,12 +18,13 @@ const createAssignment = async (req, res) => {
 };
 
 const getAllAssignments = async (req, res) => {
-  const assignments = await assignmentService.getAllAssignments(req.user.ngoId);
+  const { items, pagination } = await assignmentService.getAssignmentPage(req.user.ngoId, req.validatedQuery);
 
   res.json({
     success: true,
-    count: assignments.length,
-    data: assignments,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 

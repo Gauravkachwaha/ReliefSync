@@ -97,6 +97,10 @@ class NeedService {
     return need;
   }
 
+  async getNeedPage(ngoId, options) {
+    return await needRepository.findPageByNgoId(ngoId, options);
+  }
+
   async getAllNeeds(ngoId) {
     return await needRepository.findByNgoId(ngoId);
   }

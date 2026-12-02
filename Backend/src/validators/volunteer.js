@@ -128,3 +128,11 @@ export const volunteerListQuery = paginationQuery.extend({
   q: text(100, { label: "q" }).optional(),
   skill: text(80, { label: "skill" }).optional(),
 });
+
+export const assignmentPageQuery = paginationQuery.extend({
+  status: z
+    .string()
+    .transform((value) => value.trim().toLowerCase())
+    .pipe(z.enum(["pending", ...ASSIGNMENT_STATUSES], { error: "status is not a valid assignment status" }))
+    .optional(),
+});

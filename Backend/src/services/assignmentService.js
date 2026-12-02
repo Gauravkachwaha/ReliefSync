@@ -81,6 +81,10 @@ class AssignmentService {
     return assignment;
   }
 
+  async getAssignmentPage(ngoId, options) {
+    return await assignmentRepository.findPageByNgoId(ngoId, options);
+  }
+
   async getAllAssignments(ngoId) {
     return await assignmentRepository.findByNgoId(ngoId);
   }

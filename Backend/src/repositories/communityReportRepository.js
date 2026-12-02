@@ -1,8 +1,13 @@
 import CommunityReport from "../models/CommunityReport.js";
+import { paginate } from "../utils/pagination.js";
 
 class CommunityReportRepository {
   async create(reportData) {
     return await CommunityReport.create(reportData);
+  }
+
+  async findPageByNgoId(ngoId, { page, limit }) {
+    return paginate(CommunityReport, { ngoId }, { page, limit });
   }
 
   async findByNgoId(ngoId) {

@@ -18,6 +18,7 @@ from routes.complaint_classifier import (
 )
 from routes.cache import router as cache_router
 from services.cache_service import cache_service
+from services.logging_setup import request_logging_middleware
 from services.openai_extraction_service import openai_extraction_service
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, status
@@ -29,6 +30,7 @@ app = FastAPI(
     title="ReliefSync AI Service",
     version="1.0.0",
 )
+app.middleware("http")(request_logging_middleware)
 #-----------------------------------
 # Including the models 
 #-----------------------------------

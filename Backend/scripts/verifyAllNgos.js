@@ -1,5 +1,4 @@
 import dotenv from "dotenv";
-import mongoose from "mongoose";
 import NGO from "../src/models/NGO.js";
 import connectDB from "../src/config/db.js";
 

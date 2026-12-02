@@ -1,5 +1,5 @@
 import notificationRepository from "../repositories/notificationRepository.js";
-import emailService from "./emailService.js";
+import { getChannel } from "./notificationChannels/index.js";
 
 import { enqueueNotificationDelivery } from "../queues/reliefBackgroundQueue.js";
 import { getNotificationRequeueConfig } from "../config/notificationRequeueConfig.js";
@@ -110,17 +110,12 @@ class NotificationService {
     }
 
     try {
-      if (notification.channel === "CONSOLE") {
-        await this.deliverConsoleNotification(notification);
-      } else if (notification.channel === "IN_APP") {
-        await this.deliverInAppNotification(notification);
-      } else if (notification.channel === "EMAIL") {
-        await this.deliverEmailNotification(notification);
-      } else {
-        throw new Error(
-          `Channel ${notification.channel} is not implemented yet`,
-        );
+      const channel = getChannel(notification.channel);
+      if (!channel) {
+        throw new Error(`Channel ${notification.channel} is not implemented yet`);
       }
+
+      await channel.send(notification);
 
       await notificationRepository.markSent(notification._id);
 
@@ -137,36 +132,13 @@ class NotificationService {
     }
   }
 
+  // Kept for callers and tests that address a channel directly.
   async deliverConsoleNotification(notification) {
-    if (!this.isConsoleEnabled()) {
-      throw new Error("Console notification channel is disabled");
-    }
-
-    console.log("\n🔔 ReliefSync Notification");
-    console.log("----------------------------------------");
-    console.log(`Type: ${notification.type}`);
-    console.log(`Channel: ${notification.channel}`);
-    console.log(`Recipient: ${notification.recipientType}`);
-    console.log(`Subject: ${notification.subject}`);
-    console.log(`Message: ${notification.message}`);
-
-    if (notification.complaintId) {
-      console.log(`Complaint Mongo ID: ${notification.complaintId}`);
-    }
-
-    if (notification.ngoCaseOfferId) {
-      console.log(`NGO Offer Mongo ID: ${notification.ngoCaseOfferId}`);
-    }
-
-    if (notification.volunteerOfferId) {
-      console.log(`Volunteer Offer Mongo ID: ${notification.volunteerOfferId}`);
-    }
-
-    console.log("----------------------------------------\n");
+    return getChannel("CONSOLE").send(notification);
   }
 
   async deliverInAppNotification(notification) {
-    logger.info(`📥 In-app notification stored: ${notification.type}`);
+    return getChannel("IN_APP").send(notification);
   }
 
   // Recurring sweep for notifications whose original enqueue attempt threw
@@ -218,20 +190,7 @@ class NotificationService {
   }
 
   async deliverEmailNotification(notification) {
-    const recipientEmail = notification.payload?.recipientEmail;
-
-    if (!recipientEmail) {
-      throw new Error(
-        "Notification is missing payload.recipientEmail for the EMAIL channel",
-      );
-    }
-
-    await emailService.sendEmail(
-      recipientEmail,
-      notification.subject,
-      notification.message,
-      { throwOnFailure: true },
-    );
+    return getChannel("EMAIL").send(notification);
   }
 }
 

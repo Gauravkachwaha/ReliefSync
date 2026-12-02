@@ -7,7 +7,9 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "worker": "node src/workers/reliefBackgroundWorker.js",
-    "escalation-worker": "node src/workers/escalationWorker.js"
+    "escalation-worker": "node src/workers/escalationWorker.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "",
@@ -32,6 +34,9 @@
     "redis": "^6.0.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "mongodb-memory-server": "^11.4.0",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }

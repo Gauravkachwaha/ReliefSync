@@ -34,6 +34,11 @@ const agentRunSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Backs the paginated list filters and the newest-first sort.
+agentRunSchema.index({ createdAt: -1, _id: -1 });
+agentRunSchema.index({ complaintId: 1, createdAt: -1 });
+agentRunSchema.index({ status: 1, createdAt: -1 });
+
 const AgentRun = mongoose.model("AgentRun", agentRunSchema);
 
 export default AgentRun;

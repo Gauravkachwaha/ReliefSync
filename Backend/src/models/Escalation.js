@@ -90,6 +90,9 @@ escalationSchema.index({
   createdAt: -1,
 });
 
+// Backs the paginated list filters and the newest-first sort.
+escalationSchema.index({ status: 1, createdAt: -1, _id: -1 });
+
 const Escalation = mongoose.model("Escalation", escalationSchema);
 
 export default Escalation;

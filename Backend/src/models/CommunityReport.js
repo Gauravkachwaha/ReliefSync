@@ -35,6 +35,9 @@ const communityReportSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Backs the paginated list filters and the newest-first sort.
+communityReportSchema.index({ ngoId: 1, createdAt: -1, _id: -1 });
+
 const CommunityReport = mongoose.model(
   "CommunityReport",
   communityReportSchema,

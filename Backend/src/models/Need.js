@@ -34,5 +34,9 @@ const needSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Backs the paginated list filters and the newest-first sort.
+needSchema.index({ ngoId: 1, createdAt: -1, _id: -1 });
+needSchema.index({ ngoId: 1, status: 1, createdAt: -1 });
+
 const Need = mongoose.model("Need", needSchema);
 export default Need;

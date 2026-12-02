@@ -163,6 +163,11 @@ notificationLogSchema.index({
   createdAt: -1,
 });
 
+// Backs the paginated list filters and the newest-first sort.
+notificationLogSchema.index({ createdAt: -1, _id: -1 });
+notificationLogSchema.index({ complaintId: 1, createdAt: -1 });
+notificationLogSchema.index({ status: 1, createdAt: -1 });
+
 const NotificationLog = mongoose.model(
   "NotificationLog",
   notificationLogSchema,

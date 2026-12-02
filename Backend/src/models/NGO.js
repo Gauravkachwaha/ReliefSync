@@ -80,6 +80,9 @@ const ngoSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Backs the paginated list filters and the newest-first sort.
+ngoSchema.index({ verificationStatus: 1, createdAt: -1, _id: -1 });
+
 const NGO = mongoose.model("NGO", ngoSchema);
 
 export default NGO;

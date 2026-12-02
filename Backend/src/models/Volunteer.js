@@ -117,6 +117,9 @@ volunteerSchema.index(
   }
 );
 
+// Backs the paginated list filters and the newest-first sort.
+volunteerSchema.index({ ngoId: 1, isActive: 1, createdAt: -1, _id: -1 });
+
 const Volunteer = mongoose.model("Volunteer", volunteerSchema);
 
 export default Volunteer;

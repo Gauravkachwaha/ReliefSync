@@ -91,7 +91,11 @@ class ReportService {
 
   async getReportById(id, ngoId) {
     const report = await reportRepository.findById(id, ngoId);
-    if (!report) throw new Error("Report not found");
+    if (!report) {
+      const error = new Error("Report not found");
+      error.status = 404;
+      throw error;
+    }
     return report;
   }
 }

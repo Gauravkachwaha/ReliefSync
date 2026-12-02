@@ -109,7 +109,9 @@ class NeedService {
     const need = await needRepository.findById(id, ngoId);
 
     if (!need) {
-      throw new Error("Need not found");
+      const error = new Error("Need not found");
+      error.status = 404;
+      throw error;
     }
 
     return need;

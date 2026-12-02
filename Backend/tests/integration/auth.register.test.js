@@ -31,6 +31,8 @@ describe("POST /api/auth/register-ngo input handling", () => {
     const user = await User.findOne({ email: "asha@example.org" });
     const ngo = await NGO.findOne({ email: "ngo@example.org" });
 
+    // Self-registered NGOs must wait for super-admin verification.
+    expect(ngo.verificationStatus).toBe("PENDING");
     expect(user.role).toBe("admin");
     expect(user.isActive).toBe(true);
     expect(String(user.ngoId)).toBe(String(ngo._id));

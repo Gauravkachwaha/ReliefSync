@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { idParams } from "./common.js";
+import { paginationQuery } from "../utils/pagination.js";
+import { idParams, objectId } from "./common.js";
 
 const upperEnum = (values, message) =>
   z
@@ -17,11 +18,11 @@ const statusQuery = (values, fallback, message) =>
       .pipe(upperEnum(values, message)),
   });
 
-export const ngoQueueQuery = statusQuery(
-  ["PENDING", "VERIFIED", "REJECTED"],
-  "PENDING",
-  "status must be PENDING, VERIFIED, or REJECTED",
+export const ngoQueueQuery = paginationQuery.extend(
+  statusQuery(["PENDING", "VERIFIED", "REJECTED"], "PENDING", "status must be PENDING, VERIFIED, or REJECTED").shape,
 );
+
+export const spamQueueQuery = paginationQuery;
 
 export const ngoIdParams = idParams("ngoId");
 
@@ -36,7 +37,9 @@ export const spamDecisionBody = z.object({
   decision: upperEnum(["ALLOW", "BLOCK"], "decision must be ALLOW or BLOCK"),
 });
 
-export const escalationQuery = statusQuery(["OPEN", "RESOLVED"], "OPEN", "status must be OPEN or RESOLVED");
+export const escalationQuery = paginationQuery.extend(
+  statusQuery(["OPEN", "RESOLVED"], "OPEN", "status must be OPEN or RESOLVED").shape,
+);
 
 export const escalationIdParams = idParams("escalationId");
 
@@ -47,3 +50,26 @@ export const resolveEscalationBody = z.object({
     .max(500, { error: "resolvedNote cannot exceed 500 characters" })
     .optional(),
 });
+
+const NOTIFICATION_STATUSES = ["QUEUED", "PROCESSING", "SENT", "FAILED", "CANCELLED"];
+const AGENT_STATUSES = ["SUCCESS", "FAILED"];
+
+// Audit logs: both sources by default (each paged with the same page/limit),
+// or one source with a status filter. Dates are ISO strings.
+export const auditLogQuery = paginationQuery
+  .extend({
+    limit: paginationQuery.shape.limit.default(30),
+    source: z.enum(["notifications", "agentRuns"], { error: "source must be notifications or agentRuns" }).optional(),
+    status: z.string().trim().toUpperCase().optional(),
+    complaintId: objectId.optional(),
+    from: z.coerce.date({ error: "from must be a valid date" }).optional(),
+    to: z.coerce.date({ error: "to must be a valid date" }).optional(),
+  })
+  .refine(
+    (query) =>
+      !query.status ||
+      (query.source === "agentRuns" ? AGENT_STATUSES : query.source === "notifications" ? NOTIFICATION_STATUSES : [...NOTIFICATION_STATUSES]).includes(
+        query.status,
+      ),
+    { error: "status is not valid for this source", path: ["status"] },
+  );

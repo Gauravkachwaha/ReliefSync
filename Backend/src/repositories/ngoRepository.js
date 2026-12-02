@@ -1,4 +1,5 @@
 import NGO from "../models/NGO.js";
+import { paginate } from "../utils/pagination.js";
 
 class NgoRepository {
   async create(ngoData) {
@@ -23,6 +24,10 @@ class NgoRepository {
       new: true,
       runValidators: true,
     });
+  }
+
+  async findPageByVerificationStatus(verificationStatus, { page, limit }) {
+    return paginate(NGO, { verificationStatus }, { page, limit });
   }
 
   async findByVerificationStatus(verificationStatus) {

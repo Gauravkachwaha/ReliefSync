@@ -9,16 +9,19 @@ import complaintService from "../services/complaintService.js";
 import ngoRedispatchService from "../services/ngoRedispatchService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import systemHealthService from "../services/systemHealthService.js";
+import { buildPagination, paginate } from "../utils/pagination.js";
 import { AppError } from "../utils/AppError.js";
 import { logger } from "../utils/logger.js";
 
 const getNgoVerificationQueue = async (req, res) => {
-  const ngos = await ngoRepository.findByVerificationStatus(req.validatedQuery.status);
+  const { status, page, limit } = req.validatedQuery;
+  const { items, pagination } = await ngoRepository.findPageByVerificationStatus(status, { page, limit });
 
   res.json({
     success: true,
-    count: ngos.length,
-    data: ngos,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 
@@ -39,20 +42,26 @@ const updateNgoVerification = async (req, res) => {
 };
 
 const getSpamReviewQueue = async (req, res) => {
-  const complaints = await Complaint.find({
-    $or: [{ status: "REVIEW_REQUIRED" }, { finalSpamDecision: "HOLD_FOR_REVIEW" }],
-  }).sort({ createdAt: -1 });
+  const { items, pagination } = await paginate(
+    Complaint,
+    { $or: [{ status: "REVIEW_REQUIRED" }, { finalSpamDecision: "HOLD_FOR_REVIEW" }] },
+    { ...req.validatedQuery },
+  );
 
   res.json({
     success: true,
-    count: complaints.length,
-    data: complaints,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 
 // A complaint can only be decided while it is actually awaiting review. The
 // claim is one conditional update, so two admins deciding at once cannot both
 // win, and a resolved or routed complaint can never be reset by a stale click.
+const NOTIFICATION_STATUSES = ["QUEUED", "PROCESSING", "SENT", "FAILED", "CANCELLED"];
+const AGENT_STATUSES = ["SUCCESS", "FAILED"];
+
 const AWAITING_REVIEW = { $or: [{ status: "REVIEW_REQUIRED" }, { finalSpamDecision: "HOLD_FOR_REVIEW" }] };
 
 const resolveSpamReview = async (req, res) => {
@@ -100,14 +109,19 @@ const resolveSpamReview = async (req, res) => {
 };
 
 const getEscalations = async (req, res) => {
-  const escalations = await Escalation.find({ status: req.validatedQuery.status })
-    .populate("complaintId", "complaintId originalText category severity locationHint status")
-    .sort({ createdAt: -1 });
+  const { status, page, limit } = req.validatedQuery;
+  const { items, pagination } = await paginate(Escalation, { status }, {
+    page,
+    limit,
+    configure: (query) =>
+      query.populate("complaintId", "complaintId originalText category severity locationHint status"),
+  });
 
   res.json({
     success: true,
-    count: escalations.length,
-    data: escalations,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 
@@ -143,20 +157,41 @@ const resolveEscalation = async (req, res) => {
 };
 
 const getAuditLogs = async (req, res) => {
-  const notifications = await NotificationLog.find().sort({ createdAt: -1 }).limit(30).lean();
+  const { page, limit, source, status, complaintId, from, to } = req.validatedQuery;
 
-  const agentRuns = await AgentRun.find()
-    .populate("complaintId", "complaintId")
-    .sort({ createdAt: -1 })
-    .limit(30)
-    .lean();
+  const filterFor = (statusValues) => {
+    const filter = {};
+    if (status && statusValues.includes(status)) filter.status = status;
+    if (complaintId) filter.complaintId = complaintId;
+    if (from || to) filter.createdAt = { ...(from && { $gte: from }), ...(to && { $lte: to }) };
+    return filter;
+  };
+
+  const wantNotifications = !source || source === "notifications";
+  const wantAgentRuns = !source || source === "agentRuns";
+  // A status that only exists on one source narrows the unfiltered view to it.
+  const skipNotifications = !source && status && !NOTIFICATION_STATUSES.includes(status);
+  const skipAgentRuns = !source && status && !AGENT_STATUSES.includes(status);
+
+  const empty = { items: [], pagination: buildPagination({ page, limit, total: 0 }) };
+
+  const [notifications, agentRuns] = await Promise.all([
+    wantNotifications && !skipNotifications
+      ? paginate(NotificationLog, filterFor(NOTIFICATION_STATUSES), { page, limit, configure: (q) => q.lean() })
+      : empty,
+    wantAgentRuns && !skipAgentRuns
+      ? paginate(AgentRun, filterFor(AGENT_STATUSES), {
+          page,
+          limit,
+          configure: (q) => q.populate("complaintId", "complaintId").lean(),
+        })
+      : empty,
+  ]);
 
   res.json({
     success: true,
-    data: {
-      notifications,
-      agentRuns,
-    },
+    data: { notifications: notifications.items, agentRuns: agentRuns.items },
+    pagination: { notifications: notifications.pagination, agentRuns: agentRuns.pagination },
   });
 };
 

@@ -180,6 +180,8 @@ paths:
       description: Role super_admin.
       security: [{ bearerAuth: [] }]
       parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
         - name: status
           in: query
           schema: { type: string, enum: [PENDING, VERIFIED, REJECTED], default: PENDING }
@@ -220,6 +222,9 @@ paths:
       summary: Complaints held for spam review
       description: Complaints with status REVIEW_REQUIRED or a HOLD_FOR_REVIEW decision.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
@@ -261,6 +266,8 @@ paths:
       description: Cases automation could not resolve, with a reason code.
       security: [{ bearerAuth: [] }]
       parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
         - name: status
           in: query
           schema: { type: string, enum: [OPEN, RESOLVED], default: OPEN }
@@ -300,6 +307,14 @@ paths:
       summary: Recent notification and AI agent logs
       description: The latest 30 of each.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { name: source, in: query, schema: { type: string, enum: [notifications, agentRuns] } }
+        - { name: status, in: query, description: "Notification (QUEUED, PROCESSING, SENT, FAILED, CANCELLED) or agent run (SUCCESS, FAILED) status", schema: { type: string } }
+        - { name: complaintId, in: query, schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }

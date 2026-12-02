@@ -2,6 +2,7 @@ import express from "express";
 import protect from "../middlewares/authMiddleware.js";
 import validate from "../middlewares/validate.js";
 import {
+  auditLogQuery,
   escalationIdParams,
   escalationQuery,
   ngoIdParams,
@@ -9,6 +10,7 @@ import {
   ngoVerificationBody,
   resolveEscalationBody,
   spamComplaintParams,
+  spamQueueQuery,
   spamDecisionBody,
 } from "../validators/superAdmin.js";
 import requireSuperAdmin from "../middlewares/superAdminMiddleware.js";
@@ -37,7 +39,7 @@ router.patch(
   updateNgoVerification,
 );
 
-router.get("/spam-queue", getSpamReviewQueue);
+router.get("/spam-queue", validate({ query: spamQueueQuery }), getSpamReviewQueue);
 router.patch(
   "/spam-queue/:complaintId/decision",
   validate({ params: spamComplaintParams, body: spamDecisionBody }),
@@ -51,7 +53,7 @@ router.patch(
   resolveEscalation,
 );
 
-router.get("/audit-logs", getAuditLogs);
+router.get("/audit-logs", validate({ query: auditLogQuery }), getAuditLogs);
 router.get("/analytics", getSystemAnalytics);
 router.get("/system-health", getSystemHealth);
 

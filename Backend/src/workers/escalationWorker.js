@@ -21,13 +21,13 @@ import {
   getEscalationQueueName,
 } from "../queues/escalationQueue.js";
 import { logger } from "../utils/logger.js";
+import { withJobLogging } from "../utils/jobLogging.js";
 
 let worker = null;
 let workerConnection = null;
 let isShuttingDown = false;
 
 async function processEscalationJob(job) {
-  logger.info(`🛠 Processing escalation job: ${job.name} (id=${job.id})`);
 
   if (job.name === "complaints.escalation-sweep") {
     await job.updateProgress(10);
@@ -53,19 +53,15 @@ async function startWorker() {
 
   workerConnection = createBullMqWorkerConnection();
 
-  worker = new Worker(getEscalationQueueName(), processEscalationJob, {
+  worker = new Worker(getEscalationQueueName(), withJobLogging("escalation", processEscalationJob), {
     connection: workerConnection,
     prefix: config.prefix,
     concurrency: 1,
   });
 
-  worker.on("completed", (job, result) => {
-    logger.info({ detail: result }, `✅ Escalation job completed: ${job.name} (id=${job.id})`);
-  });
-
+  
   worker.on("failed", (job, error) => {
-    logger.error(`❌ Escalation job failed: ${job?.name || "unknown"} ` +
-        `(id=${job?.id || "unknown"}) — ${error.message}`);
+    logger.error({ jobId: job?.id, jobName: job?.name, attemptsMade: job?.attemptsMade, err: error.message }, "job exhausted or failed");
   });
 
   worker.on("error", (error) => {

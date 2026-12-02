@@ -20,13 +20,13 @@ import {
 import ngoOfferExpiryService from "../services/ngoOfferExpiryService.js";
 import notificationService from "../services/notificationService.js";
 import { logger } from "../utils/logger.js";
+import { withJobLogging } from "../utils/jobLogging.js";
 
 let worker = null;
 let workerConnection = null;
 let isShuttingDown = false;
 
 async function processBackgroundJob(job) {
-  logger.info(`🛠 Processing job: ${job.name} (id=${job.id})`);
 
   if (job.name === "system.health-check") {
     await job.updateProgress(50);
@@ -89,19 +89,15 @@ async function startWorker() {
 
   workerConnection = createBullMqWorkerConnection();
 
-  worker = new Worker(config.queueName, processBackgroundJob, {
+  worker = new Worker(config.queueName, withJobLogging("background", processBackgroundJob), {
     connection: workerConnection,
     prefix: config.prefix,
     concurrency: config.workerConcurrency,
   });
 
-  worker.on("completed", (job, result) => {
-    logger.info({ detail: result }, `✅ Job completed: ${job.name} (id=${job.id})`);
-  });
-
+  
   worker.on("failed", (job, error) => {
-    logger.error(`❌ Job failed: ${job?.name || "unknown"} ` +
-        `(id=${job?.id || "unknown"}) — ${error.message}`);
+    logger.error({ jobId: job?.id, jobName: job?.name, attemptsMade: job?.attemptsMade, err: error.message }, "job exhausted or failed");
   });
 
   worker.on("error", (error) => {

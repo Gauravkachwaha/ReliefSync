@@ -117,20 +117,12 @@
 }
 
 @layer components {
+  /* Legacy flat card. Prefer <Card>; removed once no page uses it. */
   .glass {
-    @apply bg-surface border border-border rounded-card;
-    box-shadow: 0 1px 2px hsl(60 3% 8% / 4%), 0 8px 24px hsl(60 3% 8% / 4%);
+    @apply bg-surface border border-border rounded-lg shadow-e1;
   }
-
   .glass-hover {
-    @apply transition-all duration-200 hover:border-border-hover hover:-translate-y-0.5;
-  }
-  .glass-hover:hover {
-    box-shadow: 0 2px 4px hsl(60 3% 8% / 5%), 0 14px 32px hsl(60 3% 8% / 8%);
-  }
-
-  .gradient-text {
-    color: var(--color-accent);
+    @apply transition-colors duration-150 hover:border-border-strong;
   }
 }
 
@@ -172,14 +164,6 @@
 }
 @utility animate-slide-in-right {
   animation: slide-in-right var(--duration-base) var(--ease-out) both;
-}
-
-@keyframes drift {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-@utility animate-drift {
-  animation: drift 7s ease-in-out infinite;
 }
 
 /* Motion explains change; it is never required to use the product. */

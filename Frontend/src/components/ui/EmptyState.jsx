@@ -2,27 +2,33 @@ import React from "react";
 import { Inbox, AlertTriangle, RefreshCw } from "lucide-react";
 import Button from "./Button";
 
-export function EmptyState({ icon: Icon = Inbox, title, message }) {
+/** Say what is empty and what happens next. Pass `action` for "Clear filters" and the like. */
+export function EmptyState({ icon: Icon = Inbox, title, message, action, className = "" }) {
   return (
-    <div className="glass border-dashed text-center py-14 px-6">
-      <Icon className="mx-auto mb-4 text-text-dim opacity-40" size={40} />
-      <h3 className="text-text-secondary font-semibold text-base mb-1">{title}</h3>
-      {message && <p className="text-text-dim text-sm max-w-sm mx-auto">{message}</p>}
+    <div className={`border border-dashed border-border-strong rounded-lg text-center py-12 px-6 ${className}`}>
+      <Icon className="mx-auto mb-3 text-ink-muted" size={32} aria-hidden="true" />
+      <h3 className="text-ink font-semibold text-base mb-1">{title}</h3>
+      {message && <p className="text-ink-secondary text-sm max-w-sm mx-auto">{message}</p>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }
 
-export function ErrorState({ title = "Something went wrong", message, onRetry }) {
+/** A human message, a Retry wired to refetch, and the request id for support. */
+export function ErrorState({ title = "Something went wrong", message, onRetry, requestId, className = "" }) {
   return (
-    <div className="glass border-danger/20 text-center py-14 px-6">
-      <AlertTriangle className="mx-auto mb-4 text-danger opacity-70" size={36} />
-      <h3 className="text-text font-semibold text-base mb-1">{title}</h3>
-      {message && <p className="text-text-dim text-sm max-w-sm mx-auto mb-4">{message}</p>}
+    <div role="alert" className={`border border-critical/30 bg-critical-bg rounded-lg text-center py-10 px-6 ${className}`}>
+      <AlertTriangle className="mx-auto mb-3 text-critical" size={30} aria-hidden="true" />
+      <h3 className="text-ink font-semibold text-base mb-1">{title}</h3>
+      {message && <p className="text-ink-secondary text-sm max-w-sm mx-auto">{message}</p>}
       {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry} className="mx-auto">
-          <RefreshCw size={13} /> Retry
-        </Button>
+        <div className="mt-4 flex justify-center">
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            <RefreshCw size={14} aria-hidden="true" /> Retry
+          </Button>
+        </div>
       )}
+      {requestId && <p className="mt-3 text-xs text-ink-muted font-mono">Request ID: {requestId}</p>}
     </div>
   );
 }

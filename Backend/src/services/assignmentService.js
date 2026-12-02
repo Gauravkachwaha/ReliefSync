@@ -2,6 +2,9 @@ import assignmentRepository from "../repositories/assignmentRepository.js";
 import volunteerRepository from "../repositories/volunteerRepository.js";
 import emailService from "./emailService.js";
 
+// "completed" is deliberately absent: only the volunteer can confirm completion.
+const NGO_SETTABLE_STATUSES = ["pending", "assigned", "travelling", "in_progress", "cancelled"];
+
 class AssignmentService {
   async createAssignment(needId, volunteerId, assignedBy, ngoId) {
     const data = {
@@ -51,12 +54,28 @@ class AssignmentService {
       throw error;
     }
 
+    if (!NGO_SETTABLE_STATUSES.includes(status)) {
+      const error = new Error(
+        `status must be one of: ${NGO_SETTABLE_STATUSES.join(", ")}`,
+      );
+      error.status = 400;
+      throw error;
+    }
+
     const assignment = await assignmentRepository.updateStatus(
       id,
       ngoId,
       status,
       notes,
     );
+
+    // The query is scoped to the caller's NGO, so another NGO's assignment
+    // is indistinguishable from a missing one.
+    if (!assignment) {
+      const error = new Error("Assignment not found");
+      error.status = 404;
+      throw error;
+    }
 
     return assignment;
   }

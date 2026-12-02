@@ -164,7 +164,7 @@ class AssignmentRepository {
     return await Assignment.findOneAndUpdate(
       { _id: id, ngoId },
       { status, notes },
-      { new: true },
+      { new: true, runValidators: true },
     );
   }
 }

@@ -33,9 +33,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 4 | Docker (R3) | ⚠️ written, never built |
 | 5 | Validation and error handling (R5) | ✅ |
 | 6 | OpenAPI (R4) | ✅ |
-| 7 | Observability (R6) | 🔄 T7.01–T7.04 done; T7.05–T7.08 pending |
-| 8 | Pagination (R7) | ⏳ |
-| 9 | Deployment reliability (R8) | ⏳ |
+| 7 | Observability (R6) | ✅ |
+| 8 | Pagination (R7) | ✅ |
+| 9 | Deployment reliability (R8) | ✅ (checkpoint 2, real backups/CI unverified) |
 | 10 | Frontend foundation (R14/R15) | ⏳ |
 | 11 | Shells and navigation | ⏳ |
 | 12 | Page redesigns | ⏳ |
@@ -69,6 +69,16 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | T5.fix | Regressions and bugs found on the way: registration dropped the routing profile (fixed), volunteer progress note was ignored (fixed), spam decision and escalation resolve were non-atomic (now conditional updates, 409 on repeat) | ✅ | Regression tests for each |
 | T6.* | OpenAPI 3.1 spec (50 operations) in `Backend/openapi/`, Swagger UI at `/api/docs`, alignment test, README link | ✅ | UI rendered in headless Chrome under the CSP; alignment test mutation-checked |
 | T7.01–T7.04 | pino + pino-http (morgan removed), request ids, redaction, 93 `console.*` calls migrated | ✅ | 323 backend tests; redaction test mutation-checked |
+| T7.05–T7.08 | Job logging in workers, AI-Service JSON logs with propagated request id, `GET /api/super-admin/system-health`, runbook | ✅ | Unit/integration tests; AI-Service pytest |
+| T8.* | Pagination (page, limit ≤ 100, stable sort, `pagination` metadata beside unchanged `data`) for volunteers, needs, reports, assignments and the super-admin ngos/spam-queue/escalations/audit-logs lists; compound indexes; frontend `toQuery` and `use*Page` hooks | ✅ | `lists.pagination`, `listIndexes` (explain winning plan) tests |
+| T9.01 | Startup environment validation (aggregated message, exit 1) via bootstrap modules imported first | ✅ | Smoke-run of `server.js` and a worker with missing vars; 8 unit tests |
+| T9.02 | `/api/health/live` and `/api/health/ready` (MongoDB gates readiness; Redis/AI do not), in OpenAPI | ✅ | 200 and 503 tests; alignment test |
+| T9.03/04 | Graceful SIGTERM for the API and both workers (drain, close queues/DB, forced-exit timeout `SHUTDOWN_TIMEOUT_MS`) | ✅ | 8 unit tests; real `server.js` against in-memory Mongo exited 0 on SIGTERM. **Workers were only syntax-checked** (they need Redis) |
+| T9.05 | AI-Service `GET /ready` with per-model state (503 only on a failed load) | ✅ | 4 pytest cases; ruff clean |
+| T9.06 | `backupMongo.sh` / `restoreMongo.sh` (`--confirm` guard, retention, URI never printed) | ⚠️ | Exercised against **stub** mongodump/mongorestore only; no real dump/restore |
+| T9.07 | `scripts/loadTest.js` (no new dependency); public limits configurable via `PUBLIC_SUBMIT_RATE_LIMIT_MAX` / `PUBLIC_TRACKING_RATE_LIMIT_MAX` | ✅ | One local run, 200 req/scenario, 100% success. NGO acceptance not load-tested (integration tests cover its concurrency) |
+| T9.fix | Replaced deprecated Mongoose `new: true` with `returnDocument: "after"` (32 sites); `FRONTEND_URL` no longer required at startup (would have broken the documented first deploy) | ✅ | Load run shows no Mongoose warnings; 371 tests |
+| T9.08 | Runbook: probes, shutdown, backups, load-test baseline; README health-check pointer | ✅ | — |
 
 ---
 
@@ -105,9 +115,20 @@ Each phase records what ran, what passed and what could not be verified.
 ### Phase 6
 - The alignment test compares the spec with the mounted routes (exported `apiMounts`), so a new endpoint without a spec entry fails CI.
 
-### Phase 7 (partial)
+### Phase 7
 - Not migrated on purpose: the dev-only `console` notification channel and the console email fallback (they print message bodies by design); `Backend/scripts/*` keep `console` for CLI output.
-- Pending: job logging in workers (T7.05), AI-Service JSON logs with propagated request id (T7.06), `GET /api/super-admin/system-health` (T7.07), runbook (T7.08).
+- System-health counters are in memory per API instance and reset on restart.
+
+### Phase 8
+- Audit-log pagination was merged into the T8.04 commit rather than a separate one.
+- Existing frontend hooks request `limit: 100`; the pages do not yet render pagination controls (Phase 12).
+- Follow-up: the dashboard still uses unbounded repository methods.
+
+### Phase 9
+- Backend 371 tests and AI-Service 77 tests pass; backend lint and ruff are clean.
+- **Deployment notes:** configure Render health checks (`/api/health/ready`, AI `/ready`); the API now exits 1 with a clear list if `MONGO_URL`, JWT secrets or (in production) `AI_SERVICE_URL`/`AI_SERVICE_API_KEY` are missing; new optional env vars `SHUTDOWN_TIMEOUT_MS`, `PUBLIC_SUBMIT_RATE_LIMIT_MAX`, `PUBLIC_TRACKING_RATE_LIMIT_MAX` (leave the last two unset in production).
+- Not verified: real `mongodump`/`mongorestore`, worker shutdown with a real Redis, load against Atlas/Upstash or a live AI service.
+- Correction: the commit `feat(backend): validate environment variables at startup` listed FRONTEND_URL as required in production; that was reverted in `fix(backend): do not require FRONTEND_URL at startup`.
 
 ### Open observations (not part of the plan, need your attention)
 - Six tracked files under `assets/` (banner and screenshots) are deleted in the working tree. I did not touch them and have not staged them; please check whether that is intentional.
@@ -125,6 +146,6 @@ Each phase records what ran, what passed and what could not be verified.
 | 4 | 5 |
 | 5 | 15 |
 | 6 | 8 |
-| 7 | 5 |
+| 7–9 | 113 − 84 = 29 so far (not itemised per phase; see `git log 70e1505..HEAD`) |
 
-Running total: **90** (target ≥ 50)
+Running total: **114** commits since baseline `70e1505` including this tracker update (target ≥ 50). The total comes from `git rev-list --count 70e1505..HEAD`; the per-phase figures for phases 0–6 are approximate.

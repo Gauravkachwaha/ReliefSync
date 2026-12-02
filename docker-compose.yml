@@ -1,0 +1,88 @@
+# Local full stack: MongoDB, Redis, AI service, API and both workers.
+# Copy .env.compose.example to .env (repo root) and fill in the secrets first.
+#   docker compose up --build
+x-backend: &backend
+  build: ./Backend
+  restart: unless-stopped
+  depends_on:
+    mongo: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  environment: &backend-env
+    NODE_ENV: production
+    MONGO_URL: mongodb://mongo:27017/reliefsync
+    FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+    AI_SERVICE_URL: http://ai-service:8000
+    AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?set AI_SERVICE_API_KEY in .env}
+    BACKEND_REDIS_URL: redis://redis:6379/1
+    BULLMQ_REDIS_URL: redis://redis:6379/2
+    BULLMQ_ENABLED: "true"
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    SUPER_ADMIN_NAME: ${SUPER_ADMIN_NAME:-}
+    SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+    SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build: ./AI-Service
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+    environment:
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?set AI_SERVICE_API_KEY in .env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - model-cache:/models
+    # Not published to the host: only the backend talks to it.
+    expose: ["8000"]
+
+  backend:
+    <<: *backend
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      ai-service: { condition: service_started }
+    ports:
+      - "5000:5000"
+
+  worker:
+    <<: *backend
+    command: ["npm", "run", "worker"]
+    healthcheck:
+      disable: true
+
+  escalation-worker:
+    <<: *backend
+    command: ["npm", "run", "escalation-worker"]
+    healthcheck:
+      disable: true
+
+volumes:
+  mongo-data:
+  redis-data:
+  model-cache:

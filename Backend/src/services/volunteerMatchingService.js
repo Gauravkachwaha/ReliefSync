@@ -1,3 +1,5 @@
+import { getLocationConfig } from "../config/locationConfig.js";
+import { haversineKm, proximity, readPoint } from "../utils/geo.js";
 import complaintRepository from "../repositories/complaintRepository.js";
 import volunteerRepository from "../repositories/volunteerRepository.js";
 import volunteerOfferRepository from "../repositories/volunteerOfferRepository.js";
@@ -218,9 +220,16 @@ class VolunteerMatchingService {
 
     const capacityScore = Math.round((freeSlots / maxAssignments) * 10);
 
+    // Nearby volunteers get a bonus only when both points are known and usable.
+    const { volunteerDistanceWeight, volunteerRadiusKm, maxAccuracyMeters } = getLocationConfig();
+    const complaintPoint = complaint.locationAccuracyM > maxAccuracyMeters ? null : readPoint(complaint.location);
+    const volunteerPoint = complaintPoint ? readPoint(volunteer.baseLocation) : null;
+    const distanceKm = volunteerPoint ? haversineKm(complaintPoint, volunteerPoint) : null;
+    const distanceScore = distanceKm === null ? 0 : Math.round(volunteerDistanceWeight * proximity(distanceKm, volunteerRadiusKm));
+
     const matchScore = Math.min(
       100,
-      skillScore + locationScore + reliabilityScore + capacityScore + 5,
+      skillScore + locationScore + reliabilityScore + capacityScore + 5 + distanceScore,
     );
 
     const matchReasons = [
@@ -236,10 +245,15 @@ class VolunteerMatchingService {
       matchReasons.push(`Preferred-area match: ${locationMatch.matchedArea}`);
     }
 
+    if (distanceKm !== null) {
+      matchReasons.push(`About ${distanceKm < 1 ? "<1" : Math.round(distanceKm)} km from the incident`);
+    }
+
     return {
       volunteer,
       matchScore,
       matchReasons,
+      distanceKm: distanceKm === null ? null : Number(distanceKm.toFixed(2)),
     };
   }
 

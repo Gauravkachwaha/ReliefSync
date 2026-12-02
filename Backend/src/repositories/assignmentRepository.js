@@ -19,7 +19,8 @@ class AssignmentRepository {
           .populate("needId")
           .populate({
             path: "complaintId",
-            select: "complaintId locationHint category severity requiredPeople assignedPeopleCount status",
+            // location is shared only once a case is accepted: assignments exist only then.
+            select: "complaintId locationHint location category severity requiredPeople assignedPeopleCount status",
           })
           .populate("volunteerId"),
     });
@@ -33,6 +34,7 @@ class AssignmentRepository {
         select: [
           "complaintId",
           "locationHint",
+          "location",
           "category",
           "severity",
           "requiredPeople",
@@ -69,6 +71,8 @@ class AssignmentRepository {
         select: [
           "complaintId",
           "locationHint",
+          // The assigned volunteer needs the exact point to get there.
+          "location",
           "category",
           "severity",
           "requiredPeople",

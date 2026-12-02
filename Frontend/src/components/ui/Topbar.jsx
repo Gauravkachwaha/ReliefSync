@@ -1,43 +1,113 @@
-import React from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, LogOut, ShieldCheck } from "lucide-react";
+import { Activity, ChevronDown, LogOut, Menu } from "lucide-react";
 
-export function Brand({ to = "/" }) {
+export function Brand({ to = "/", compact = false }) {
   return (
-    <Link to={to} className="flex items-center gap-2.5 shrink-0">
-      <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
-        <Activity size={17} className="text-white" />
-      </div>
-      <div className="leading-tight">
-        <div className="font-display font-semibold text-[1.05rem]">
-          ReliefSync <span className="text-accent">AI</span>
-        </div>
-        <div className="text-[0.6rem] uppercase tracking-widest text-text-dim font-semibold">
-          Emergency Response Network
-        </div>
-      </div>
+    <Link to={to} className="flex items-center gap-2.5 shrink-0 rounded-md" aria-label="ReliefSync AI home">
+      <span className="h-8 w-8 rounded-md bg-accent-600 flex items-center justify-center" aria-hidden="true">
+        <Activity size={16} className="text-white" />
+      </span>
+      <span className={`font-display font-medium text-lg leading-none ${compact ? "hidden sm:inline" : ""}`}>
+        ReliefSync <span className="text-accent-600">AI</span>
+      </span>
     </Link>
   );
 }
 
-export function AppTopbar({ user, onLogout, roleLabel }) {
+/**
+ * Account disclosure: name and role on the button, details and "Log out" in
+ * the panel. Esc and an outside click close it and focus returns to the button.
+ */
+export function AccountMenu({ user, roleLabel, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onPointerDown = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const name = user?.name || user?.email || "Account";
+
   return (
-    <header className="sticky top-0 z-40 h-16 flex items-center justify-between px-6 border-b border-border bg-canvas/85 backdrop-blur-xl">
-      <Brand />
-      <div className="flex items-center gap-4">
-        <div className="hidden sm:flex items-center gap-2 text-sm text-text-secondary border-r border-border pr-4">
-          <ShieldCheck size={14} className="text-accent" />
-          <span className="font-semibold text-text">{user?.name || user?.email}</span>
-          <span className="text-text-dim text-xs">({roleLabel})</span>
+    <div ref={rootRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex min-h-11 items-center gap-2 rounded-md px-2.5 text-sm hover:bg-surface-subtle"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-subtle border border-border text-xs font-semibold text-ink-secondary" aria-hidden="true">
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+        <span className="hidden sm:block text-left leading-tight max-w-40">
+          <span className="block font-medium text-ink truncate">{name}</span>
+          <span className="block text-xs text-ink-muted">{roleLabel}</span>
+        </span>
+        <ChevronDown size={14} aria-hidden="true" className="text-ink-muted" />
+        <span className="sr-only sm:hidden">Account menu for {name}</span>
+      </button>
+
+      {open && (
+        <div id={panelId} className="absolute right-0 top-full mt-2 w-64 rounded-lg border border-border bg-surface shadow-e2 p-2 z-50">
+          <div className="px-3 py-2 border-b border-border mb-1">
+            <div className="text-sm font-medium text-ink truncate">{name}</div>
+            {user?.email && user.email !== name && <div className="text-xs text-ink-muted truncate">{user.email}</div>}
+            <div className="text-xs text-ink-muted mt-0.5">{roleLabel}</div>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex w-full min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-critical hover:bg-critical-bg"
+          >
+            <LogOut size={16} aria-hidden="true" /> Log out
+          </button>
         </div>
-        <button
-          onClick={onLogout}
-          className="p-2 rounded-lg text-danger hover:bg-danger/10 transition-colors"
-          title="Log out"
-        >
-          <LogOut size={16} />
-        </button>
+      )}
+    </div>
+  );
+}
+
+/** Solid canvas bar with a bottom hairline (no blur). `onMenuClick` shows the mobile menu button. */
+export function AppTopbar({ user, onLogout, roleLabel, onMenuClick, menuOpen = false }) {
+  return (
+    <header className="sticky top-0 z-40 h-14 md:h-16 flex items-center justify-between gap-3 px-4 md:px-6 border-b border-border bg-canvas">
+      <div className="flex items-center gap-2">
+        {onMenuClick && (
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Open navigation menu"
+            aria-expanded={menuOpen}
+            className="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-subtle hover:text-ink md:hidden"
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+        )}
+        <Brand compact />
       </div>
+      <AccountMenu user={user} roleLabel={roleLabel} onLogout={onLogout} />
     </header>
   );
 }

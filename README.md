@@ -342,7 +342,8 @@ Open **http://localhost:5173**. To show one-click demo logins for the NGO admin 
 ```bash
 cd Backend && npm run lint && npm test            # eslint + vitest (in-memory MongoDB, fake Redis/AI)
 cd AI-Service && ruff check . && pytest           # ML libraries are stubbed; no model downloads
-cd Frontend && npm run lint && npm run build      # oxlint + production build
+cd Frontend && npm run lint && npm test && npm run build   # oxlint + vitest (jsdom) + production build
+cd Frontend && npm run e2e                        # Playwright smoke tests in system Chrome (needs the API with the demo seed and `npm run dev`)
 ```
 
 GitHub Actions (`.github/workflows/`) runs these per project on every push to `main` and every pull request touching that project (`backend.yml`, `ai-service.yml`, `frontend.yml`). `security.yml` adds dependency review (PRs), `npm audit` / `pip-audit` for production dependencies, and a gitleaks secret scan; it also runs weekly. Dependabot (`.github/dependabot.yml`) opens grouped update PRs.

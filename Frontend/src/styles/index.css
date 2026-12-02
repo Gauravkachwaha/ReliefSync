@@ -33,24 +33,6 @@
   --color-success: #2D6B45;
   --color-success-bg: #E8F3EC;
 
-  /* Legacy names, kept so unmigrated screens keep working. Remove once unused. */
-  --color-text: var(--color-ink);
-  --color-text-secondary: var(--color-ink-secondary);
-  --color-text-dim: var(--color-ink-muted);
-  --color-surface-input: var(--color-surface-subtle);
-  --color-surface-raised: var(--color-surface);
-  --color-primary: var(--color-accent-600);
-  --color-primary-600: var(--color-accent-700);
-  --color-primary-700: var(--color-accent-700);
-  --color-accent: var(--color-accent-600);
-  --color-danger: var(--color-critical);
-  --color-danger-bg: var(--color-critical-bg);
-  --color-warning: var(--color-high);
-  --color-warning-bg: var(--color-high-bg);
-  --color-info: var(--color-medium);
-  --color-info-bg: var(--color-medium-bg);
-  --color-border-hover: var(--color-border-strong);
-
   /* Type */
   --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Devanagari', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -80,7 +62,7 @@
   }
 
   body {
-    @apply bg-canvas text-text font-sans antialiased;
+    @apply bg-canvas text-ink font-sans antialiased;
     font-size: 15px;
     line-height: 1.6;
   }
@@ -114,16 +96,6 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: hsl(50 6% 75%); border-radius: 4px; }
   ::-webkit-scrollbar-thumb:hover { background: hsl(50 6% 65%); }
-}
-
-@layer components {
-  /* Legacy flat card. Prefer <Card>; removed once no page uses it. */
-  .glass {
-    @apply bg-surface border border-border rounded-lg shadow-e1;
-  }
-  .glass-hover {
-    @apply transition-colors duration-150 hover:border-border-strong;
-  }
 }
 
 @keyframes fade-up {

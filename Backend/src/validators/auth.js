@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+import { email, requiredText, secret, text } from "./common.js";
+
+// Only these fields are accepted from a client. verificationStatus, role,
+// isActive, createdBy and impact fields are server-controlled and are dropped.
+export const registerNgoBody = z.object(
+  {
+    ngo: z.object(
+      {
+        name: requiredText(150, "NGO name"),
+        email,
+        phone: text(30, { label: "Phone" }).optional(),
+        address: text(300, { label: "Address" }).optional(),
+        website: text(200, { label: "Website" }).optional(),
+      },
+      { error: "NGO and admin data are required" },
+    ),
+    admin: z.object(
+      {
+        name: requiredText(120, "Admin name"),
+        email,
+        password: secret(128, { min: 8 }),
+      },
+      { error: "NGO and admin data are required" },
+    ),
+  },
+  { error: "NGO and admin data are required" },
+);
+
+// Login stays lenient on format (existing accounts) but bounds and types input.
+export const loginBody = z.object({
+  email: requiredText(254, "Email"),
+  password: secret(128),
+});

@@ -32,9 +32,12 @@ export const validate = (schemas) => (req, res, next) => {
 
       const result = schemas[part].safeParse(part === "body" ? (req.body ?? {}) : req.query);
       if (!result.success) {
-        throw new AppError(400, "Validation failed", {
+        const errors = formatIssues(result.error);
+        // The first problem doubles as the message so simple clients that only
+        // show `message` still display something useful.
+        throw new AppError(400, errors[0]?.message || "Validation failed", {
           code: ERROR_CODES.VALIDATION_ERROR,
-          errors: formatIssues(result.error),
+          errors,
         });
       }
 

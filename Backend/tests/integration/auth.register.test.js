@@ -101,3 +101,30 @@ describe("POST /api/auth/register-ngo conflicts", () => {
     expect(await User.countDocuments()).toBe(1);
   });
 });
+
+describe("auth payload validation", () => {
+  it("rejects operator objects and missing fields on login with field errors", async () => {
+    const app = createApp();
+
+    const injected = await request(app)
+      .post("/api/auth/login")
+      .send({ email: { $gt: "" }, password: { $gt: "" } });
+    expect(injected.status).toBe(400);
+    expect(injected.body.code).toBe("VALIDATION_ERROR");
+    expect(injected.body.errors.map((e) => e.path).sort()).toEqual(["email", "password"]);
+
+    const missing = await request(app).post("/api/auth/login").send({});
+    expect(missing.status).toBe(400);
+    expect(missing.body.message).toBe("Email is required");
+  });
+
+  it("reports registration field errors by path", async () => {
+    const res = await request(createApp())
+      .post("/api/auth/register-ngo")
+      .send({ ngo: { name: "N", email: "bad" }, admin: { name: "A", email: "a@b.co", password: "short" } });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.path).sort()).toEqual(["admin.password", "ngo.email"]);
+    expect(JSON.stringify(res.body)).not.toContain("short");
+  });
+});

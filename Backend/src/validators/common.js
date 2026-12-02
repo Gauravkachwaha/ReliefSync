@@ -2,8 +2,12 @@ import { z } from "zod";
 
 // Unicode-safe: String length counts UTF-16 units, which is fine for bounds
 // that only exist to stop abuse (Hindi text is not penalised).
+// Missing values read "X is required"; wrong types read "X must be a string".
+const stringError = (label) => (issue) =>
+  issue.input === undefined || issue.input === null ? `${label} is required` : `${label} must be a string`;
+
 export const text = (max, { min = 0, label } = {}) => {
-  let schema = z.string({ error: `${label || "Value"} must be a string` }).trim();
+  let schema = z.string({ error: stringError(label || "Value") }).trim();
   if (min > 0) schema = schema.min(min, { error: `${label || "Value"} is required` });
   return schema.max(max, { error: `${label || "Value"} must be at most ${max} characters` });
 };
@@ -13,12 +17,12 @@ export const requiredText = (max, label) => text(max, { min: 1, label });
 // A string that is kept exactly as sent (passwords): never trimmed.
 export const secret = (max, { min = 1, label = "Password" } = {}) =>
   z
-    .string({ error: `${label} must be a string` })
+    .string({ error: stringError(label) })
     .min(min, { error: `${label} must be at least ${min} characters` })
     .max(max, { error: `${label} must be at most ${max} characters` });
 
 export const email = z
-  .string({ error: "Email must be a string" })
+  .string({ error: stringError("Email") })
   .trim()
   .max(254, { error: "Email must be at most 254 characters" })
   .pipe(z.email({ error: "Enter a valid email address" }));

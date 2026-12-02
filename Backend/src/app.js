@@ -36,6 +36,27 @@ const getAllowedOrigins = () => {
   return [...new Set([...defaultOrigins, ...extraOrigins])];
 };
 
+// Every router and its mount path. Exported so tests can check the OpenAPI
+// spec against the routes that are really mounted.
+export const apiMounts = [
+  ["/api/health", healthRoutes],
+  ["/api/auth", authRoutes],
+  ["/api/super-admin", superAdminRoutes],
+  ["/api/ngo", ngoRoutes],
+  // These two are public. They do not need a login or JWT.
+  ["/api/public/complaints", publicComplaintRoutes],
+  ["/api/public/ngos", publicNgoRoutes],
+  ["/api/volunteers", volunteerRoutes],
+  ["/api/volunteer-offers", volunteerOfferRoutes],
+  ["/api/volunteer-assignments", volunteerAssignmentRoutes],
+  ["/api/reports", reportRoutes],
+  ["/api/needs", needRoutes],
+  ["/api/matching", matchingRoutes],
+  ["/api/assignments", assignmentRoutes],
+  ["/api/summaries", summaryRoutes],
+  ["/api/dashboard", dashboardRoutes],
+];
+
 export const createApp = () => {
   const app = express();
 
@@ -63,25 +84,9 @@ export const createApp = () => {
   app.use(express.urlencoded({ extended: true }));
 
   // Routes
-  app.use("/api/health", healthRoutes);
-  app.use("/api/auth", authRoutes);
-  app.use("/api/super-admin", superAdminRoutes);
-  app.use("/api/ngo", ngoRoutes);
-
-  // This route is public. It does not need a login or JWT.
-  app.use("/api/public/complaints", publicComplaintRoutes);
-  app.use("/api/public/ngos", publicNgoRoutes);
-
-  app.use("/api/volunteers", volunteerRoutes);
-  app.use("/api/volunteer-offers", volunteerOfferRoutes);
-  app.use("/api/volunteer-assignments", volunteerAssignmentRoutes);
-
-  app.use("/api/reports", reportRoutes);
-  app.use("/api/needs", needRoutes);
-  app.use("/api/matching", matchingRoutes);
-  app.use("/api/assignments", assignmentRoutes);
-  app.use("/api/summaries", summaryRoutes);
-  app.use("/api/dashboard", dashboardRoutes);
+  for (const [prefix, router] of apiMounts) {
+    app.use(prefix, router);
+  }
 
   // Error middleware must stay last.
   app.use(errorMiddleware);

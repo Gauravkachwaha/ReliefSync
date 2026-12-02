@@ -1,133 +1,176 @@
-import React, { useState } from "react";
-import { Search, UserPlus, Users } from "lucide-react";
-import { Card, Badge, Button, Spinner, EmptyState, ErrorState, Modal, FieldGroup, Input } from "../../components/ui";
-import { useVolunteers, useCreateVolunteer, useCreateVolunteerAccount } from "../../hooks/api/useVolunteers";
+import React, { useEffect, useState } from "react";
+import { UserPlus, Users } from "lucide-react";
+import { Badge, Button, DataTable, EmptyState, ErrorState, FieldGroup, FilterBar, Input, InlineAlert, PageHeader, Pagination, PasswordInput, Select, Sheet } from "../../components/ui";
+import { useVolunteersPage, useCreateVolunteer, useCreateVolunteerAccount } from "../../hooks/api/useVolunteers";
 import { useToast } from "../../context/ToastContext";
+import { getFieldErrors } from "../../services/api";
 
-const emptyForm = {
-  name: "", email: "", phone: "", location: "", preferredAreas: "", skills: "",
-  maxActiveAssignments: 3, reliabilityScore: 50, password: "",
-};
+const PAGE_SIZE = 20;
+const AVAILABILITY = [
+  { value: "available", label: "Available" },
+  { value: "busy", label: "Busy" },
+  { value: "on_assignment", label: "On assignment" },
+  { value: "offline", label: "Offline" },
+];
+const emptyForm = { name: "", email: "", phone: "", location: "", preferredAreas: "", skills: "", maxActiveAssignments: 3, reliabilityScore: 50, password: "" };
+const list = (value) => value.split(",").map((s) => s.trim()).filter(Boolean);
+
+// Debounce so typing in the search box does not fire a request per keystroke.
+function useDebounced(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+  return debounced;
+}
 
 export default function VolunteersRoster() {
-  const { data: volunteers, isLoading, isError, refetch } = useVolunteers();
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [availability, setAvailability] = useState("");
+  const q = useDebounced(search.trim());
+
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useVolunteersPage({ page, limit: PAGE_SIZE, availability, q });
   const createVolunteer = useCreateVolunteer();
   const createAccount = useCreateVolunteerAccount();
   const toast = useToast();
 
-  const [search, setSearch] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const list = volunteers || [];
-  const filtered = list.filter((v) =>
-    [v.name, v.email, ...(v.skills || [])].join(" ").toLowerCase().includes(search.toLowerCase())
-  );
+  const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
+  const filtersActive = Boolean(search || availability);
+  const resetFilters = () => {
+    setSearch("");
+    setAvailability("");
+    setPage(1);
+  };
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-
-  const handleCreate = async (e) => {
-    e.preventDefault();
+  const handleCreate = async (event) => {
+    event.preventDefault();
     setSubmitting(true);
+    setFieldErrors({});
+    setFormError("");
     try {
       const res = await createVolunteer.mutateAsync({
         name: form.name,
         email: form.email,
         phone: form.phone,
         location: form.location,
-        preferredAreas: form.preferredAreas.split(",").map((s) => s.trim()).filter(Boolean),
-        skills: form.skills.split(",").map((s) => s.trim()).filter(Boolean),
+        preferredAreas: list(form.preferredAreas),
+        skills: list(form.skills),
         maxActiveAssignments: Number(form.maxActiveAssignments),
         reliabilityScore: Number(form.reliabilityScore),
       });
       if (res.success && form.password) {
         await createAccount.mutateAsync({ id: res.data._id, password: form.password });
       }
-      toast.success("Volunteer registered", "They've been added to your roster.");
-      setModalOpen(false);
+      toast.success(`${form.name} added`, form.password ? "They can now log in." : "They are on your roster.");
+      setSheetOpen(false);
       setForm(emptyForm);
     } catch (err) {
-      toast.error("Registration failed", err.message);
+      const errors = getFieldErrors(err);
+      setFieldErrors(errors);
+      setFormError(Object.keys(errors).length ? "Please fix the highlighted fields." : err.message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="flex flex-col gap-6 animate-fade-up">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+  const columns = [
+    {
+      key: "name",
+      header: "Volunteer",
+      cell: (v) => (
         <div>
-          <h1 className="text-2xl font-semibold">Volunteers Roster</h1>
-          <p className="text-text-secondary text-sm mt-1">Search, review, and register field responders.</p>
+          <div className="font-medium">{v.name}</div>
+          <div className="text-xs text-ink-muted break-all">{v.email}</div>
         </div>
-        <Button onClick={() => setModalOpen(true)}>
-          <UserPlus size={15} /> Register Volunteer
-        </Button>
-      </div>
+      ),
+    },
+    { key: "availability", header: "Status", cell: (v) => <Badge status={v.availability} /> },
+    { key: "location", header: "Location", priority: 2, cell: (v) => v.location },
+    { key: "skills", header: "Skills", priority: 2, cell: (v) => (v.skills?.length ? v.skills.join(", ") : "—") },
+    { key: "workload", header: "Workload", align: "right", cell: (v) => <span className="tabular">{v.currentActiveAssignments ?? 0} / {v.maxActiveAssignments}</span> },
+    { key: "reliability", header: "Reliability", align: "right", priority: 2, cell: (v) => <span className="tabular">{v.reliabilityScore}</span> },
+  ];
 
-      <Input icon={Search} placeholder="Search by name, email, or skill…" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-md" />
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Volunteers"
+        title="Your volunteer roster"
+        description="Field responders who can be offered and assigned cases."
+        actions={
+          <Button variant="accent" onClick={() => setSheetOpen(true)}>
+            <UserPlus size={16} aria-hidden="true" /> Register volunteer
+          </Button>
+        }
+      />
 
-      {isLoading ? (
-        <Spinner size="lg" />
-      ) : isError ? (
-        <ErrorState message="Couldn't load volunteers." onRetry={refetch} />
-      ) : filtered.length === 0 ? (
-        <EmptyState icon={Users} title="No volunteers found" message="No volunteers match your search criteria." />
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((v) => (
-            <Card key={v._id}>
-              <div className="flex justify-between items-start mb-2">
-                <h4 className="font-bold text-sm">{v.name}</h4>
-                <Badge status={v.availability} />
-              </div>
-              <p className="text-[11px] text-text-dim mb-3">{v.email} · {v.phone}</p>
-              <div className="flex justify-between text-xs mb-3">
-                <span className="text-text-secondary">Reliability</span>
-                <span className="font-bold">{v.reliabilityScore}/100</span>
-              </div>
-              <div className="flex justify-between text-xs mb-3">
-                <span className="text-text-secondary">Workload</span>
-                <span className="font-bold">{v.currentActiveAssignments}/{v.maxActiveAssignments}</span>
-              </div>
-              <p className="text-[11px] text-text-dim mb-2">{v.location}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {v.skills?.map((s, i) => (
-                  <span key={i} className="bg-black/5 px-1.5 py-0.5 rounded border border-border text-[10px] text-text-dim">{s}</span>
-                ))}
-              </div>
-            </Card>
+      <FilterBar
+        search={{ value: search, onChange: (v) => { setSearch(v); setPage(1); }, placeholder: "Search by name, email or skill" }}
+        active={filtersActive}
+        onClear={resetFilters}
+      >
+        <Select aria-label="Filter by availability" value={availability} onChange={(e) => { setAvailability(e.target.value); setPage(1); }} className="sm:w-48">
+          <option value="">Any availability</option>
+          {AVAILABILITY.map((a) => (
+            <option key={a.value} value={a.value}>{a.label}</option>
           ))}
+        </Select>
+      </FilterBar>
+
+      {isError ? (
+        <ErrorState message={error?.message || "We could not load volunteers."} onRetry={refetch} />
+      ) : (
+        <div className={isPlaceholderData ? "opacity-60 transition-opacity" : ""}>
+          <DataTable
+            caption="Volunteers"
+            columns={columns}
+            rows={data?.items || []}
+            loading={isLoading}
+            getRowKey={(v) => v._id}
+            empty={
+              <EmptyState
+                icon={Users}
+                title={filtersActive ? "No volunteers match these filters" : "No volunteers yet"}
+                message={filtersActive ? "Try a different search or availability." : "Register your first volunteer so they can receive case offers."}
+                action={filtersActive ? <Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button> : null}
+              />
+            }
+          />
+          <Pagination pagination={data?.pagination} onPageChange={setPage} label="volunteers" />
         </div>
       )}
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Register Volunteer">
+      <Sheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)} title="Register volunteer">
         <form onSubmit={handleCreate} className="flex flex-col gap-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Name"><Input required value={form.name} onChange={set("name")} /></FieldGroup>
-            <FieldGroup label="Email"><Input type="email" required value={form.email} onChange={set("email")} /></FieldGroup>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Phone"><Input required value={form.phone} onChange={set("phone")} /></FieldGroup>
-            <FieldGroup label="Location"><Input required value={form.location} onChange={set("location")} /></FieldGroup>
-          </div>
-          <FieldGroup label="Preferred Dispatch Sectors (comma-separated)">
-            <Input value={form.preferredAreas} onChange={set("preferredAreas")} placeholder="e.g. Sector 4, Sector 7" />
+          {formError && <InlineAlert tone="error" title="Could not register">{formError}</InlineAlert>}
+          <FieldGroup label="Name" error={fieldErrors.name}><Input required value={form.name} onChange={set("name")} /></FieldGroup>
+          <FieldGroup label="Email" error={fieldErrors.email}><Input type="email" required value={form.email} onChange={set("email")} /></FieldGroup>
+          <FieldGroup label="Phone" error={fieldErrors.phone}><Input type="tel" required value={form.phone} onChange={set("phone")} /></FieldGroup>
+          <FieldGroup label="Location" error={fieldErrors.location}><Input required value={form.location} onChange={set("location")} /></FieldGroup>
+          <FieldGroup label="Preferred sectors" hint="Separate with commas, e.g. Sector 4, Sector 7." error={fieldErrors.preferredAreas}>
+            <Input value={form.preferredAreas} onChange={set("preferredAreas")} />
           </FieldGroup>
-          <FieldGroup label="Skills (comma-separated)" hint="e.g. First Aid, Search & Rescue, Food Distribution">
-            <Input value={form.skills} onChange={set("skills")} placeholder="First Aid, Search & Rescue" />
+          <FieldGroup label="Skills" hint="Separate with commas, e.g. First aid, Search and rescue." error={fieldErrors.skills}>
+            <Input value={form.skills} onChange={set("skills")} />
           </FieldGroup>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Max Workload"><Input type="number" min={1} max={10} value={form.maxActiveAssignments} onChange={set("maxActiveAssignments")} /></FieldGroup>
-            <FieldGroup label="Starting Reliability"><Input type="number" min={1} max={100} value={form.reliabilityScore} onChange={set("reliabilityScore")} /></FieldGroup>
+          <div className="grid grid-cols-2 gap-4">
+            <FieldGroup label="Max tasks at once" error={fieldErrors.maxActiveAssignments}><Input type="number" min={1} max={20} value={form.maxActiveAssignments} onChange={set("maxActiveAssignments")} /></FieldGroup>
+            <FieldGroup label="Starting reliability" error={fieldErrors.reliabilityScore}><Input type="number" min={0} max={100} value={form.reliabilityScore} onChange={set("reliabilityScore")} /></FieldGroup>
           </div>
-          <FieldGroup label="Login Password (optional)" hint="Leave blank to skip creating a login account now.">
-            <Input type="password" value={form.password} onChange={set("password")} />
+          <FieldGroup label="Login password (optional)" hint="Leave blank to add them without a login for now.">
+            <PasswordInput autoComplete="new-password" value={form.password} onChange={set("password")} />
           </FieldGroup>
-          <Button type="submit" full loading={submitting}>Register Volunteer</Button>
+          <Button type="submit" variant="accent" loading={submitting}>Register volunteer</Button>
         </form>
-      </Modal>
+      </Sheet>
     </div>
   );
 }

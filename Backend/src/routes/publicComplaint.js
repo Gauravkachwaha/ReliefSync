@@ -6,6 +6,14 @@ import {
   submitComplaintFeedback,
   submitComplaintClarification,
 } from "../controllers/publicComplaintController.js";
+import validate from "../middlewares/validate.js";
+import {
+  clarificationBody,
+  complaintIdParams,
+  feedbackBody,
+  submitComplaintBody,
+  trackQuery,
+} from "../validators/publicComplaint.js";
 
 const router = express.Router();
 
@@ -36,12 +44,27 @@ const complaintTrackingLimiter = rateLimit({
 });
 
 // No protect middleware here: these endpoints are public.
-router.post("/", complaintSubmissionLimiter, submitGuestComplaint);
+router.post("/", complaintSubmissionLimiter, validate({ body: submitComplaintBody }), submitGuestComplaint);
 
-router.get("/:complaintId", complaintTrackingLimiter, trackGuestComplaint);
+router.get(
+  "/:complaintId",
+  complaintTrackingLimiter,
+  validate({ params: complaintIdParams, query: trackQuery }),
+  trackGuestComplaint,
+);
 
-router.post("/:complaintId/feedback", complaintTrackingLimiter, submitComplaintFeedback);
+router.post(
+  "/:complaintId/feedback",
+  complaintTrackingLimiter,
+  validate({ params: complaintIdParams, body: feedbackBody }),
+  submitComplaintFeedback,
+);
 
-router.post("/:complaintId/clarify", complaintTrackingLimiter, submitComplaintClarification);
+router.post(
+  "/:complaintId/clarify",
+  complaintTrackingLimiter,
+  validate({ params: complaintIdParams, body: clarificationBody }),
+  submitComplaintClarification,
+);
 
 export default router;

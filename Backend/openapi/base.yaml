@@ -1,0 +1,186 @@
+openapi: 3.1.0
+info:
+  title: ReliefSync AI API
+  version: 1.0.0
+  description: |
+    REST API for the ReliefSync AI disaster and community relief platform.
+
+    **Conventions**
+    - Every response uses the envelope `{ "success": boolean, "message"?: string, "data"?: any }`.
+    - Errors add a stable `code` and, for validation problems, field-level `errors`.
+    - Protected routes need `Authorization: Bearer <access token>` from `POST /api/auth/login`.
+      The refresh token lives in an HttpOnly cookie (`reliefsync_refresh`, path `/api/auth`).
+    - NGO and volunteer routes are tenant-scoped: they only ever see data for the caller's own NGO.
+    - Anonymous citizens track a complaint with the private token returned once at submission,
+      sent in the `X-Tracking-Token` header (the `?token=` query parameter is deprecated).
+
+    **Example: citizen flow** — `POST /api/public/complaints` returns `complaintId` and `trackingToken`;
+    then `GET /api/public/complaints/{complaintId}` with `X-Tracking-Token` shows progress.
+
+    **Example: NGO flow** — log in, `GET /api/ngo/case-offers`, then
+    `PATCH /api/ngo/case-offers/{offerId}/respond` with `{ "decision": "ACCEPT" }`.
+servers:
+  - url: http://localhost:5000
+    description: Local development
+tags:
+  - { name: Health, description: Liveness and dependency checks }
+  - { name: Auth, description: Registration, login and token refresh }
+  - { name: Public, description: Anonymous complaint submission and tracking }
+  - { name: NGO, description: NGO profile and incoming case offers }
+  - { name: Volunteers, description: Volunteer roster, offers and progress }
+  - { name: Assignments, description: NGO assignments of volunteers to needs }
+  - { name: Needs & Reports, description: Needs, reports, matching and summaries }
+  - { name: Dashboard, description: NGO dashboard aggregates }
+  - { name: Super Admin, description: Platform administration }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: MongoDB ObjectId (24 hex characters)
+      schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+    ComplaintId:
+      name: complaintId
+      in: path
+      required: true
+      description: Public complaint id such as RS-1A2B3C4D5E6F
+      schema: { type: string, pattern: "^[A-Za-z0-9-]{3,40}$" }
+    OfferId:
+      name: offerId
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+    OfferStatus:
+      name: status
+      in: query
+      schema: { type: string, enum: [PENDING, ACCEPTED, REJECTED, EXPIRED, CANCELLED], default: PENDING }
+    TrackingToken:
+      name: X-Tracking-Token
+      in: header
+      required: true
+      description: Private tracking token returned when the complaint was submitted.
+      schema: { type: string }
+  responses:
+    ValidationError:
+      description: The request failed validation (`VALIDATION_ERROR`) or contained a malformed id (`INVALID_ID`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            success: false
+            message: Enter a valid email address
+            code: VALIDATION_ERROR
+            errors: [{ path: email, message: Enter a valid email address }]
+    Unauthenticated:
+      description: Missing, invalid or expired access token (`UNAUTHENTICATED`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: The caller's role or NGO membership does not allow this (`FORBIDDEN`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: The resource does not exist or belongs to another NGO (`NOT_FOUND`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: The action conflicts with the current state, for example a duplicate or a repeated decision (`CONFLICT`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Too many requests from this network (`RATE_LIMITED`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Ok:
+      description: Success
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Envelope" }
+  schemas:
+    Envelope:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        count: { type: integer, description: Present on list responses }
+        data: {}
+    Error:
+      type: object
+      required: [success, message, code]
+      properties:
+        success: { type: boolean, const: false }
+        message: { type: string, description: Human-readable. 5xx messages are always generic. }
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - INVALID_ID
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - RATE_LIMITED
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - DEPENDENCY_UNAVAILABLE
+            - INTERNAL_ERROR
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              path: { type: string, example: admin.password }
+              message: { type: string }
+    Category:
+      type: string
+      enum: [MEDICAL_SUPPORT, FOOD_RELIEF, SHELTER_SUPPORT, DISASTER_RELIEF, WOMEN_CHILD_SAFETY, CIVIC_GRIEVANCE, GENERAL_SUPPORT]
+    Decision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [ACCEPT, REJECT], description: Case-insensitive }
+    RoutingProfile:
+      type: object
+      properties:
+        supportedCategories:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/Category" }
+        serviceAreas:
+          type: array
+          maxItems: 30
+          items: { type: string, maxLength: 120 }
+        capacityConfig:
+          type: object
+          properties:
+            maxConcurrentCases: { type: integer, minimum: 1, maximum: 500 }
+            autoDispatchEnabled: { type: boolean }
+        responseSlaMinutes: { type: integer, minimum: 5, maximum: 1440 }
+    Volunteer:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: [string, "null"] }
+        location: { type: string }
+        skills: { type: array, items: { type: string } }
+        preferredAreas: { type: array, items: { type: string } }
+        availability: { type: string, enum: [available, busy, on_assignment, offline] }
+        maxActiveAssignments: { type: integer, minimum: 1, maximum: 20 }
+        currentActiveAssignments: { type: integer }
+        verificationStatus: { type: string, enum: [VERIFIED, SUSPENDED] }
+        isActive: { type: boolean }
+paths: {}

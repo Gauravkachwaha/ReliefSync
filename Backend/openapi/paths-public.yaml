@@ -1,0 +1,198 @@
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Liveness check
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+  /api/health/ai-service:
+    get:
+      tags: [Health]
+      summary: Check the connection to the AI service
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "503":
+          description: The AI service is unreachable (`DEPENDENCY_UNAVAILABLE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/auth/register-ngo:
+    post:
+      tags: [Auth]
+      summary: Register an NGO and its admin account
+      description: |
+        Creates the NGO (status `PENDING` until a super admin verifies it) and its first admin, and logs the admin in.
+        Unknown fields are ignored; `verificationStatus`, `role` and similar cannot be set. Rate limited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ngo, admin]
+              properties:
+                ngo:
+                  allOf:
+                    - $ref: "#/components/schemas/RoutingProfile"
+                    - type: object
+                      required: [name, email]
+                      properties:
+                        name: { type: string, maxLength: 150 }
+                        email: { type: string, format: email }
+                        phone: { type: string, maxLength: 30 }
+                        address: { type: string, maxLength: 300 }
+                        website: { type: string, maxLength: 200 }
+                admin:
+                  type: object
+                  required: [name, email, password]
+                  properties:
+                    name: { type: string, maxLength: 120 }
+                    email: { type: string, format: email }
+                    password: { type: string, minLength: 8, maxLength: 128 }
+            example:
+              ngo: { name: Helping Hands, email: ngo@example.org, supportedCategories: [FOOD_RELIEF], serviceAreas: [Sector 4] }
+              admin: { name: Asha, email: asha@example.org, password: a-long-password }
+      responses:
+        "201":
+          description: Created. Sets the `reliefsync_refresh` cookie and returns `{ token, ngo, admin }`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Returns `{ token, user }` and sets the `reliefsync_refresh` HttpOnly cookie.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the refresh token and get a new access token
+      description: Reads the `reliefsync_refresh` cookie. A refresh token can be used once; replay is rejected.
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the refresh token and clear the cookie
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+  /api/public/complaints:
+    post:
+      tags: [Public]
+      summary: Submit an anonymous complaint
+      description: |
+        No login required. Returns the `complaintId` and a private `trackingToken` that is shown **once**;
+        only its SHA-256 hash is stored. Rate limited (5 per 15 minutes per network).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 5, maxLength: 5000 }
+                locationHint: { type: [string, "null"], maxLength: 300 }
+                sourceType: { type: string, enum: [TEXT, AUDIO, PDF, IMAGE, DOCUMENT], default: TEXT }
+            example: { text: "Flooding near the market, 10 families need food and shelter", locationHint: Sector 4 }
+      responses:
+        "201":
+          description: Accepted. `data` includes `complaintId`, `trackingToken` and the tracking URL.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Envelope" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/complaints/{complaintId}:
+    get:
+      tags: [Public]
+      summary: Track a complaint
+      parameters:
+        - { $ref: "#/components/parameters/ComplaintId" }
+        - { $ref: "#/components/parameters/TrackingToken" }
+        - name: token
+          in: query
+          deprecated: true
+          description: Deprecated. Use the `X-Tracking-Token` header so the token stays out of URLs and logs.
+          schema: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/complaints/{complaintId}/feedback:
+    post:
+      tags: [Public]
+      summary: Rate a resolved complaint
+      parameters:
+        - { $ref: "#/components/parameters/ComplaintId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, rating]
+              properties:
+                token: { type: string }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comments: { type: string, description: Cut to 1000 characters }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/complaints/{complaintId}/clarify:
+    post:
+      tags: [Public]
+      summary: Add details when the NGO asked for clarification
+      parameters:
+        - { $ref: "#/components/parameters/ComplaintId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, additionalText]
+              properties:
+                token: { type: string }
+                additionalText: { type: string, minLength: 3, maxLength: 2000 }
+                locationHint: { type: [string, "null"], maxLength: 300 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/public/ngos:
+    get:
+      tags: [Public]
+      summary: Public directory of verified NGOs
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }

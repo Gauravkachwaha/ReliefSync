@@ -1,0 +1,39 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["Backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["Backend/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+      - run: npm ci
+      - name: Syntax check entry points
+        run: |
+          node --check server.js
+          node --check src/app.js
+      - run: npm run lint
+      # Tests use mongodb-memory-server (downloads mongod) and in-process
+      # fakes for Redis and the AI service. No secrets are required.
+      - run: npm test

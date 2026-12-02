@@ -21,16 +21,65 @@ const sendAuthResult = (res, result, status = 200, message = "Login successful")
   return res.status(status).json({ success: true, message, data: publicResult });
 };
 
+const badRequest = (message) => {
+  const error = new Error(message);
+  error.status = 400;
+  return error;
+};
+
+// Reads one bounded string field. Rejects objects/arrays so operator payloads
+// such as { "$ne": null } can never reach a query.
+const readString = (source, key, { required = false, max = 200, min = 0, trim = true } = {}) => {
+  const value = source[key];
+
+  if (value === undefined || value === null || value === "") {
+    if (required) throw badRequest(`${key} is required`);
+    return undefined;
+  }
+
+  if (typeof value !== "string") throw badRequest(`${key} must be a string`);
+
+  // Passwords are never trimmed, so they match what login compares.
+  const trimmed = trim ? value.trim() : value;
+  if (required && !trimmed.trim()) throw badRequest(`${key} is required`);
+  if (trimmed.length < min) throw badRequest(`${key} must be at least ${min} characters`);
+  if (trimmed.length > max) throw badRequest(`${key} must be at most ${max} characters`);
+
+  return trimmed;
+};
+
+const compact = (object) =>
+  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
+
+// Only these fields can come from the client. verificationStatus, createdBy,
+// role, isActive and impact fields are server-controlled and never copied.
+const pickRegistrationInput = (body) => {
+  const { ngo, admin } = body || {};
+  const isObject = (value) => value && typeof value === "object" && !Array.isArray(value);
+
+  if (!isObject(ngo) || !isObject(admin)) {
+    throw badRequest("NGO and admin data are required");
+  }
+
+  return {
+    ngo: compact({
+      name: readString(ngo, "name", { required: true, max: 150 }),
+      email: readString(ngo, "email", { required: true, max: 254 }),
+      phone: readString(ngo, "phone", { max: 30 }),
+      address: readString(ngo, "address", { max: 300 }),
+      website: readString(ngo, "website", { max: 200 }),
+    }),
+    admin: {
+      name: readString(admin, "name", { required: true, max: 120 }),
+      email: readString(admin, "email", { required: true, max: 254 }),
+      password: readString(admin, "password", { required: true, min: 8, max: 128, trim: false }),
+    },
+  };
+};
+
 const registerNgo = async (req, res, next) => {
   try {
-    const { ngo, admin } = req.body;
-
-    if (!ngo || !admin) {
-      return res.status(400).json({
-        success: false,
-        message: "NGO and admin data are required",
-      });
-    }
+    const { ngo, admin } = pickRegistrationInput(req.body);
 
     const result = await authService.registerNgo(ngo, admin);
 

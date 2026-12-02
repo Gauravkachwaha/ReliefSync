@@ -1,0 +1,58 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { createApp } from "../../src/app.js";
+import NGO from "../../src/models/NGO.js";
+import User from "../../src/models/User.js";
+
+const validBody = (overrides = {}) => ({
+  ngo: { name: "Helping Hands", email: "ngo@example.org", phone: "123", ...overrides.ngo },
+  admin: { name: "Asha", email: "asha@example.org", password: "longenough1", ...overrides.admin },
+});
+
+describe("POST /api/auth/register-ngo input handling", () => {
+  let app;
+
+  beforeEach(() => {
+    app = createApp();
+  });
+
+  it("ignores server-controlled fields sent by the client", async () => {
+    const res = await request(app)
+      .post("/api/auth/register-ngo")
+      .send(
+        validBody({
+          ngo: { verificationStatus: "VERIFIED", impactScore: 999, impactBadges: ["x"] },
+          admin: { role: "super_admin", isActive: false, ngoId: "000000000000000000000000" },
+        }),
+      );
+
+    expect(res.status).toBe(201);
+    const user = await User.findOne({ email: "asha@example.org" });
+    const ngo = await NGO.findOne({ email: "ngo@example.org" });
+
+    expect(user.role).toBe("admin");
+    expect(user.isActive).toBe(true);
+    expect(String(user.ngoId)).toBe(String(ngo._id));
+    expect(ngo.impactScore).toBe(0);
+    expect(ngo.impactBadges).toEqual([]);
+  });
+
+  it("rejects operator objects, short passwords and missing fields with 400", async () => {
+    const cases = [
+      validBody({ ngo: { name: { $ne: null } } }),
+      validBody({ admin: { password: "short" } }),
+      validBody({ admin: { email: ["a@b.co"] } }),
+      { ngo: validBody().ngo },
+      validBody({ ngo: { name: "x".repeat(151) } }),
+    ];
+
+    for (const body of cases) {
+      const res = await request(app).post("/api/auth/register-ngo").send(body);
+      expect(res.status).toBe(400);
+    }
+
+    expect(await NGO.countDocuments()).toBe(0);
+    expect(await User.countDocuments()).toBe(0);
+  });
+});

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getRequestId } from "../utils/requestContext.js";
+import metricsService from "./metricsService.js";
 
 import aiWorkflowCacheService from "./aiWorkflowCacheService.js";
 
@@ -24,8 +25,25 @@ const aiClient = axios.create({
 aiClient.interceptors.request.use((config) => {
   const requestId = getRequestId();
   if (requestId) config.headers["X-Request-Id"] = requestId;
+  config.metadata = { startedAt: Date.now() };
   return config;
 });
+
+// Latency and timeout counts feed GET /api/super-admin/system-health.
+aiClient.interceptors.response.use(
+  (response) => {
+    metricsService.recordAiCall({ durationMs: Date.now() - (response.config.metadata?.startedAt ?? Date.now()) });
+    return response;
+  },
+  (error) => {
+    metricsService.recordAiCall({
+      durationMs: Date.now() - (error.config?.metadata?.startedAt ?? Date.now()),
+      timedOut: error.code === "ECONNABORTED" || error.code === "ETIMEDOUT",
+      failed: true,
+    });
+    return Promise.reject(error);
+  },
+);
 
 class AiService {
   normalizeForCache(value) {

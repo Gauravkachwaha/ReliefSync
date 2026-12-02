@@ -21,6 +21,7 @@ import {
   resolveEscalation,
   getAuditLogs,
   getSystemAnalytics,
+  getSystemHealth,
 } from "../controllers/superAdminController.js";
 
 const router = express.Router();
@@ -52,5 +53,6 @@ router.patch(
 
 router.get("/audit-logs", getAuditLogs);
 router.get("/analytics", getSystemAnalytics);
+router.get("/system-health", getSystemHealth);
 
 export default router;

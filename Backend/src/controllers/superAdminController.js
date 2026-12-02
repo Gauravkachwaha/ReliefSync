@@ -8,6 +8,7 @@ import Volunteer from "../models/Volunteer.js";
 import complaintService from "../services/complaintService.js";
 import ngoRedispatchService from "../services/ngoRedispatchService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
+import systemHealthService from "../services/systemHealthService.js";
 import { AppError } from "../utils/AppError.js";
 import { logger } from "../utils/logger.js";
 
@@ -186,7 +187,12 @@ const getSystemAnalytics = async (req, res) => {
   });
 };
 
+const getSystemHealth = async (req, res) => {
+  res.json({ success: true, data: await systemHealthService.getSystemHealth() });
+};
+
 export {
+  getSystemHealth,
   getNgoVerificationQueue,
   updateNgoVerification,
   getSpamReviewQueue,

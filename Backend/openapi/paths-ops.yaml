@@ -305,3 +305,17 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/system-health:
+    get:
+      tags: [Super Admin]
+      summary: Queue, AI-service and error-rate health
+      description: |
+        BullMQ counts per queue (waiting, active, delayed, failed), the age of the oldest waiting job,
+        recent failed jobs, notifications stuck in QUEUED, AI-service p50/p95 latency and timeouts
+        (in-memory, per API instance, reset on restart), the 5xx rate over 15 minutes, and a `stalled[]`
+        list of plain-language alerts. An unavailable queue is reported inside the payload, not as an error.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }

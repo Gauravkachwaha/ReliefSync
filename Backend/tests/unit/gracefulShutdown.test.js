@@ -1,7 +1,7 @@
 import http from "node:http";
 import { describe, it, expect, vi } from "vitest";
 
-import { createShutdown } from "../../src/utils/gracefulShutdown.js";
+import { createShutdown, createWorkerShutdown } from "../../src/utils/gracefulShutdown.js";
 
 const silent = { info: vi.fn(), error: vi.fn() };
 
@@ -80,5 +80,72 @@ describe("createShutdown", () => {
     expect(exit).toHaveBeenCalledWith(1);
     server.closeAllConnections();
     await hung;
+  });
+});
+
+describe("createWorkerShutdown", () => {
+  it("runs steps in order (worker first) and exits 0", async () => {
+    const order = [];
+    const exit = vi.fn();
+    const shutdown = createWorkerShutdown({
+      name: "test",
+      log: silent,
+      exit,
+      steps: [
+        async () => order.push("worker.close"),
+        async () => order.push("queue.close"),
+        async () => order.push("db.disconnect"),
+      ],
+    });
+
+    await shutdown("SIGTERM");
+
+    expect(order).toEqual(["worker.close", "queue.close", "db.disconnect"]);
+    expect(exit).toHaveBeenCalledExactlyOnceWith(0);
+  });
+
+  it("waits for an active job to finish before closing later steps", async () => {
+    const order = [];
+    const exit = vi.fn();
+    const shutdown = createWorkerShutdown({
+      name: "test",
+      log: silent,
+      exit,
+      steps: [
+        () => new Promise((resolve) => setTimeout(() => { order.push("job-finished"); resolve(); }, 80)),
+        async () => order.push("db.disconnect"),
+      ],
+    });
+
+    await shutdown("SIGINT");
+
+    expect(order).toEqual(["job-finished", "db.disconnect"]);
+  });
+
+  it("is idempotent and exits 1 when a step throws", async () => {
+    const exit = vi.fn();
+    const step = vi.fn(async () => { throw new Error("boom"); });
+    const shutdown = createWorkerShutdown({ name: "test", log: silent, exit, steps: [step] });
+
+    await Promise.all([shutdown("SIGTERM"), shutdown("SIGTERM")]);
+
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it("forces exit 1 when a job never finishes", async () => {
+    const exit = vi.fn();
+    const shutdown = createWorkerShutdown({
+      name: "test",
+      log: silent,
+      exit,
+      timeoutMs: 60,
+      steps: [() => new Promise(() => {})],
+    });
+
+    shutdown("SIGTERM");
+    await new Promise((r) => setTimeout(r, 150));
+
+    expect(exit).toHaveBeenCalledWith(1);
   });
 });

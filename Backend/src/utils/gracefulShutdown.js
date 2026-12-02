@@ -47,3 +47,44 @@ export function createShutdown({
     exit(code);
   };
 }
+
+// Worker variant: no HTTP server. `steps` run in order (close the BullMQ worker
+// first so it finishes its active job, then queues, connections and the DB).
+export function createWorkerShutdown({
+  name,
+  steps = [],
+  timeoutMs = 30000,
+  exit = (code) => process.exit(code),
+  log = logger,
+}) {
+  let started = false;
+
+  return async function shutdown(signal) {
+    if (started) return;
+    started = true;
+
+    log.info({ signal, worker: name }, "Shutdown signal received, closing worker");
+
+    const forceTimer = setTimeout(() => {
+      log.error({ worker: name, timeoutMs }, "Worker shutdown timed out, forcing exit");
+      exit(1);
+    }, timeoutMs);
+    forceTimer.unref?.();
+
+    let code = 0;
+
+    try {
+      for (const step of steps) {
+        await step();
+      }
+
+      log.info({ worker: name }, "Worker stopped safely");
+    } catch (error) {
+      log.error({ worker: name, err: error.message }, "Worker shutdown failed");
+      code = 1;
+    }
+
+    clearTimeout(forceTimer);
+    exit(code);
+  };
+}

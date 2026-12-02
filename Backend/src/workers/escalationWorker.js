@@ -22,10 +22,10 @@ import {
 } from "../queues/escalationQueue.js";
 import { logger } from "../utils/logger.js";
 import { withJobLogging } from "../utils/jobLogging.js";
+import { createWorkerShutdown } from "../utils/gracefulShutdown.js";
 
 let worker = null;
 let workerConnection = null;
-let isShuttingDown = false;
 
 async function processEscalationJob(job) {
 
@@ -76,33 +76,21 @@ async function startWorker() {
       `(queue=${getEscalationQueueName()})`);
 }
 
-async function shutdown(signal) {
-  if (isShuttingDown) {
-    return;
-  }
-
-  isShuttingDown = true;
-
-  logger.info(`\n🛑 ${signal} received. Closing escalation worker...`);
-
-  try {
-    if (worker) {
-      await worker.close();
-    }
-
-    await closeEscalationQueue();
-    await closeBullMqConnection(workerConnection);
-    await disconnectWorkerDatabase();
-
-    logger.info("✅ Escalation worker stopped safely.");
-
-    process.exit(0);
-  } catch (error) {
-    logger.error(`❌ Escalation worker shutdown failed: ${error.message}`);
-
-    process.exit(1);
-  }
-}
+// Close the BullMQ worker first so it finishes its active job.
+const shutdown = createWorkerShutdown({
+  name: "escalation",
+  timeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS) || 30000,
+  steps: [
+    async () => {
+      if (worker) {
+        await worker.close();
+      }
+    },
+    closeEscalationQueue,
+    () => closeBullMqConnection(workerConnection),
+    disconnectWorkerDatabase,
+  ],
+});
 
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));

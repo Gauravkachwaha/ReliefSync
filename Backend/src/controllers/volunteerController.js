@@ -31,12 +31,13 @@ const createVolunteerLoginAccount = async (req, res) => {
 };
 
 const getAllVolunteers = async (req, res) => {
-  const volunteers = await volunteerService.getAllVolunteers(req.user.ngoId);
+  const { items, pagination } = await volunteerService.getVolunteerPage(req.user.ngoId, req.validatedQuery);
 
   res.json({
     success: true,
-    count: volunteers.length,
-    data: volunteers,
+    count: items.length,
+    data: items,
+    pagination,
   });
 };
 

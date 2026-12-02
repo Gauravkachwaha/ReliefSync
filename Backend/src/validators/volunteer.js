@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { email, idParams, requiredText, secret, stringList, text } from "./common.js";
+import { paginationQuery } from "../utils/pagination.js";
 import { OFFER_STATUSES } from "./ngo.js";
 
 export const AVAILABILITY = ["available", "busy", "on_assignment", "offline"];
@@ -114,4 +115,16 @@ export const assignmentStatusBody = z.object({
     `status must be one of: ${NGO_SETTABLE_STATUSES.join(", ")}`,
   ),
   notes: text(1000, { label: "notes" }).optional(),
+});
+
+// Roster filters. `q` searches name, email and location (case-insensitive).
+export const volunteerListQuery = paginationQuery.extend({
+  availability: lowerEnum(AVAILABILITY, availabilityMessage).optional(),
+  verificationStatus: z
+    .string()
+    .transform((value) => value.trim().toUpperCase())
+    .pipe(z.enum(VOLUNTEER_VERIFICATION, { error: "verificationStatus must be VERIFIED or SUSPENDED" }))
+    .optional(),
+  q: text(100, { label: "q" }).optional(),
+  skill: text(80, { label: "skill" }).optional(),
 });

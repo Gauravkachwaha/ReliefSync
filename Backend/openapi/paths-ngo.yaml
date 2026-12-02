@@ -64,9 +64,16 @@ paths:
   /api/volunteers:
     get:
       tags: [Volunteers]
-      summary: List the NGO's volunteers
-      description: Roles `admin` and `coordinator`.
+      summary: List the NGO's volunteers (paginated)
+      description: Roles `admin` and `coordinator`. Responses include `pagination`.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Limit" }
+        - { name: availability, in: query, schema: { type: string, enum: [available, busy, on_assignment, offline] } }
+        - { name: verificationStatus, in: query, schema: { type: string, enum: [VERIFIED, SUSPENDED] } }
+        - { name: q, in: query, description: Case-insensitive text in name, email or location, schema: { type: string, maxLength: 100 } }
+        - { name: skill, in: query, schema: { type: string, maxLength: 80 } }
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }

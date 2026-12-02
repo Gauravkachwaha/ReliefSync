@@ -1,8 +1,25 @@
 import Volunteer from "../models/Volunteer.js";
+import { paginate } from "../utils/pagination.js";
 
 class VolunteerRepository {
   async create(volunteerData) {
     return await Volunteer.create(volunteerData);
+  }
+
+  // Paginated, filterable roster. ngoId is always part of the filter.
+  async findPageByNgoId(ngoId, { page, limit, availability, verificationStatus, q, skill }) {
+    const filter = { ngoId, isActive: true };
+
+    if (availability) filter.availability = availability;
+    if (verificationStatus) filter.verificationStatus = verificationStatus;
+    if (skill) filter.skills = skill;
+
+    if (q) {
+      const pattern = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ name: pattern }, { email: pattern }, { location: pattern }];
+    }
+
+    return paginate(Volunteer, filter, { page, limit, configure: (query) => query.lean() });
   }
 
   async findByNgoId(ngoId) {

@@ -5,6 +5,7 @@ import {
   availabilityBody,
   createVolunteerBody,
   updateVolunteerBody,
+  volunteerListQuery,
   volunteerAccountBody,
   volunteerIdParams,
 } from "../validators/volunteer.js";
@@ -38,7 +39,7 @@ router.post(
   createVolunteerLoginAccount,
 );
 
-router.get("/", requireRole("admin", "coordinator"), getAllVolunteers);
+router.get("/", requireRole("admin", "coordinator"), validate({ query: volunteerListQuery }), getAllVolunteers);
 router.get("/:id", validate({ params: volunteerIdParams }), getVolunteerById);
 router.put("/:id", requireRole("admin"), validate({ params: volunteerIdParams, body: updateVolunteerBody }), updateVolunteer);
 

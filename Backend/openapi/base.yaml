@@ -56,6 +56,15 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      description: Page size (1-100)
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
     OfferStatus:
       name: status
       in: query
@@ -143,6 +152,15 @@ components:
             properties:
               path: { type: string, example: admin.password }
               message: { type: string }
+    Pagination:
+      type: object
+      description: Returned next to `data` on paginated lists, ordered newest first (stable).
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+        hasMore: { type: boolean }
     Category:
       type: string
       enum: [MEDICAL_SUPPORT, FOOD_RELIEF, SHELTER_SUPPORT, DISASTER_RELIEF, WOMEN_CHILD_SAFETY, CIVIC_GRIEVANCE, GENERAL_SUPPORT]

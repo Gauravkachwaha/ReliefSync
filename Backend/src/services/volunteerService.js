@@ -201,6 +201,10 @@ class VolunteerService {
     });
   }
 
+  async getVolunteerPage(ngoId, options) {
+    return await volunteerRepository.findPageByNgoId(ngoId, options);
+  }
+
   async getAllVolunteers(ngoId) {
     return await volunteerRepository.findByNgoId(ngoId);
   }

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getRequestId } from "../utils/requestContext.js";
 
 import aiWorkflowCacheService from "./aiWorkflowCacheService.js";
 
@@ -16,6 +17,14 @@ const aiClient = axios.create({
     "Content-Type": "application/json",
     "X-Service-Key": AI_SERVICE_API_KEY,
   },
+});
+
+// Forward the caller's request id so one complaint can be traced across the
+// backend and AI-service logs.
+aiClient.interceptors.request.use((config) => {
+  const requestId = getRequestId();
+  if (requestId) config.headers["X-Request-Id"] = requestId;
+  return config;
 });
 
 class AiService {

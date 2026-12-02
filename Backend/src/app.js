@@ -7,6 +7,7 @@ import helmet from "helmet";
 
 import { createDocsRouter, isApiDocsEnabled } from "./docs/docsRouter.js";
 import { createRequestLogger } from "./utils/logger.js";
+import { runWithRequestId } from "./utils/requestContext.js";
 import errorMiddleware from "./middlewares/errorMiddleware.js";
 
 import healthRoutes from "./routes/health.js";
@@ -87,6 +88,7 @@ export const createApp = () => {
 
   // Request id + structured request log (silent when NODE_ENV=test).
   app.use(createRequestLogger());
+  app.use((req, res, next) => runWithRequestId(req.id, next));
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 

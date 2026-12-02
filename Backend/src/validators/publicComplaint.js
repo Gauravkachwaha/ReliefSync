@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { text } from "./common.js";
+import { latitude, longitude, text } from "./common.js";
 
 export const SOURCE_TYPES = ["TEXT", "AUDIO", "PDF", "IMAGE", "DOCUMENT"];
 
@@ -40,12 +40,25 @@ const locationHint = z
 export const submitComplaintBody = z.object({
   text: boundedBody("Complaint text", 5, 5000),
   locationHint,
+  // Optional, volunteered with explicit consent in the browser. Both or neither.
+  latitude: latitude.optional(),
+  longitude: longitude.optional(),
+  locationAccuracyM: z
+    .number({ error: "locationAccuracyM must be a positive number" })
+    .positive({ error: "locationAccuracyM must be a positive number" })
+    .max(1_000_000, { error: "locationAccuracyM is too large" })
+    .optional(),
   sourceType: z
     .string({ error: "Invalid sourceType" })
     .transform((value) => value.toUpperCase())
     .pipe(z.enum(SOURCE_TYPES, { error: "Invalid sourceType" }))
     .default("TEXT"),
 });
+
+export const submitComplaintWithCoordinates = submitComplaintBody.refine(
+  (body) => (body.latitude === undefined) === (body.longitude === undefined),
+  { error: "Send both latitude and longitude, or neither", path: ["latitude"] },
+);
 
 export const feedbackBody = z.object({
   token: trackingToken,

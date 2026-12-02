@@ -29,6 +29,19 @@ const complaintSchema = new mongoose.Schema(
       maxlength: 5000,
     },
 
+    // Optional GeoJSON point volunteered by the citizen (opt-in). Never returned by
+    // the public tracking endpoint; exposed only to the accepting NGO and assigned volunteers.
+    location: {
+      type: { type: String, enum: ["Point"] },
+      coordinates: { type: [Number], default: undefined },
+    },
+
+    locationAccuracyM: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+
     locationHint: {
       type: String,
       default: null,
@@ -424,6 +437,9 @@ complaintSchema.index({
   contentFingerprint: 1,
   createdAt: -1,
 });
+
+// Backs location queries (nearby cases). Documents without a point are skipped.
+complaintSchema.index({ location: "2dsphere" });
 
 // Backs the operations dashboard: an NGO's unresolved cases by status.
 complaintSchema.index({ acceptedNgoId: 1, status: 1 });

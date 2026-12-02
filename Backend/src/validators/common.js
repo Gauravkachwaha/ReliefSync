@@ -47,3 +47,17 @@ export const pagination = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
+
+// Optional coordinates, validated as a pair. Used for citizen reports, NGO
+// service centres and volunteer base locations.
+export const latitude = z
+  .number({ error: "latitude must be a number between -90 and 90" })
+  .min(-90, { error: "latitude must be between -90 and 90" })
+  .max(90, { error: "latitude must be between -90 and 90" });
+
+export const longitude = z
+  .number({ error: "longitude must be a number between -180 and 180" })
+  .min(-180, { error: "longitude must be between -180 and 180" })
+  .max(180, { error: "longitude must be between -180 and 180" });
+
+export const geoPoint = z.object({ latitude, longitude }, { error: "Provide latitude and longitude" });

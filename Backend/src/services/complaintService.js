@@ -1,3 +1,5 @@
+import { getLocationConfig } from "../config/locationConfig.js";
+import { isValidLatLng, toPoint } from "../utils/geo.js";
 import crypto from "crypto";
 import complaintClassificationPolicyService from "./complaintClassificationPolicyService.js";
 import complaintRepository from "../repositories/complaintRepository.js";
@@ -498,7 +500,16 @@ class ComplaintService {
     }
   }
 
-  async createGuestComplaint({ text, locationHint, sourceType }) {
+  // The citizen's opt-in coordinates become a GeoJSON point, unless the fix is
+  // too imprecise to be useful (then it is dropped, not stored).
+  buildLocation({ latitude, longitude, locationAccuracyM }) {
+    if (!isValidLatLng(latitude, longitude)) return null;
+    if (Number.isFinite(locationAccuracyM) && locationAccuracyM > getLocationConfig().maxAccuracyMeters) return null;
+
+    return { location: toPoint(latitude, longitude), locationAccuracyM: Number.isFinite(locationAccuracyM) ? Math.round(locationAccuracyM) : null };
+  }
+
+  async createGuestComplaint({ text, locationHint, sourceType, latitude, longitude, locationAccuracyM }) {
     const cleanText = text.trim();
     const cleanLocationHint = locationHint?.trim() || null;
 
@@ -589,6 +600,7 @@ class ComplaintService {
       guestTrackingTokenHash: this.hashTrackingToken(trackingToken),
       originalText: cleanText,
       locationHint: cleanLocationHint,
+      ...this.buildLocation({ latitude, longitude, locationAccuracyM }),
       sourceType,
       contentFingerprint,
 

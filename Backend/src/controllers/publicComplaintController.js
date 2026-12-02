@@ -7,12 +7,15 @@ import { trackingToken } from "../validators/publicComplaint.js";
 import { logger } from "../utils/logger.js";
 
 const submitGuestComplaint = async (req, res) => {
-  const { text, locationHint, sourceType } = req.body;
+  const { text, locationHint, sourceType, latitude, longitude, locationAccuracyM } = req.body;
 
   const result = await complaintService.createGuestComplaint({
     text,
     locationHint,
     sourceType,
+    latitude,
+    longitude,
+    locationAccuracyM,
   });
 
   res.status(201).json({

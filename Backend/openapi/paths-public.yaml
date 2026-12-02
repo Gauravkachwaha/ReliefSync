@@ -207,6 +207,9 @@ paths:
               type: object
               required: [text]
               properties:
+                latitude: { type: number, minimum: -90, maximum: 90, description: Optional opt-in point; send with longitude }
+                longitude: { type: number, minimum: -180, maximum: 180 }
+                locationAccuracyM: { type: number, description: Fixes less precise than LOCATION_MAX_ACCURACY_M are discarded. Coordinates are never returned by tracking. }
                 text: { type: string, minLength: 5, maxLength: 5000 }
                 locationHint: { type: [string, "null"], maxLength: 300 }
                 sourceType: { type: string, enum: [TEXT, AUDIO, PDF, IMAGE, DOCUMENT], default: TEXT }

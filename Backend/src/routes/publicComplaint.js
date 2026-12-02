@@ -15,7 +15,7 @@ import {
   clarificationBody,
   complaintIdParams,
   feedbackBody,
-  submitComplaintBody,
+  submitComplaintWithCoordinates,
   trackQuery,
 } from "../validators/publicComplaint.js";
 
@@ -46,7 +46,7 @@ const complaintTrackingLimiter = rateLimit({
 });
 
 // No protect middleware here: these endpoints are public.
-router.post("/", complaintSubmissionLimiter, validate({ body: submitComplaintBody }), submitGuestComplaint);
+router.post("/", complaintSubmissionLimiter, validate({ body: submitComplaintWithCoordinates }), submitGuestComplaint);
 
 router.get(
   "/:complaintId",

@@ -16,6 +16,7 @@ Object.assign(process.env, {
 
   // The production default (10 per window) would trip over many auth tests.
   AUTH_RATE_LIMIT_MAX: "1000",
+  AUTH_RECOVERY_RATE_LIMIT_MAX: "1000",
 
   JWT_SECRET: "test-access-secret",
   JWT_REFRESH_SECRET: "test-refresh-secret",

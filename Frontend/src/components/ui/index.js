@@ -7,7 +7,6 @@ export { default as Modal } from "./Modal";
 export { default as ConfirmDialog } from "./ConfirmDialog";
 export { default as Tabs } from "./Tabs";
 export { default as SegmentedControl } from "./SegmentedControl";
-export { default as CountdownChip } from "./CountdownChip";
 export { Label, FieldGroup, Input, PasswordInput, Textarea, Select } from "./Field";
 export { default as Sidebar } from "./Sidebar";
 export { default as BottomTabs } from "./BottomTabs";

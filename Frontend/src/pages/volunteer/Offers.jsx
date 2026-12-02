@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Inbox, MapPin, Star } from "lucide-react";
-import { Card, Badge, Button, Spinner, EmptyState, ErrorState, CountdownChip } from "../../components/ui";
+import { Card, Badge, Button, Spinner, EmptyState, ErrorState } from "../../components/ui";
+import { CountdownChip } from "../../components/domain";
 import { useMyVolunteerOffers, useRespondToVolunteerOffer } from "../../hooks/api/useVolunteerOffers";
 import { useToast } from "../../context/ToastContext";
 

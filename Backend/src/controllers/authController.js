@@ -1,4 +1,5 @@
 import authService from "../services/authService.js";
+import accountRecoveryService from "../services/accountRecoveryService.js";
 import { AppError } from "../utils/AppError.js";
 
 const REFRESH_COOKIE = "reliefsync_refresh";
@@ -53,5 +54,26 @@ const logout = async (req, res) => {
   return res.json({ success: true, message: "Logged out successfully" });
 };
 
-// Named exports as you wanted
-export { registerNgo, login, refresh, logout };
+// Same answer whether or not the address is registered.
+const forgotPassword = async (req, res) => {
+  await accountRecoveryService.requestPasswordReset(req.body.email);
+  res.json({ success: true, message: "If that email has an account, a reset link is on its way." });
+};
+
+const resetPassword = async (req, res) => {
+  await accountRecoveryService.resetPassword(req.body.token, req.body.password);
+  res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
+  res.json({ success: true, message: "Password updated. Please log in with the new password." });
+};
+
+const sendVerification = async (req, res) => {
+  const { alreadyVerified } = await accountRecoveryService.sendVerificationEmail(req.user.id);
+  res.json({ success: true, message: alreadyVerified ? "Your email is already verified." : "Verification email sent.", data: { alreadyVerified } });
+};
+
+const verifyEmail = async (req, res) => {
+  await accountRecoveryService.verifyEmail(req.body.token);
+  res.json({ success: true, message: "Email verified." });
+};
+
+export { registerNgo, login, refresh, logout, forgotPassword, resetPassword, sendVerification, verifyEmail };

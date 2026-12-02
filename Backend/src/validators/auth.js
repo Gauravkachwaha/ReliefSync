@@ -39,3 +39,18 @@ export const loginBody = z.object({
   email: requiredText(254, "Email"),
   password: secret(128),
 });
+
+export const forgotPasswordBody = z.object({ email });
+
+// Tokens are 64 hex characters; anything else is rejected before a lookup.
+const recoveryToken = z
+  .string({ error: "A valid token is required" })
+  .trim()
+  .regex(/^[a-f0-9]{64}$/i, { error: "This link is not valid" });
+
+export const resetPasswordBody = z.object({
+  token: recoveryToken,
+  password: secret(128, { min: 8 }),
+});
+
+export const verifyEmailBody = z.object({ token: recoveryToken });

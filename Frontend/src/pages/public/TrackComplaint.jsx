@@ -4,7 +4,7 @@ import { Eye, EyeOff, Search, Star } from "lucide-react";
 import { Badge, Button, FieldGroup, Input, InlineAlert, KeyValue, PageHeader, Textarea } from "../../components/ui";
 import { ComplaintTimeline, SeverityBadge } from "../../components/domain";
 import { useSubmitClarification, useSubmitFeedback, useTrackComplaint } from "../../hooks/api/usePublic";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { SIDE_STATES, citizenStatusLabel } from "../../utils/complaintStages";
 import { humanizeStatus } from "../../utils/severity";
 

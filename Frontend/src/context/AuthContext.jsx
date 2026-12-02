@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { api } from "../services/api";
 
-const AuthContext = createContext(null);
+import { AuthContext } from "./authState";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => api.auth.getCurrentUser());
@@ -33,23 +33,3 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
-}
-
-export const ROLE_HOME = {
-  admin: "/ngo",
-  coordinator: "/ngo",
-  volunteer: "/volunteer",
-  super_admin: "/admin",
-};
-
-export const ROLE_LABEL = {
-  admin: "NGO Admin",
-  coordinator: "Coordinator",
-  volunteer: "Volunteer",
-  super_admin: "Super Admin",
-};

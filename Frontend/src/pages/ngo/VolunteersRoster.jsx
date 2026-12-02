@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { UserPlus, Users } from "lucide-react";
 import { Badge, Button, DataTable, EmptyState, ErrorState, FieldGroup, FilterBar, Input, InlineAlert, PageHeader, Pagination, PasswordInput, Select, Sheet } from "../../components/ui";
 import { useVolunteersPage, useCreateVolunteer, useCreateVolunteerAccount } from "../../hooks/api/useVolunteers";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { getFieldErrors } from "../../services/api";
 
 const PAGE_SIZE = 20;

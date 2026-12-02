@@ -3,7 +3,7 @@ import { CheckCircle, Siren } from "lucide-react";
 import { Badge, Button, DataTable, EmptyState, ErrorState, FieldGroup, FilterBar, KeyValue, PageHeader, Pagination, Select, Sheet, Tabs, Textarea } from "../../components/ui";
 import { SeverityBadge } from "../../components/domain";
 import { useEscalationsPage, useResolveEscalation } from "../../hooks/api/useSuperAdmin";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { formatDateTime, relativeTime } from "../../utils/format";
 import { humanizeStatus } from "../../utils/severity";
 

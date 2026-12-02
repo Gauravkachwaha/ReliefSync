@@ -3,7 +3,7 @@ import { Inbox, MapPin, Users } from "lucide-react";
 import { Button, ConfirmDialog, DataTable, EmptyState, ErrorState, KeyValue, PageHeader, Sheet } from "../../components/ui";
 import { CountdownChip, SeverityBadge } from "../../components/domain";
 import { useCaseOffers, useRespondToCaseOffer } from "../../hooks/api/useCaseOffers";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { bySeverity, railTone } from "../../utils/severity";
 import { categoryLabel } from "../../utils/categories";
 

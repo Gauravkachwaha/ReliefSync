@@ -5,7 +5,7 @@ import PageFallback from "../components/PageFallback";
 import { AppTopbar, Sidebar, Sheet } from "../components/ui";
 import { NavList } from "../components/ui/Sidebar";
 import { BottomTabs } from "../components/ui/BottomTabs";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/authState";
 import { useRouteFocus } from "../hooks/useRouteFocus";
 
 /**

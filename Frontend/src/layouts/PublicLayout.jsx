@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AlertTriangle, Building2, LogIn, Menu, Search } from "lucide-react";
 import { Brand, Sheet } from "../components/ui";
-import { useAuth, ROLE_HOME } from "../context/AuthContext";
+import { useAuth } from "../context/authState";
+import { ROLE_HOME } from "../context/roles";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { useRouteFocus } from "../hooks/useRouteFocus";
 

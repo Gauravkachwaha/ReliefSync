@@ -1,7 +1,7 @@
 import React from "react";
 import { LayoutDashboard, Inbox, Compass, Users, ClipboardCheck, FileText, Settings } from "lucide-react";
 import AppShell from "./AppShell";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/authState";
 import { useCaseOffers } from "../hooks/api/useCaseOffers";
 
 export default function NgoAppLayout() {

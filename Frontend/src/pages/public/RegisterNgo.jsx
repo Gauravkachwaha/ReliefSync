@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { FieldGroup, Input, PasswordInput, Button, InlineAlert, PageHeader } from "../../components/ui";
 import { useRegisterNgo } from "../../hooks/api/useAuthApi";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { getFieldErrors } from "../../services/api";
 import { CATEGORIES } from "../../utils/categories";
 

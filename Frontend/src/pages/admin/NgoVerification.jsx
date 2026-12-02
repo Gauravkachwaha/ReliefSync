@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { Badge, Button, ConfirmDialog, DataTable, EmptyState, ErrorState, KeyValue, PageHeader, Pagination, Sheet, Tabs } from "../../components/ui";
 import { StatusBadge } from "../../components/domain";
 import { useNgoQueuePage, useUpdateNgoVerification } from "../../hooks/api/useSuperAdmin";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { categoryLabel } from "../../utils/categories";
 import { formatDateTime } from "../../utils/format";
 

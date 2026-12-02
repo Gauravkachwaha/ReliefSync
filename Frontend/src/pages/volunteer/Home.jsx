@@ -6,7 +6,7 @@ import { StatusBadge } from "../../components/domain";
 import { useMyProfile, useUpdateMyAvailability } from "../../hooks/api/useVolunteers";
 import { useMyVolunteerOffers } from "../../hooks/api/useVolunteerOffers";
 import { useMyAssignments } from "../../hooks/api/useAssignments";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 
 const AVAILABILITY_OPTIONS = [
   { value: "available", label: "Available", icon: CheckCircle2 },

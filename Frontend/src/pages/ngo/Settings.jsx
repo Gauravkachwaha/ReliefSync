@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Button, DetailSkeleton, ErrorState, FieldGroup, InlineAlert, Input, PageHeader } from "../../components/ui";
 import { StatusBadge } from "../../components/domain";
 import { useNgoProfile, useUpdateNgoProfile } from "../../hooks/api/useNgo";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { getFieldErrors } from "../../services/api";
 import { CATEGORIES } from "../../utils/categories";
 

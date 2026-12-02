@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Mail } from "lucide-react";
 import { FieldGroup, Input, PasswordInput, Button, InlineAlert } from "../../components/ui";
-import { useAuth, ROLE_HOME } from "../../context/AuthContext";
+import { useAuth } from "../../context/authState";
+import { ROLE_HOME } from "../../context/roles";
 
 // Demo logins exist only for local development against the seeded demo data.
 // The flag is resolved at build time, so production builds drop the

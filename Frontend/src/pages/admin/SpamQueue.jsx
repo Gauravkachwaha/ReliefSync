@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { CheckCircle } from "lucide-react";
 import { Badge, Button, ConfirmDialog, DataTable, EmptyState, ErrorState, InlineAlert, KeyValue, PageHeader, Pagination, Sheet } from "../../components/ui";
 import { useSpamQueuePage, useResolveSpam } from "../../hooks/api/useSuperAdmin";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { formatDateTime } from "../../utils/format";
 
 const PAGE_SIZE = 20;

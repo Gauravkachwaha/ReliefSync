@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { MapPin, Send } from "lucide-react";
 import { FieldGroup, Textarea, Input, Button, CopyField, InlineAlert, PageHeader } from "../../components/ui";
 import { useSubmitComplaint } from "../../hooks/api/usePublic";
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/toastState";
 import { MAX_TEXT, validateReport } from "../../utils/reportValidation";
 
 const DRAFT_KEY = "reliefsync:report-draft";

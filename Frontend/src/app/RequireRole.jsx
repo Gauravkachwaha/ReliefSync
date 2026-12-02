@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth, ROLE_HOME } from "../context/AuthContext";
+import { useAuth } from "../context/authState";
+import { ROLE_HOME } from "../context/roles";
 
 export function RequireRole({ role, roles }) {
   const { user } = useAuth();

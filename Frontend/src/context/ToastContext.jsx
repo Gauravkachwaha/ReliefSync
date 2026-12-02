@@ -1,7 +1,7 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { ToastViewport } from "../components/ui/Toast";
 
-const ToastContext = createContext(null);
+import { ToastContext } from "./toastState";
 let idSeq = 0;
 
 export function ToastProvider({ children }) {
@@ -37,10 +37,4 @@ export function ToastProvider({ children }) {
       <ToastViewport toasts={toasts} dismiss={dismiss} />
     </ToastContext.Provider>
   );
-}
-
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error("useToast must be used within ToastProvider");
-  return ctx;
 }

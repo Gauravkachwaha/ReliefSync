@@ -1,7 +1,7 @@
 import React from "react";
 import { Home, Inbox, ClipboardList } from "lucide-react";
 import AppShell from "./AppShell";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/authState";
 import { useMyVolunteerOffers } from "../hooks/api/useVolunteerOffers";
 
 export default function VolunteerAppLayout() {

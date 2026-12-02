@@ -45,6 +45,13 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
+    // Null until the user confirms their address from the emailed link.
+    // Existing accounts start unverified; login is never blocked by it.
+    emailVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+
     // Hashes only: raw refresh tokens are never persisted. Keeping a small
     // collection supports multiple browsers/devices and server-side revocation.
     refreshTokenHashes: {

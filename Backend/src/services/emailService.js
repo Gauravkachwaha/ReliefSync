@@ -17,6 +17,32 @@ const getTransporter = () => {
 };
 
 class EmailService {
+  // Real SMTP is configured. Outside production the console fallback also counts,
+  // so recovery links are readable in the server log during development.
+  isDeliveryAvailable() {
+    const user = process.env.EMAIL_USER;
+    const pass = process.env.EMAIL_PASS;
+    const configured = user && pass && !user.includes("example") && !pass.includes("password");
+
+    return Boolean(configured) || process.env.NODE_ENV !== "production";
+  }
+
+  async sendPasswordResetEmail(to, link, ttlMinutes) {
+    return this.sendEmail(
+      to,
+      "Reset your ReliefSync AI password",
+      `Someone asked to reset the password for this account.\n\nOpen this link within ${ttlMinutes} minutes to choose a new password:\n${link}\n\nIf this was not you, ignore this email. Your password will not change.`,
+    );
+  }
+
+  async sendEmailVerificationEmail(to, link, ttlHours) {
+    return this.sendEmail(
+      to,
+      "Confirm your ReliefSync AI email address",
+      `Confirm this email address for your ReliefSync AI account by opening the link within ${ttlHours} hours:\n${link}\n\nIf you did not expect this, you can ignore it.`,
+    );
+  }
+
   // Checks the SMTP connection/credentials without sending anything.
   // Throws with the underlying SMTP error when the connection is broken.
   async verifyConnection() {

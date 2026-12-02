@@ -257,6 +257,8 @@ NODE_ENV=development
 FRONTEND_URL=http://localhost:5173
 
 JWT_SECRET=your_jwt_secret_key
+# Required in production and must differ from JWT_SECRET (the server refuses to start otherwise)
+JWT_REFRESH_SECRET=your_separate_refresh_token_secret
 
 AI_SERVICE_URL=http://127.0.0.1:8000
 AI_SERVICE_API_KEY=your_internal_fastapi_secret
@@ -331,7 +333,7 @@ cd Backend && npm run dev
 cd Frontend && npm run dev
 ```
 
-Open **http://localhost:5173** — the login page has one-click demo credential buttons for the NGO admin, volunteer, and super admin roles.
+Open **http://localhost:5173**. To show one-click demo logins for the NGO admin and volunteer seed accounts, set `VITE_SHOW_DEMO_LOGINS=true` in `Frontend/.env` (they are hidden by default and never include the super admin). Create the super admin with `node scripts/createSuperAdmin.js`.
 
 ---
 

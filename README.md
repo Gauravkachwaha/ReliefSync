@@ -203,9 +203,9 @@ A few mechanics worth calling out, since they're the parts that are easy to get 
 
 The UI follows a **warm, editorial design system** — calm and human rather than "emergency-app neon":
 
-- **Three-color discipline** — ivory canvas (`#FAF9F5`), near-black warm ink, and a single terracotta accent (`#D97757`). Semantic colors (success/warning/danger) appear only where meaning requires them: status badges and destructive actions.
-- **Typography** — [Fraunces](https://fonts.google.com/specimen/Fraunces) (editorial serif) for headings and display text, [Inter](https://fonts.google.com/specimen/Inter) for UI and body copy.
-- **Shape & depth** — pill-shaped buttons (ink-black primary, terracotta CTA), white cards with soft warm shadows, subtle fade-up entrance animations, and a gently pulsing node-network motif on the landing hero.
+- **Three-color discipline**: ivory canvas (`#FAF9F5`), warm ink, and one terracotta accent. Text and buttons use the AA-compliant `accent-600` (`#B5492F`); the brighter `#D97757` is for non-text marks only. Semantic colours (critical, high, medium, success) appear only for severity, status and destructive actions, always with a text label and icon. `node Frontend/scripts/checkContrast.mjs` verifies the pairs.
+- **Typography**: [Fraunces](https://fonts.google.com/specimen/Fraunces) for headings, [IBM Plex Sans](https://www.ibm.com/plex/) (with IBM Plex Sans Devanagari, so Hindi reports render in the same design) for UI and body copy, and IBM Plex Mono for case IDs, tokens and countdowns. All fonts are self-hosted.
+- **Layout**: operational screens are tables and hairline lists with a severity rail, not stacks of cards; one accent action per screen. Navigation is a sidebar on desktop, an icon rail on tablets and a drawer on phones (plus a bottom tab bar for volunteers). Motion is limited to state changes and respects `prefers-reduced-motion`.
 - All tokens live in one place — `Frontend/src/styles/index.css` (`@theme` block) — so the entire palette and type scale can be retuned from a single file.
 
 ---

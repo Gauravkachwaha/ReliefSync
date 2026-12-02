@@ -1,82 +1,78 @@
-import React, { useState } from "react";
-import { Inbox, MapPin, Star } from "lucide-react";
-import { Card, Badge, Button, Spinner, EmptyState, ErrorState } from "../../components/ui";
-import { CountdownChip } from "../../components/domain";
+import React, { useMemo, useState } from "react";
+import { Inbox, MapPin } from "lucide-react";
+import { Button, EmptyState, ErrorState, ListSkeleton, PageHeader } from "../../components/ui";
+import { CountdownChip, SeverityBadge } from "../../components/domain";
 import { useMyVolunteerOffers, useRespondToVolunteerOffer } from "../../hooks/api/useVolunteerOffers";
 import { useToast } from "../../context/ToastContext";
+import { bySeverity } from "../../utils/severity";
+import { categoryLabel } from "../../utils/categories";
 
 export default function VolunteerOffers() {
-  const { data: offers, isLoading, isError, refetch } = useMyVolunteerOffers("PENDING");
+  const { data, isLoading, isError, error, refetch } = useMyVolunteerOffers("PENDING");
   const respond = useRespondToVolunteerOffer();
   const toast = useToast();
-  const [actioningId, setActioningId] = useState(null);
+  const [actioning, setActioning] = useState(null);
 
-  const handleRespond = async (offerId, decision) => {
-    setActioningId(offerId);
+  const offers = useMemo(
+    () => [...(data || [])].sort((a, b) => bySeverity(a.complaintId?.severity, b.complaintId?.severity) || new Date(a.expiresAt) - new Date(b.expiresAt)),
+    [data],
+  );
+
+  const handleRespond = async (offer, decision) => {
+    setActioning({ id: offer._id, decision });
     try {
-      const res = await respond.mutateAsync({ offerId, decision });
-      if (res.success) {
-        toast.success(decision === "ACCEPT" ? "Assignment accepted" : "Offer declined");
-      }
+      const res = await respond.mutateAsync({ offerId: offer._id, decision });
+      if (res.success) toast.success(decision === "ACCEPT" ? "Task accepted" : "Offer declined", decision === "ACCEPT" ? "Find it under Tasks." : undefined);
     } catch (err) {
-      toast.error("Action failed", err.message);
+      toast.error("That did not go through", err.message);
     } finally {
-      setActioningId(null);
+      setActioning(null);
     }
   };
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-up">
-      <div>
-        <h1 className="text-2xl font-semibold">Case Offers</h1>
-        <p className="text-text-secondary text-sm mt-1">Offers requiring your acceptance.</p>
-      </div>
+    <div>
+      <PageHeader eyebrow="Case offers" title="Offers for you" description="Accept what you can do. Offers expire, and declining is always fine." />
 
       {isLoading ? (
-        <Spinner size="lg" />
+        <ListSkeleton rows={3} />
       ) : isError ? (
-        <ErrorState message="Couldn't load offers." onRetry={refetch} />
-      ) : !offers?.length ? (
-        <EmptyState icon={Inbox} title="No pending offers" message="No assignment offers found matching your profile." />
+        <ErrorState message={error?.message || "We could not load your offers."} onRetry={refetch} />
+      ) : offers.length === 0 ? (
+        <EmptyState icon={Inbox} title="No offers right now" message="New offers appear here when a case matches your skills and availability. This page refreshes every 30 seconds." />
       ) : (
-        <div className="flex flex-col gap-4">
-          {offers.map((offer) => (
-            <Card key={offer._id} className="border-l-4 border-l-primary/50">
-              <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-                <div>
-                  <h3 className="font-bold text-base">Task Offer: {offer.complaintId?.complaintId}</h3>
+        <ul className="flex flex-col gap-4">
+          {offers.map((offer) => {
+            const busy = actioning?.id === offer._id;
+            return (
+              <li key={offer._id} className="rounded-lg border border-border bg-surface p-5 shadow-e1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <SeverityBadge severity={offer.complaintId?.severity} />
                   <CountdownChip expiresAt={offer.expiresAt} />
+                  <span className="ml-auto text-sm text-ink-secondary tabular">{offer.matchScore}% match</span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge status={offer.complaintId?.category} />
-                  <Badge status={offer.complaintId?.severity} />
-                  <span className="flex items-center gap-1 text-accent font-bold text-sm">
-                    <Star size={13} fill="currentColor" /> {offer.matchScore}%
-                  </span>
+                <div className="mt-3 font-mono text-sm">{offer.complaintId?.complaintId}</div>
+                <p className="mt-1 text-ink">{offer.complaintId?.originalText || "No description available."}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-secondary">
+                  {offer.complaintId?.category && <span>{categoryLabel(offer.complaintId.category)}</span>}
+                  {offer.complaintId?.locationHint && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin size={14} aria-hidden="true" /> {offer.complaintId.locationHint}
+                    </span>
+                  )}
                 </div>
-              </div>
-
-              <div className="rounded-xl border border-border bg-surface-input px-4 py-3 text-sm italic text-text-secondary mb-3">
-                "{offer.complaintId?.originalText || "No incident description available."}"
-              </div>
-
-              {offer.complaintId?.locationHint && (
-                <div className="flex items-center gap-1.5 text-xs text-text-secondary mb-4">
-                  <MapPin size={13} className="text-accent" /> {offer.complaintId.locationHint}
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <Button variant="secondary" disabled={Boolean(actioning)} loading={busy && actioning.decision === "REJECT"} onClick={() => handleRespond(offer, "REJECT")}>
+                    Decline
+                  </Button>
+                  <Button variant="accent" disabled={Boolean(actioning)} loading={busy && actioning.decision === "ACCEPT"} onClick={() => handleRespond(offer, "ACCEPT")}>
+                    Accept
+                  </Button>
                 </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-3 border-t border-border">
-                <Button variant="danger" size="sm" disabled={actioningId === offer._id} onClick={() => handleRespond(offer._id, "REJECT")}>
-                  Decline
-                </Button>
-                <Button size="sm" loading={actioningId === offer._id} onClick={() => handleRespond(offer._id, "ACCEPT")}>
-                  Accept Assignment
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

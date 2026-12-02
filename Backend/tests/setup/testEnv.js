@@ -14,6 +14,9 @@ Object.assign(process.env, {
   DOTENV_CONFIG_PATH: path.join(setupDir, ".env.test-does-not-exist"),
   DOTENV_CONFIG_QUIET: "true",
 
+  // The production default (10 per window) would trip over many auth tests.
+  AUTH_RATE_LIMIT_MAX: "1000",
+
   JWT_SECRET: "test-access-secret",
   JWT_REFRESH_SECRET: "test-refresh-secret",
   ACCESS_TOKEN_EXPIRES_IN: "15m",

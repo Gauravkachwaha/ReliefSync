@@ -69,3 +69,19 @@ const complaintEvent = (complaint) => ({
   audience: { ngoIds: [id(complaint.acceptedNgoId)], superAdmin: true },
 });
 export const complaintEvents = { onCreate: complaintEvent, onUpdate: complaintEvent };
+
+// Bulk writes (bulkWrite, updateMany) skip Mongoose document hooks, so the code
+// that performs them announces the change itself.
+export const announceOffersCreated = (ngoIds, complaintId) =>
+  Promise.all(
+    [...new Set((ngoIds || []).map(String))].map((ngoId) =>
+      eventBus.publish({ type: "offer.created", data: { complaintId: id(complaintId) }, audience: { ngoIds: [ngoId] } }),
+    ),
+  );
+
+export const announceOffersClosed = (type, ngoIds, complaintId = null) =>
+  Promise.all(
+    [...new Set((ngoIds || []).map(String))].map((ngoId) =>
+      eventBus.publish({ type, data: { complaintId: id(complaintId) }, audience: { ngoIds: [ngoId] } }),
+    ),
+  );

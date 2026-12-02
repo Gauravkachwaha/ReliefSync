@@ -1,3 +1,4 @@
+import { announceOffersCreated } from "./domainEvents.js";
 import Complaint from "../models/Complaint.js";
 import NGO from "../models/NGO.js";
 import NgoCaseOffer from "../models/NgoCaseOffer.js";
@@ -456,6 +457,8 @@ class NgoRedispatchService {
           },
         })),
       );
+
+      void announceOffersCreated(nextNgoIds, lockedComplaint._id);
 
       const complaintUpdate = {
         $set: {

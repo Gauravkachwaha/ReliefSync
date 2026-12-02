@@ -116,4 +116,35 @@ describe("domain events are published by the models", () => {
 
     expect(JSON.stringify(event)).not.toMatch(/Priya|Lake Road/);
   });
+
+  describe("bulk writes announce themselves", () => {
+    it("cancelling other open offers notifies each affected NGO", async () => {
+      const other = await createNgoMember("admin");
+      const complaint = await createComplaint();
+      const winner = await createNgoCaseOffer({ complaint, ngo: a.ngo });
+      await createNgoCaseOffer({ complaint, ngo: other.ngo });
+      events.length = 0;
+
+      await ngoCaseOfferRepository.cancelOtherOpenOffers(complaint._id, winner._id);
+      const event = await waitFor("offer.cancelled");
+
+      expect(event.audience.ngoIds).toEqual([String(other.ngo._id)]);
+      expect(events.filter((e) => e.type === "offer.cancelled")).toHaveLength(1);
+    });
+
+    it("expiring an NGO's stale offers announces the expiry only when something expired", async () => {
+      const complaint = await createComplaint();
+      const stale = await createNgoCaseOffer({ complaint, ngo: a.ngo });
+      await NgoCaseOffer.collection.updateOne({ _id: stale._id }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+      events.length = 0;
+
+      await ngoCaseOfferRepository.expirePendingOffersForNgoId(a.ngo._id);
+      expect((await waitFor("offer.expired")).audience.ngoIds).toEqual([String(a.ngo._id)]);
+
+      events.length = 0;
+      await ngoCaseOfferRepository.expirePendingOffersForNgoId(a.ngo._id);
+      await new Promise((r) => setTimeout(r, 80));
+      expect(events.some((e) => e.type === "offer.expired")).toBe(false);
+    });
+  });
 });

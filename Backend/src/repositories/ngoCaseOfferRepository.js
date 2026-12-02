@@ -1,4 +1,5 @@
 import NgoCaseOffer from "../models/NgoCaseOffer.js";
+import { announceOffersClosed } from "../services/domainEvents.js";
 
 class NgoCaseOfferRepository {
   async create(offerData) {
@@ -126,23 +127,27 @@ class NgoCaseOfferRepository {
 
   // Once one NGO accepts, all other open offers must stop.
   async cancelOtherOpenOffers(complaintId, acceptedOfferId) {
-    return await NgoCaseOffer.updateMany(
-      {
-        complaintId,
-        _id: { $ne: acceptedOfferId },
-        status: { $in: ["PENDING", "ACCEPTED"] },
+    const filter = {
+      complaintId,
+      _id: { $ne: acceptedOfferId },
+      status: { $in: ["PENDING", "ACCEPTED"] },
+    };
+    // updateMany skips document hooks, so note who is affected for the live stream.
+    const affected = await NgoCaseOffer.find(filter).select("ngoId").lean();
+    const result = await NgoCaseOffer.updateMany(filter, {
+      $set: {
+        status: "CANCELLED",
+        respondedAt: new Date(),
       },
-      {
-        $set: {
-          status: "CANCELLED",
-          respondedAt: new Date(),
-        },
-      },
-    );
+    });
+
+    void announceOffersClosed("offer.cancelled", affected.map((offer) => offer.ngoId), complaintId);
+
+    return result;
   }
 
   async expirePendingOffersForNgoId(ngoId) {
-    return await NgoCaseOffer.updateMany(
+    const result = await NgoCaseOffer.updateMany(
       {
         ngoId,
         status: "PENDING",
@@ -155,6 +160,10 @@ class NgoCaseOfferRepository {
         },
       },
     );
+
+    if (result.modifiedCount > 0) void announceOffersClosed("offer.expired", [ngoId]);
+
+    return result;
   }
 }
 

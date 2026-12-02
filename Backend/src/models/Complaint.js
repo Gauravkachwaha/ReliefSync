@@ -424,6 +424,9 @@ complaintSchema.index({
   createdAt: -1,
 });
 
+// Backs the operations dashboard: an NGO's unresolved cases by status.
+complaintSchema.index({ acceptedNgoId: 1, status: 1 });
+
 const Complaint = mongoose.model("Complaint", complaintSchema);
 
 export default Complaint;

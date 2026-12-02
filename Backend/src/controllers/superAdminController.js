@@ -9,6 +9,7 @@ import complaintService from "../services/complaintService.js";
 import ngoRedispatchService from "../services/ngoRedispatchService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import systemHealthService from "../services/systemHealthService.js";
+import operationsMetricsService from "../services/operationsMetricsService.js";
 import { buildPagination, paginate } from "../utils/pagination.js";
 import { AppError } from "../utils/AppError.js";
 import { logger } from "../utils/logger.js";
@@ -226,7 +227,15 @@ const getSystemHealth = async (req, res) => {
   res.json({ success: true, data: await systemHealthService.getSystemHealth() });
 };
 
+// Same metrics platform-wide, optionally narrowed to one NGO.
+const getOperations = async (req, res) => {
+  const { period, severity, ngoId } = req.validatedQuery;
+
+  res.json({ success: true, data: await operationsMetricsService.getMetrics({ ngoId: ngoId || null, period, severity }) });
+};
+
 export {
+  getOperations,
   getSystemHealth,
   getNgoVerificationQueue,
   updateNgoVerification,

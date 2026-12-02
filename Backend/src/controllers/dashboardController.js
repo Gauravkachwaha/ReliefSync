@@ -1,6 +1,8 @@
 import needRepository from "../repositories/needRepository.js";
 import assignmentRepository from "../repositories/assignmentRepository.js";
 import volunteerRepository from "../repositories/volunteerRepository.js";
+import operationsMetricsService from "../services/operationsMetricsService.js";
+import { AppError } from "../utils/AppError.js";
 
 const getOverview = async (req, res, next) => {
   try {
@@ -104,7 +106,23 @@ const getVolunteerStats = async (req, res, next) => {
   }
 };
 
+// Response times, unresolved cases, overdue work and failed notifications for
+// the caller's own NGO. Asking for another NGO's numbers is refused.
+const getOperations = async (req, res) => {
+  const { period, severity, ngoId } = req.validatedQuery;
+
+  if (ngoId && String(ngoId) !== String(req.user.ngoId)) {
+    throw AppError.forbidden("You can only view your own NGO's metrics");
+  }
+
+  res.json({
+    success: true,
+    data: await operationsMetricsService.getMetrics({ ngoId: req.user.ngoId, period, severity }),
+  });
+};
+
 export {
+  getOperations,
   getOverview,
   getCriticalNeeds,
   getActiveAssignments,

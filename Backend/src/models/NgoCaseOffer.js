@@ -96,6 +96,10 @@ ngoCaseOfferSchema.index(
   },
 );
 
+// Backs the operations dashboard: offers per NGO (or platform-wide) over a period.
+ngoCaseOfferSchema.index({ ngoId: 1, createdAt: -1 });
+ngoCaseOfferSchema.index({ createdAt: -1 });
+
 // Used when finding pending offers that have crossed their deadline.
 ngoCaseOfferSchema.index({
   status: 1,

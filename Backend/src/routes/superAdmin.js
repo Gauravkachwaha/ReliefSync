@@ -13,6 +13,7 @@ import {
   spamQueueQuery,
   spamDecisionBody,
 } from "../validators/superAdmin.js";
+import { operationsQuery } from "../validators/operations.js";
 import requireSuperAdmin from "../middlewares/superAdminMiddleware.js";
 import {
   getNgoVerificationQueue,
@@ -24,12 +25,15 @@ import {
   getAuditLogs,
   getSystemAnalytics,
   getSystemHealth,
+  getOperations,
 } from "../controllers/superAdminController.js";
 
 const router = express.Router();
 
 router.use(protect);
 router.use(requireSuperAdmin);
+
+router.get("/operations", validate({ query: operationsQuery }), getOperations);
 
 router.get("/ngos", validate({ query: ngoQueueQuery }), getNgoVerificationQueue);
 

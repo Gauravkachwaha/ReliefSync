@@ -143,6 +143,25 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/dashboard/operations:
+    get:
+      tags: [Dashboard]
+      summary: Response times, unresolved cases, overdue work and failed notifications (own NGO)
+      description: |
+        Always scoped to the caller's NGO. `ngoId`, if sent, must equal the caller's own or the call is refused with 403.
+        `offerResponse` gives p50/p90 minutes from offer creation to response; `unresolvedBySeverity` counts the NGO's
+        accepted cases that are not closed; `overdueAssignments` are open assignments older than `overdueAfterHours`;
+        `failedNotifications` is limited to the period; `offersPerDay` feeds a sparkline. Roles admin and coordinator.
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: ["24h", "7d", "30d"], default: "7d" }, description: Window for time-based figures }
+        - { name: severity, in: query, schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }, description: Narrows the unresolved-cases breakdown }
+        - { name: ngoId, in: query, schema: { type: string }, description: Must be the caller's own NGO id }
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/dashboard/critical-needs:
     get:
       tags: [Dashboard]
@@ -326,6 +345,21 @@ paths:
       security: [{ bearerAuth: [] }]
       responses:
         "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/operations:
+    get:
+      tags: [Super Admin]
+      summary: The same operations metrics, platform-wide or for one NGO
+      description: Optional `ngoId` narrows every figure to that NGO.
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: ["24h", "7d", "30d"], default: "7d" }, description: Window for time-based figures }
+        - { name: severity, in: query, schema: { type: string, enum: [CRITICAL, HIGH, MEDIUM, LOW] }, description: Narrows the unresolved-cases breakdown }
+        - { name: ngoId, in: query, schema: { type: string } }
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/super-admin/system-health:

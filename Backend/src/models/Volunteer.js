@@ -111,7 +111,9 @@ volunteerSchema.index(
   { userId: 1 },
   {
     unique: true,
-    partialFilterExpression: { userId: { $ne: null } },
+    // MongoDB does not support $ne in partial indexes, so the index would
+    // never be built. $type matches only documents with a linked user.
+    partialFilterExpression: { userId: { $type: "objectId" } },
   }
 );
 

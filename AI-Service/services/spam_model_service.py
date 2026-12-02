@@ -66,6 +66,14 @@ class SpamModelService:
             60 * 60 * 24 * 30,
         )
 
+    def get_state(self) -> dict[str, Any]:
+        """Model state for the readiness endpoint. Never triggers a load."""
+        return {
+            "enabled": self.enabled,
+            "loaded": self._model is not None and self._tokenizer is not None,
+            "loadError": self._load_error,
+        }
+
     def ensure_loaded(self) -> None:
         if not self.enabled:
             raise RuntimeError("Spam model is disabled")

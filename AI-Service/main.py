@@ -20,8 +20,13 @@ from routes.cache import router as cache_router
 from services.cache_service import cache_service
 from services.logging_setup import request_logging_middleware
 from services.openai_extraction_service import openai_extraction_service
+from services.openai_client_service import openai_client_service
+from services.spam_model_service import spam_model_service
+from services.embedding_model_service import embedding_model_service
+from services.complaint_classifier_service import complaint_classifier_service
 from dotenv import load_dotenv
 from fastapi import FastAPI, Header, HTTPException, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 load_dotenv()
@@ -501,6 +506,38 @@ def health_check():
         "service": "ReliefSync AI Service",
         "status": "running",
     }
+
+
+@app.get("/ready")
+def readiness_check():
+    """Readiness for orchestrators.
+
+    Models load lazily, so "not loaded yet" is normal and still ready. The
+    service is unready only when an enabled model failed to load. Redis and
+    OpenAI are optional (the service falls back), so they are reported but
+    never gate readiness.
+    """
+    models = {
+        "spam": spam_model_service.get_state(),
+        "embedding": embedding_model_service.get_state(),
+        "classifier": complaint_classifier_service.get_state(),
+    }
+    failed = [
+        name
+        for name, state in models.items()
+        if state["enabled"] and state["loadError"]
+    ]
+
+    body = {
+        "success": not failed,
+        "status": "ready" if not failed else "not_ready",
+        "models": models,
+        "openaiConfigured": openai_client_service.is_configured(),
+        "cacheEnabled": bool(cache_service.enabled),
+        "failedModels": failed,
+    }
+
+    return JSONResponse(status_code=200 if not failed else 503, content=body)
 
 
 # -----------------------------

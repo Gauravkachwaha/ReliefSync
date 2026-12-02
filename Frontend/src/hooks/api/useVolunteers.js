@@ -1,10 +1,24 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { api } from "../../services/api";
 
 export function useVolunteers() {
   return useQuery({
     queryKey: ["volunteers"],
-    queryFn: async () => (await api.volunteers.list()).data || [],
+    queryFn: async () => (await api.volunteers.list({ limit: 100 })).data || [],
+  });
+}
+
+// Paginated variant: returns { items, pagination } and keeps the previous page
+// on screen while the next one loads. Keys share the base prefix, so mutations
+// that invalidate ["volunteers"] refresh it too.
+export function useVolunteersPage(params = {}) {
+  return useQuery({
+    queryKey: ["volunteers", "page", params],
+    queryFn: async () => {
+      const res = await api.volunteers.list(params);
+      return { items: res.data || [], pagination: res.pagination };
+    },
+    placeholderData: keepPreviousData,
   });
 }
 

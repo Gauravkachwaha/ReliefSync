@@ -1,10 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { api } from "../../services/api";
 
 export function useNgoQueue(status = "PENDING") {
   return useQuery({
     queryKey: ["superAdmin", "ngos", status],
-    queryFn: async () => (await api.superAdmin.getNgoVerificationQueue(status)).data || [],
+    queryFn: async () => (await api.superAdmin.getNgoVerificationQueue(status, { limit: 100 })).data || [],
   });
 }
 
@@ -23,7 +23,7 @@ export function useUpdateNgoVerification() {
 export function useSpamQueue() {
   return useQuery({
     queryKey: ["superAdmin", "spam"],
-    queryFn: async () => (await api.superAdmin.getSpamReviewQueue()).data || [],
+    queryFn: async () => (await api.superAdmin.getSpamReviewQueue({ limit: 100 })).data || [],
   });
 }
 
@@ -41,7 +41,7 @@ export function useResolveSpam() {
 export function useEscalations(status = "OPEN") {
   return useQuery({
     queryKey: ["superAdmin", "escalations", status],
-    queryFn: async () => (await api.superAdmin.getEscalations(status)).data || [],
+    queryFn: async () => (await api.superAdmin.getEscalations(status, { limit: 100 })).data || [],
   });
 }
 
@@ -65,5 +65,39 @@ export function useAnalytics() {
   return useQuery({
     queryKey: ["superAdmin", "analytics"],
     queryFn: async () => (await api.superAdmin.getAnalytics()).data,
+  });
+}
+
+// Paginated super-admin lists: { items, pagination }, previous page kept while loading.
+const pagedQuery = (key, fetcher) => ({
+  queryKey: ["superAdmin", ...key],
+  queryFn: async () => {
+    const res = await fetcher();
+    return { items: res.data || [], pagination: res.pagination };
+  },
+  placeholderData: keepPreviousData,
+});
+
+export function useNgoQueuePage(status = "PENDING", params = {}) {
+  return useQuery(pagedQuery(["ngos", "page", status, params], () => api.superAdmin.getNgoVerificationQueue(status, params)));
+}
+
+export function useSpamQueuePage(params = {}) {
+  return useQuery(pagedQuery(["spam", "page", params], () => api.superAdmin.getSpamReviewQueue(params)));
+}
+
+export function useEscalationsPage(status = "OPEN", params = {}) {
+  return useQuery(pagedQuery(["escalations", "page", status, params], () => api.superAdmin.getEscalations(status, params)));
+}
+
+// Audit logs keep their { notifications, agentRuns } shape; pagination is per source.
+export function useAuditLogsPage(params = {}) {
+  return useQuery({
+    queryKey: ["superAdmin", "audit", params],
+    queryFn: async () => {
+      const res = await api.superAdmin.getAuditLogs(params);
+      return { ...(res.data || { notifications: [], agentRuns: [] }), pagination: res.pagination };
+    },
+    placeholderData: keepPreviousData,
   });
 }

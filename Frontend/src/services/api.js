@@ -59,6 +59,17 @@ const getHeaders = () => {
   return headers;
 };
 
+// Builds "?a=1&b=2" from an object, skipping empty values. Paginated list
+// endpoints take page, limit and their own filters this way.
+export const toQuery = (params = {}) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== "") search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : "";
+};
+
 // Thrown for every non-2xx API response. It is still an Error whose message is
 // human-readable, so existing `err.message` handling keeps working. `code` is
 // the stable backend error code and `errors` the field-level problems.
@@ -219,8 +230,8 @@ export const api = {
 
   // Volunteers Management (NGO Admin)
   volunteers: {
-    list: async () => {
-      const res = await apiFetch(`${API_URL}/volunteers`, {
+    list: async (params) => {
+      const res = await apiFetch(`${API_URL}/volunteers${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -322,8 +333,8 @@ export const api = {
       });
       return handleResponse(res);
     },
-    list: async () => {
-      const res = await apiFetch(`${API_URL}/assignments`, {
+    list: async (params) => {
+      const res = await apiFetch(`${API_URL}/assignments${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -358,8 +369,8 @@ export const api = {
 
   // Needs (NGO Claimed Complaints)
   needs: {
-    list: async () => {
-      const res = await apiFetch(`${API_URL}/needs`, {
+    list: async (params) => {
+      const res = await apiFetch(`${API_URL}/needs${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -376,8 +387,8 @@ export const api = {
 
   // Reports
   reports: {
-    list: async () => {
-      const res = await apiFetch(`${API_URL}/reports`, {
+    list: async (params) => {
+      const res = await apiFetch(`${API_URL}/reports${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -452,8 +463,8 @@ export const api = {
   
   // Super Admin Management
   superAdmin: {
-    getNgoVerificationQueue: async (status = "PENDING") => {
-      const res = await apiFetch(`${API_URL}/super-admin/ngos?status=${status}`, {
+    getNgoVerificationQueue: async (status = "PENDING", params) => {
+      const res = await apiFetch(`${API_URL}/super-admin/ngos${toQuery({ status, ...params })}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -467,8 +478,8 @@ export const api = {
       });
       return handleResponse(res);
     },
-    getSpamReviewQueue: async () => {
-      const res = await apiFetch(`${API_URL}/super-admin/spam-queue`, {
+    getSpamReviewQueue: async (params) => {
+      const res = await apiFetch(`${API_URL}/super-admin/spam-queue${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -482,8 +493,8 @@ export const api = {
       });
       return handleResponse(res);
     },
-    getEscalations: async (status = "OPEN") => {
-      const res = await apiFetch(`${API_URL}/super-admin/escalations?status=${status}`, {
+    getEscalations: async (status = "OPEN", params) => {
+      const res = await apiFetch(`${API_URL}/super-admin/escalations${toQuery({ status, ...params })}`, {
         method: "GET",
         headers: getHeaders(),
       });
@@ -497,8 +508,8 @@ export const api = {
       });
       return handleResponse(res);
     },
-    getAuditLogs: async () => {
-      const res = await apiFetch(`${API_URL}/super-admin/audit-logs`, {
+    getAuditLogs: async (params) => {
+      const res = await apiFetch(`${API_URL}/super-admin/audit-logs${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });

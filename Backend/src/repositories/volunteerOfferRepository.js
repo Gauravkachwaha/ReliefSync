@@ -120,7 +120,7 @@ class VolunteerOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -140,7 +140,7 @@ class VolunteerOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -160,7 +160,7 @@ class VolunteerOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       },
     );
   }
@@ -179,7 +179,7 @@ class VolunteerOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       },
     );
   }

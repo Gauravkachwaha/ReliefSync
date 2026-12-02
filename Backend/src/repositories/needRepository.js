@@ -27,7 +27,7 @@ class NeedRepository {
     return await Need.findOneAndUpdate(
       { _id: id, ngoId },
       { status },
-      { new: true },
+      { returnDocument: "after" },
     );
   }
 }

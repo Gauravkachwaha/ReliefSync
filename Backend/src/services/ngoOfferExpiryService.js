@@ -65,7 +65,7 @@ class NgoOfferExpiryService {
         },
 
         {
-          new: true,
+          returnDocument: "after",
         },
       ).lean();
 

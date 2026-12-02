@@ -125,7 +125,7 @@ class AssignmentRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -183,7 +183,7 @@ class AssignmentRepository {
     return await Assignment.findOneAndUpdate(
       { _id: id, ngoId },
       { status, notes },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
   }
 }

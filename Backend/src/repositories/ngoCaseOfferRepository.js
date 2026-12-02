@@ -58,7 +58,7 @@ class NgoCaseOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -78,7 +78,7 @@ class NgoCaseOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -98,7 +98,7 @@ class NgoCaseOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -119,7 +119,7 @@ class NgoCaseOfferRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       },
     );
   }

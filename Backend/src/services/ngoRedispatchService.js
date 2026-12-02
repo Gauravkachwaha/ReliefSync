@@ -366,7 +366,7 @@ class NgoRedispatchService {
       },
 
       {
-        new: true,
+        returnDocument: "after",
       },
     );
 
@@ -483,7 +483,7 @@ class NgoRedispatchService {
         },
         complaintUpdate,
         {
-          new: true,
+          returnDocument: "after",
         },
       );
 

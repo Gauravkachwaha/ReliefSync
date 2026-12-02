@@ -64,7 +64,7 @@ class NotificationRepository {
 
   async updateById(notificationId, updateData) {
     return await NotificationLog.findByIdAndUpdate(notificationId, updateData, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
   }
@@ -88,7 +88,7 @@ class NotificationRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -106,7 +106,7 @@ class NotificationRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -123,7 +123,7 @@ class NotificationRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -139,7 +139,7 @@ class NotificationRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -170,7 +170,7 @@ class NotificationRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );

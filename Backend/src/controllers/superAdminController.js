@@ -73,7 +73,7 @@ const resolveSpamReview = async (req, res) => {
       ? { finalSpamDecision: "ALLOW", status: "READY_FOR_ROUTING" }
       : { finalSpamDecision: "BLOCK", status: "BLOCKED" };
 
-  const complaint = await Complaint.findOneAndUpdate({ _id: complaintId, ...AWAITING_REVIEW }, { $set: update }, { new: true });
+  const complaint = await Complaint.findOneAndUpdate({ _id: complaintId, ...AWAITING_REVIEW }, { $set: update }, { returnDocument: "after" });
 
   if (!complaint) {
     if (await Complaint.exists({ _id: complaintId })) {
@@ -139,7 +139,7 @@ const resolveEscalation = async (req, res) => {
         resolvedNote: req.body.resolvedNote || "Resolved by Super Admin.",
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!escalation) {

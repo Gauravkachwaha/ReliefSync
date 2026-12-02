@@ -21,7 +21,7 @@ class NgoRepository {
 
   async updateById(id, updateData) {
     return await NGO.findByIdAndUpdate(id, updateData, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
   }

@@ -57,7 +57,7 @@ class ComplaintRepository {
 
   async updateById(id, updateData) {
     return await Complaint.findByIdAndUpdate(id, updateData, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
   }
@@ -91,7 +91,7 @@ class ComplaintRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );
@@ -144,7 +144,7 @@ class ComplaintRepository {
         },
       ],
       {
-        new: true,
+        returnDocument: "after",
         timestamps: false, // We set updatedAt manually in the pipeline above
         updatePipeline: true,
       },
@@ -172,7 +172,7 @@ class ComplaintRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       },
     );
   }
@@ -195,7 +195,7 @@ class ComplaintRepository {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
       },
     );
   }

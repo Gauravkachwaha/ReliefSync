@@ -101,7 +101,7 @@ class VolunteerRepository {
         },
       ],
       {
-        new: true,
+        returnDocument: "after",
         updatePipeline: true,
       },
     );
@@ -160,7 +160,7 @@ class VolunteerRepository {
         },
       ],
       {
-        new: true,
+        returnDocument: "after",
         updatePipeline: true,
       },
     );
@@ -175,7 +175,7 @@ class VolunteerRepository {
       },
       updateData,
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       },
     );

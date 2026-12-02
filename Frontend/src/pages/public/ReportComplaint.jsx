@@ -1,192 +1,164 @@
-import React, { useState } from "react";
-import {
-  AlertTriangle,
-  MapPin,
-  FileText,
-  FileImage,
-  FileAudio,
-  Send,
-  Copy,
-  CheckCircle,
-} from "lucide-react";
-import { Card, SegmentedControl, FieldGroup, Textarea, Input, Button } from "../../components/ui";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { MapPin, Send } from "lucide-react";
+import { FieldGroup, Textarea, Input, Button, CopyField, InlineAlert, PageHeader } from "../../components/ui";
 import { useSubmitComplaint } from "../../hooks/api/usePublic";
 import { useToast } from "../../context/ToastContext";
+import { MAX_TEXT, validateReport } from "../../utils/reportValidation";
 
-const SOURCE_TYPES = [
-  { value: "TEXT", label: "Text", icon: FileText },
-  { value: "IMAGE", label: "Image", icon: FileImage },
-  { value: "AUDIO", label: "Audio", icon: FileAudio },
-];
+const DRAFT_KEY = "reliefsync:report-draft";
+const readDraft = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || null;
+  } catch {
+    return null;
+  }
+};
+
+const OUTCOMES = {
+  DUPLICATE: { tone: "warning", title: "This looks like a report we already have", fallback: "We matched it to an existing report, so responders are not alerted twice. Use the tracking details below." },
+  REVIEW_REQUIRED: { tone: "warning", title: "A person will review your report", fallback: "Your report is saved and is being checked by our team before it is sent on." },
+  BLOCKED: { tone: "warning", title: "Your report needs a closer look", fallback: "Your report is saved. A team member will review it." },
+};
 
 export default function ReportComplaint() {
-  const [text, setText] = useState("");
-  const [location, setLocation] = useState("");
-  const [sourceType, setSourceType] = useState("TEXT");
+  const [draft] = useState(readDraft);
+  const [text, setText] = useState(draft?.text || "");
+  const [location, setLocation] = useState(draft?.location || "");
+  const [restored, setRestored] = useState(Boolean(draft?.text));
+  const [touched, setTouched] = useState({});
   const [result, setResult] = useState(null);
-  const [copied, setCopied] = useState(false);
   const submit = useSubmitComplaint();
   const toast = useToast();
 
-  const copy = (val) => {
-    navigator.clipboard.writeText(val);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  // Keep the draft while the person types so a failed send or a refresh loses nothing.
+  useEffect(() => {
+    if (result) return;
+    if (text || location) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ text, location }));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  }, [text, location, result]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (text.trim().length < 5) {
-      toast.warning("Description too short", "Please provide at least 5 characters.");
-      return;
-    }
+  const errors = validateReport({ text, location });
+  const shown = (field) => (touched[field] ? errors[field] : undefined);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setTouched({ text: true, location: true });
+    if (Object.keys(errors).length > 0) return;
+
     try {
-      const res = await submit.mutateAsync({ text, locationHint: location, sourceType });
+      const res = await submit.mutateAsync({ text, locationHint: location.trim() || undefined, sourceType: "TEXT" });
       if (res.success) {
+        sessionStorage.removeItem(DRAFT_KEY);
         setResult(res.data || res);
         setText("");
         setLocation("");
+        setTouched({});
+        setRestored(false);
       } else {
-        toast.error("Submission failed", res.message);
+        toast.error("We could not send your report", res.message);
       }
     } catch (err) {
-      toast.error("Submission failed", err.message);
+      // The text stays in the form (and in the draft) so it can be sent again.
+      toast.error("We could not send your report", `${err.message} Your text is still here, so you can try again.`);
     }
   };
 
-  return (
-    <div className="flex-1 px-6 py-14 max-w-xl mx-auto w-full animate-fade-up">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold mb-2">
-          Anonymous <span className="gradient-text">Ingestion Inbox</span>
-        </h1>
-        <p className="text-text-secondary text-sm">
-          AI extracts triage markers like category and severity from your description.
-        </p>
-      </div>
+  if (result) {
+    const outcome = OUTCOMES[result.status];
+    return (
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <PageHeader eyebrow="Report an emergency" title="Your report is in" description="Save the details below. They are the only way to follow your case." />
 
-      {result ? (
-        <Card title="Report Recorded" subtitle="Save the details below to track your case.">
-          <div className="flex flex-col gap-5">
-            {result.status === "DUPLICATE" ? (
-              <Banner tone="danger" title="Duplicate Report Detected" body={result.message} />
-            ) : result.status === "REVIEW_REQUIRED" ? (
-              <Banner tone="warning" title="Pending Verification" body={result.message} />
-            ) : (
-              <Banner
-                tone="success"
-                title="Report dispatched to NGOs."
-                body={result.message || "AI triage has classified your complaint."}
-              />
-            )}
+        <div className="flex flex-col gap-6">
+          {outcome ? (
+            <InlineAlert tone={outcome.tone} title={outcome.title}>
+              {result.message || outcome.fallback}
+            </InlineAlert>
+          ) : (
+            <InlineAlert tone="success" title="Your report was received and is being sent to verified NGOs.">
+              {result.message}
+            </InlineAlert>
+          )}
 
-            <div className="grid grid-cols-2 gap-3.5">
-              <DataBox label="Complaint ID" value={result.complaintId} mono />
-              <div className="rounded-xl border border-border bg-surface-input px-4 py-3">
-                <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1">Tracking Token</div>
-                <div className="flex items-center gap-2">
-                  <code className="text-accent text-xs break-all flex-1">
-                    {result.trackingToken?.substring(0, 24)}…
-                  </code>
-                  <button onClick={() => copy(result.trackingToken)} className="text-text-dim hover:text-text">
-                    {copied ? <CheckCircle size={14} /> : <Copy size={14} />}
-                  </button>
-                </div>
-              </div>
-            </div>
+          <section className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 sm:p-6">
+            <CopyField label="Complaint ID" value={result.complaintId} />
+            {result.trackingToken && <CopyField label="Private tracking token" value={result.trackingToken} />}
+            <InlineAlert tone="warning" title="Save these now">
+              The tracking token is shown only once and we cannot recover it for you. Anyone with it can see your case.
+            </InlineAlert>
+          </section>
 
-            <div className="rounded-xl border border-border bg-surface-input px-4 py-3">
-              <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1.5">
-                Direct Tracking Link
-              </div>
-              <div className="flex gap-2">
-                <input
-                  readOnly
-                  className="flex-1 bg-transparent text-xs font-mono text-text-secondary outline-none"
-                  value={
-                    result.trackingUrl ||
-                    `${window.location.origin}/track?id=${result.complaintId}&token=${result.trackingToken}`
-                  }
-                />
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    copy(
-                      result.trackingUrl ||
-                        `${window.location.origin}/track?id=${result.complaintId}&token=${result.trackingToken}`
-                    )
-                  }
-                >
-                  <Copy size={13} />
-                </Button>
-              </div>
-            </div>
-
-            <Button variant="secondary" full onClick={() => setResult(null)}>
-              File Another Report
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link
+              to={`/track?id=${encodeURIComponent(result.complaintId)}`}
+              className="inline-flex min-h-11 items-center justify-center rounded-pill bg-ink px-5 text-sm font-semibold text-canvas hover:bg-ink-secondary"
+            >
+              Go to tracking
+            </Link>
+            <Button variant="secondary" onClick={() => setResult(null)}>
+              File another report
             </Button>
           </div>
-        </Card>
-      ) : (
-        <Card title="Describe the Incident" subtitle="Include how many people are affected, injuries, and any hazards.">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            <FieldGroup label="Description of Incident" hint="Min 5 / Max 5000 characters.">
-              <Textarea
-                rows={5}
-                required
-                placeholder="Describe what happened. Include number of affected people, injuries, fire status, flooding, etc."
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </FieldGroup>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <FieldGroup label="Location / Landmark">
-                <Input
-                  icon={MapPin}
-                  placeholder="e.g. Sector 4 Community Center"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                />
-              </FieldGroup>
-              <FieldGroup label="Source Type">
-                <SegmentedControl value={sourceType} onChange={setSourceType} options={SOURCE_TYPES} />
-              </FieldGroup>
-            </div>
-
-            <Button type="submit" full loading={submit.isPending}>
-              <Send size={16} /> Submit Emergency Report
-            </Button>
-          </form>
-        </Card>
-      )}
-    </div>
-  );
-}
-
-function Banner({ tone, title, body }) {
-  const toneClasses = {
-    success: "bg-success-bg border-success/20 text-success",
-    warning: "bg-warning-bg border-warning/20 text-warning",
-    danger: "bg-danger-bg border-danger/20 text-danger",
-  };
-  const Icon = tone === "success" ? CheckCircle : AlertTriangle;
-  return (
-    <div className={`rounded-xl border p-4 flex items-start gap-3 ${toneClasses[tone]}`}>
-      <Icon size={17} className="shrink-0 mt-0.5" />
-      <div>
-        <strong className="block text-sm text-text mb-0.5">{title}</strong>
-        <span className="text-xs text-text-secondary">{body}</span>
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
-function DataBox({ label, value, mono }) {
   return (
-    <div className="rounded-xl border border-border bg-surface-input px-4 py-3">
-      <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1">{label}</div>
-      <div className={`font-bold text-lg ${mono ? "font-mono" : ""}`}>{value}</div>
+    <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-0 pt-8 sm:px-6 sm:py-12">
+      <PageHeader
+        eyebrow="Report an emergency"
+        title="What is happening?"
+        description="Describe the situation in English or Hindi (हिंदी में भी लिख सकते हैं). Include how many people are affected, any injuries and the nearest landmark."
+      />
+
+      {restored && (
+        <InlineAlert tone="info" className="mb-5" title="We restored the report you were writing.">
+          <button
+            type="button"
+            className="font-semibold text-accent-600 underline underline-offset-2"
+            onClick={() => {
+              setText("");
+              setLocation("");
+              setRestored(false);
+            }}
+          >
+            Start over
+          </button>
+        </InlineAlert>
+      )}
+
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        <FieldGroup label="What happened" error={shown("text")} hint={!shown("text") ? `${text.trim().length} / ${MAX_TEXT} characters` : undefined}>
+          <Textarea
+            rows={7}
+            required
+            lang="en"
+            placeholder="For example: Family of five stranded on the first floor, water is rising, one elderly person needs medicine."
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, text: true }))}
+          />
+        </FieldGroup>
+
+        <FieldGroup label="Location or landmark (optional)" error={shown("location")} hint="A street, area or nearby landmark helps responders find you.">
+          <Input
+            icon={MapPin}
+            placeholder="e.g. Sector 4 community centre"
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, location: true }))}
+          />
+        </FieldGroup>
+
+        <div className="sticky bottom-0 -mx-4 border-t border-border bg-canvas px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+          <Button type="submit" variant="accent" full loading={submit.isPending}>
+            <Send size={16} aria-hidden="true" /> Send report
+          </Button>
+          <p className="mt-2 text-xs text-ink-muted">No account needed. We never ask for your name.</p>
+        </div>
+      </form>
     </div>
   );
 }

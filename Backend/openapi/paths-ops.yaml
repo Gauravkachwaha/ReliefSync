@@ -1,0 +1,307 @@
+paths:
+  /api/needs:
+    get:
+      tags: [Needs & Reports]
+      summary: List the NGO's needs
+      description: Roles admin and coordinator.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/needs/{id}:
+    get:
+      tags: [Needs & Reports]
+      summary: Get a need
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/matching/needs/{needId}/recommendations:
+    get:
+      tags: [Needs & Reports]
+      summary: Recommend volunteers for a need
+      description: Top 5 volunteers ranked by skill, area, availability and reliability.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: needId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/reports:
+    get:
+      tags: [Needs & Reports]
+      summary: List the NGO's community reports
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/reports/{id}:
+    get:
+      tags: [Needs & Reports]
+      summary: Get a report
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/reports/text:
+    post:
+      tags: [Needs & Reports]
+      summary: Submit a text report
+      description: The text is analysed by the AI service to create needs. `text` is accepted as an alias of `rawText`.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, rawText]
+              properties:
+                title: { type: string, maxLength: 200 }
+                rawText: { type: string, maxLength: 20000 }
+      responses:
+        "201": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/reports/pdf:
+    post:
+      tags: [Needs & Reports]
+      summary: Upload a PDF report
+      description: PDF only, up to 5 MB. Text is extracted and analysed. Rejected uploads are deleted from disk.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, pdf]
+              properties:
+                title: { type: string, maxLength: 200 }
+                pdf: { type: string, format: binary }
+      responses:
+        "201": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "413": { description: File too large (`PAYLOAD_TOO_LARGE`) }
+        "415": { description: Only PDF files are accepted (`UNSUPPORTED_MEDIA_TYPE`) }
+  /api/summaries/generate:
+    post:
+      tags: [Needs & Reports]
+      summary: Generate a readable AI summary for a need
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [needId]
+              properties:
+                needId: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/dashboard/overview:
+    get:
+      tags: [Dashboard]
+      summary: Headline counts for the NGO dashboard
+      description: Roles admin and coordinator.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/dashboard/critical-needs:
+    get:
+      tags: [Dashboard]
+      summary: Highest-priority open needs
+      description: Roles admin and coordinator.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/dashboard/active-assignments:
+    get:
+      tags: [Dashboard]
+      summary: Assignments currently in progress
+      description: Roles admin and coordinator.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/dashboard/volunteer-stats:
+    get:
+      tags: [Dashboard]
+      summary: Volunteer availability and workload statistics
+      description: Roles admin and coordinator.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/ngos:
+    get:
+      tags: [Super Admin]
+      summary: NGO verification queue
+      description: Role super_admin.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [PENDING, VERIFIED, REJECTED], default: PENDING }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/ngos/{ngoId}/verification:
+    patch:
+      tags: [Super Admin]
+      summary: Approve or reject an NGO
+      description: Only VERIFIED NGOs receive automatic case routing.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: ngoId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verificationStatus]
+              properties:
+                verificationStatus: { type: string, enum: [VERIFIED, REJECTED] }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/super-admin/spam-queue:
+    get:
+      tags: [Super Admin]
+      summary: Complaints held for spam review
+      description: Complaints with status REVIEW_REQUIRED or a HOLD_FOR_REVIEW decision.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/spam-queue/{complaintId}/decision:
+    patch:
+      tags: [Super Admin]
+      summary: Allow or block a held complaint
+      description: |
+        Only a complaint still awaiting review can be decided; the claim is atomic, so a repeated or stale
+        decision gets `409` and a resolved complaint is never reset.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: complaintId
+          in: path
+          required: true
+          description: The complaint's MongoDB `_id`
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [ALLOW, BLOCK] }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/super-admin/escalations:
+    get:
+      tags: [Super Admin]
+      summary: List escalations
+      description: Cases automation could not resolve, with a reason code.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [OPEN, RESOLVED], default: OPEN }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/escalations/{escalationId}/resolve:
+    patch:
+      tags: [Super Admin]
+      summary: Resolve an open escalation
+      description: A repeated resolve returns 409.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: escalationId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resolvedNote: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/super-admin/audit-logs:
+    get:
+      tags: [Super Admin]
+      summary: Recent notification and AI agent logs
+      description: The latest 30 of each.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/analytics:
+    get:
+      tags: [Super Admin]
+      summary: Platform-wide counts
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }

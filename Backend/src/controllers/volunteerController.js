@@ -1,232 +1,100 @@
 import volunteerService from "../services/volunteerService.js";
+import { AppError } from "../utils/AppError.js";
 
-const requireNgoAdmin = (req, res) => {
-  if (req.user?.role !== "admin") {
-    res.status(403).json({
-      success: false,
-      message: "Only an NGO admin can manage volunteer profiles",
-    });
+// Role checks live on the routes (requireRole) and run before validation.
 
-    return false;
-  }
+const createVolunteer = async (req, res) => {
+  const volunteer = await volunteerService.createVolunteer(req.body, req.user.ngoId);
 
-  return true;
+  res.status(201).json({
+    success: true,
+    message: "Volunteer created successfully",
+    data: volunteer,
+  });
 };
 
-const createVolunteer = async (req, res, next) => {
-  try {
-    if (!requireNgoAdmin(req, res)) {
-      return;
-    }
+const createVolunteerLoginAccount = async (req, res) => {
+  const result = await volunteerService.createVolunteerLoginAccount(
+    req.params.id,
+    req.user.ngoId,
+    req.body.password,
+  );
 
-    const volunteer = await volunteerService.createVolunteer(
-      req.body || {},
-      req.user.ngoId,
-    );
-
-    res.status(201).json({
-      success: true,
-      message: "Volunteer created successfully",
-      data: volunteer,
-    });
-  } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    next(error);
-  }
+  res.status(201).json({
+    success: true,
+    message: "Volunteer login account created successfully",
+    data: {
+      volunteer: result.volunteer,
+      user: result.user,
+    },
+  });
 };
 
-const createVolunteerLoginAccount = async (req, res, next) => {
-  try {
-    if (!requireNgoAdmin(req, res)) {
-      return;
-    }
+const getAllVolunteers = async (req, res) => {
+  const volunteers = await volunteerService.getAllVolunteers(req.user.ngoId);
 
-    const result = await volunteerService.createVolunteerLoginAccount(
-      req.params.id,
-      req.user.ngoId,
-      req.body?.password,
-    );
-
-    res.status(201).json({
-      success: true,
-      message: "Volunteer login account created successfully",
-      data: {
-        volunteer: result.volunteer,
-        user: result.user,
-      },
-    });
-  } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    next(error);
-  }
+  res.json({
+    success: true,
+    count: volunteers.length,
+    data: volunteers,
+  });
 };
 
-const getAllVolunteers = async (req, res, next) => {
-  try {
-    if (req.user.role === "volunteer") {
-      return res.status(403).json({
-        success: false,
-        message: "Volunteers can view only their own profile",
-      });
-    }
+const getMyVolunteerProfile = async (req, res) => {
+  const volunteer = await volunteerService.getVolunteerByUserId(req.user.id, req.user.ngoId);
 
-    const volunteers = await volunteerService.getAllVolunteers(req.user.ngoId);
-
-    res.json({
-      success: true,
-      count: volunteers.length,
-      data: volunteers,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.json({
+    success: true,
+    data: volunteer,
+  });
 };
 
-const getMyVolunteerProfile = async (req, res, next) => {
-  try {
-    if (req.user.role !== "volunteer") {
-      return res.status(403).json({
-        success: false,
-        message: "Volunteer access is required",
-      });
-    }
+const updateMyAvailability = async (req, res) => {
+  const volunteer = await volunteerService.updateMyAvailability(
+    req.user.id,
+    req.user.ngoId,
+    req.body.availability,
+  );
 
-    const volunteer = await volunteerService.getVolunteerByUserId(
-      req.user.id,
-      req.user.ngoId,
-    );
-
-    res.json({
-      success: true,
-      data: volunteer,
-    });
-  } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    next(error);
-  }
+  res.json({
+    success: true,
+    message: "Availability updated successfully",
+    data: volunteer,
+  });
 };
 
-const updateMyAvailability = async (req, res, next) => {
-  try {
-    if (req.user.role !== "volunteer") {
-      return res.status(403).json({
-        success: false,
-        message: "Volunteer access is required",
-      });
+const getVolunteerById = async (req, res) => {
+  // Volunteers can only access their own profile
+  if (req.user.role === "volunteer") {
+    const ownVolunteer = await volunteerService.getVolunteerByUserId(req.user.id, req.user.ngoId);
+
+    if (String(ownVolunteer._id) !== req.params.id) {
+      throw AppError.forbidden("Volunteers can view only their own profile");
     }
 
-    const volunteer = await volunteerService.updateMyAvailability(
-      req.user.id,
-      req.user.ngoId,
-      req.body?.availability,
-    );
-
-    res.json({
+    return res.json({
       success: true,
-      message: "Availability updated successfully",
-      data: volunteer,
+      data: ownVolunteer,
     });
-  } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    next(error);
   }
+
+  // Admins can access any volunteer in their NGO
+  const volunteer = await volunteerService.getVolunteerById(req.params.id, req.user.ngoId);
+
+  res.json({
+    success: true,
+    data: volunteer,
+  });
 };
 
-const getVolunteerById = async (req, res, next) => {
-  try {
-    // Volunteers can only access their own profile
-    if (req.user.role === "volunteer") {
-      const ownVolunteer = await volunteerService.getVolunteerByUserId(
-        req.user.id,
-        req.user.ngoId,
-      );
+const updateVolunteer = async (req, res) => {
+  const volunteer = await volunteerService.updateVolunteer(req.params.id, req.user.ngoId, req.body);
 
-      if (String(ownVolunteer._id) !== req.params.id) {
-        return res.status(403).json({
-          success: false,
-          message: "Volunteers can view only their own profile",
-        });
-      }
-
-      return res.json({
-        success: true,
-        data: ownVolunteer,
-      });
-    }
-
-    // Admins can access any volunteer in their NGO
-    const volunteer = await volunteerService.getVolunteerById(
-      req.params.id,
-      req.user.ngoId,
-    );
-
-    res.json({
-      success: true,
-      data: volunteer,
-    });
-  } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    next(error);
-  }
-};
-
-const updateVolunteer = async (req, res, next) => {
-  try {
-    if (!requireNgoAdmin(req, res)) {
-      return;
-    }
-
-    const volunteer = await volunteerService.updateVolunteer(
-      req.params.id,
-      req.user.ngoId,
-      req.body || {},
-    );
-
-    res.json({
-      success: true,
-      message: "Volunteer updated successfully",
-      data: volunteer,
-    });
-  } catch (error) {
-    if (error.status) {
-      return res.status(error.status).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    next(error);
-  }
+  res.json({
+    success: true,
+    message: "Volunteer updated successfully",
+    data: volunteer,
+  });
 };
 
 export {

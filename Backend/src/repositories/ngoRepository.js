@@ -5,12 +5,17 @@ class NgoRepository {
     return await NGO.create(ngoData);
   }
 
+  async deleteById(id) {
+    return await NGO.findByIdAndDelete(id);
+  }
+
   async findById(id) {
     return await NGO.findById(id);
   }
 
   async findByEmail(email) {
-    return await NGO.findOne({ email });
+    // The schema stores emails lowercased, so look them up the same way.
+    return await NGO.findOne({ email: String(email).toLowerCase() });
   }
 
   async updateById(id, updateData) {

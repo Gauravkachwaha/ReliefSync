@@ -58,3 +58,46 @@ describe("POST /api/auth/register-ngo input handling", () => {
     expect(await User.countDocuments()).toBe(0);
   });
 });
+
+describe("POST /api/auth/register-ngo conflicts", () => {
+  let app;
+
+  beforeEach(() => {
+    app = createApp();
+  });
+
+  it("returns 409 for a duplicate NGO email, case-insensitively", async () => {
+    await request(app).post("/api/auth/register-ngo").send(validBody()).expect(201);
+
+    const res = await request(app)
+      .post("/api/auth/register-ngo")
+      .send(validBody({ ngo: { email: "NGO@Example.org" }, admin: { email: "other@example.org" } }));
+
+    expect(res.status).toBe(409);
+    expect(await NGO.countDocuments()).toBe(1);
+    expect(await User.countDocuments()).toBe(1);
+  });
+
+  it("returns 409 and leaves no orphan NGO when the admin email is taken", async () => {
+    await request(app).post("/api/auth/register-ngo").send(validBody()).expect(201);
+
+    const res = await request(app)
+      .post("/api/auth/register-ngo")
+      .send(validBody({ ngo: { email: "second@example.org" } }));
+
+    expect(res.status).toBe(409);
+    expect(await NGO.countDocuments({ email: "second@example.org" })).toBe(0);
+  });
+
+  it("cleans up when two identical registrations race", async () => {
+    const results = await Promise.all([
+      request(app).post("/api/auth/register-ngo").send(validBody()),
+      request(app).post("/api/auth/register-ngo").send(validBody()),
+    ]);
+
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses).toEqual([201, 409]);
+    expect(await NGO.countDocuments()).toBe(1);
+    expect(await User.countDocuments()).toBe(1);
+  });
+});

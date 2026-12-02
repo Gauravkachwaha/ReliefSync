@@ -50,36 +50,54 @@ class AuthService {
   }
 
   async registerNgo(ngoData, adminData) {
-    const existingNgo = await ngoRepository.findByEmail(ngoData.email);
+    const conflict = (message) => {
+      const error = new Error(message);
+      error.status = 409;
+      return error;
+    };
 
-    if (existingNgo) {
-      throw new Error("NGO with this email already exists");
+    if (await ngoRepository.findByEmail(ngoData.email)) {
+      throw conflict("NGO with this email already exists");
     }
 
-    const ngo = await ngoRepository.create(ngoData);
+    if (await userRepository.findByEmail(adminData.email)) {
+      throw conflict("An account with this email already exists");
+    }
 
-    const salt = await bcrypt.genSalt(10);
+    let ngo;
 
-    const hashedPassword = await bcrypt.hash(adminData.password, salt);
+    try {
+      ngo = await ngoRepository.create(ngoData);
 
-    const admin = await userRepository.create({
-      ...adminData,
-      password: hashedPassword,
-      role: "admin",
-      ngoId: ngo._id,
-    });
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(adminData.password, salt);
 
-    ngo.createdBy = admin._id;
-    await ngo.save();
+      const admin = await userRepository.create({
+        ...adminData,
+        password: hashedPassword,
+        role: "admin",
+        ngoId: ngo._id,
+      });
 
-    const { accessToken: token, refreshToken } = await this.issueTokenPair(admin);
+      ngo.createdBy = admin._id;
+      await ngo.save();
 
-    return {
-      ngo,
-      admin,
-      token,
-      refreshToken,
-    };
+      const { accessToken: token, refreshToken } = await this.issueTokenPair(admin);
+
+      return { ngo, admin, token, refreshToken };
+    } catch (error) {
+      // Compensate so a failed registration never leaves an orphan NGO behind
+      // (for example when two requests race past the pre-checks above).
+      if (ngo) {
+        await ngoRepository.deleteById(ngo._id).catch(() => {});
+        await userRepository.deleteByNgoId(ngo._id).catch(() => {});
+      }
+
+      if (error?.code === 11000) {
+        throw conflict("An account or NGO with this email already exists");
+      }
+      throw error;
+    }
   }
 
   async login(email, password) {

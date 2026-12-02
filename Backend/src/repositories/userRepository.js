@@ -74,6 +74,10 @@ class UserRepository {
     return await User.find({ ngoId });
   }
 
+  async deleteByNgoId(ngoId) {
+    return await User.deleteMany({ ngoId });
+  }
+
   async deleteById(id) {
     return await User.findByIdAndDelete(id);
   }

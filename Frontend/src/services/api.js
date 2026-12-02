@@ -130,9 +130,10 @@ export const api = {
       return handleResponse(res);
     },
     trackComplaint: async (complaintId, token) => {
-      const res = await apiFetch(`${API_URL}/public/complaints/${complaintId}?token=${encodeURIComponent(token)}`, {
+      const res = await apiFetch(`${API_URL}/public/complaints/${encodeURIComponent(complaintId)}`, {
         method: "GET",
-        headers: { "Content-Type": "application/json" },
+        // Sent as a header so the private token never appears in a URL.
+        headers: { "Content-Type": "application/json", "X-Tracking-Token": token },
       });
       return handleResponse(res);
     },

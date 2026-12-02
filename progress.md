@@ -29,9 +29,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 0 | Repository setup, docs, line endings | ✅ |
 | 1 | Test harness and critical-path tests (R1) | ✅ |
 | 2 | Critical security and correctness fixes (F1–F7) | ✅ (checkpoint) |
-| 3 | CI (R2) | ⏳ |
-| 4 | Docker (R3) | ⏳ |
-| 5 | Validation and error handling (R5) | ⏳ |
+| 3 | CI (R2) | ✅ (workflows unexecuted) |
+| 4 | Docker (R3) | ⚠️ written, never built |
+| 5 | Validation and error handling (R5) | ✅ |
 | 6 | OpenAPI (R4) | ⏳ |
 | 7 | Observability (R6) | ⏳ |
 | 8 | Pagination (R7) | ⏳ |
@@ -62,6 +62,11 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | T2.05/06 | Tracking token via `X-Tracking-Token` (query still accepted, deprecated); frontend updated | ✅ | `complaints.tracking.test.js`, frontend lint/build |
 | T2.07 | 5xx responses no longer echo error messages | ✅ | `errorHandling.test.js` |
 | T2.08 | Distinct refresh secret required in production | ✅ | `jwtConfig.test.js` |
+| T3.* | ESLint (backend), ruff (AI-Service), 4 GitHub workflows, dependabot, README CI docs | ✅ | `npm run lint` 0 errors; `ruff check` clean; workflow YAML parses; **not run on GitHub** |
+| T3.fix | `npm audit` found high/critical advisories: fixed by in-range updates plus nodemailer 8→10.6 | ✅ | `npm audit --omit=dev`: 0 vulnerabilities (Backend and Frontend) |
+| T4.* | Backend and AI-Service Dockerfiles, compose stack, seed profile, README docs | ⚠️ | YAML parses only. **Docker is not installed, so nothing was built or run** |
+| T5.* | zod validation on every router, AppError with codes, central error mapping, frontend ApiError and field errors | ✅ | 310 backend tests passing |
+| T5.fix | Regressions and bugs found on the way: registration dropped the routing profile (fixed), volunteer progress note was ignored (fixed), spam decision and escalation resolve were non-atomic (now conditional updates, 409 on repeat) | ✅ | Regression tests for each |
 
 ---
 
@@ -82,6 +87,19 @@ Each phase records what ran, what passed and what could not be verified.
 - **Deployment notes:** production now refuses to start without a distinct `JWT_REFRESH_SECRET`; self-registered NGOs stay PENDING until a super admin verifies them; `AUTH_RATE_LIMIT_MAX` (default 10) is new.
 - Not verified: manual curl against a running stack (no MongoDB locally); covered by supertest integration tests instead.
 
+### Phase 3
+- Backend `npm run lint`: 0 errors, 0 warnings. AI-Service `ruff check .`: clean. Workflows were parsed as YAML only.
+- The gitleaks action is free for personal repositories but needs a licence for organisation repositories.
+- Correction: the commit message of `fix(deps): apply frontend security updates` says the lockfile gained oxlint/rolldown Linux bindings; only a lightningcss Linux binding was confirmed added.
+
+### Phase 4
+- Not built: Docker is unavailable. The Dockerfiles, compose file and README section are reviewed by reading only. Please run `docker compose up --build` once and report any failure.
+
+### Phase 5
+- Backend: 310 tests pass, lint clean. Frontend: lint (no new warnings) and build pass.
+- Not done: the NGO Settings page does not yet show per-field server errors (the registration form does); the dashboard routes take no input so they have no schema.
+- New request bounds (reports: title 200, text 20000) are stricter than before.
+
 ---
 
 ## Commit progress
@@ -91,5 +109,8 @@ Each phase records what ran, what passed and what could not be verified.
 | 0 | 4 |
 | 1 | 30 |
 | 2 | 8 |
+| 3 | 14 |
+| 4 | 5 |
+| 5 | 15 |
 
-Running total: **42** (target ≥ 50)
+Running total: **77** (target ≥ 50)

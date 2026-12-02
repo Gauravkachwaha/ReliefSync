@@ -1,120 +1,104 @@
-import React, { useState } from "react";
-import { Award, Users, Search, CheckCircle } from "lucide-react";
-import { Card, EmptyState, Spinner, Input, Select } from "../../components/ui";
+import React, { useMemo, useState } from "react";
+import { Building2 } from "lucide-react";
+import { Badge, DataTable, EmptyState, ErrorState, FilterBar, PageHeader, Button, Select } from "../../components/ui";
 import { usePublicNgos } from "../../hooks/api/usePublic";
-
-const CATEGORIES = [
-  { v: "ALL", l: "All Categories" },
-  { v: "MEDICAL_SUPPORT", l: "Medical Support" },
-  { v: "FOOD_RELIEF", l: "Food & Water Relief" },
-  { v: "SHELTER_SUPPORT", l: "Shelter Support" },
-  { v: "DISASTER_RELIEF", l: "Disaster Relief" },
-  { v: "WOMEN_CHILD_SAFETY", l: "Women & Child Safety" },
-  { v: "CIVIC_GRIEVANCE", l: "Civic Grievance" },
-  { v: "GENERAL_SUPPORT", l: "General Support" },
-];
+import { CATEGORIES, categoryLabel } from "../../utils/categories";
 
 export default function NgoDirectory() {
-  const { data: ngos, isLoading } = usePublicNgos();
+  const { data, isLoading, isError, error, refetch } = usePublicNgos();
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("ALL");
+  const [category, setCategory] = useState("");
 
-  const list = ngos || [];
-  const filtered = list.filter((ngo) => {
-    const matchesSearch =
-      ngo.name?.toLowerCase().includes(search.toLowerCase()) ||
-      ngo.serviceAreas?.some((a) => a.toLowerCase().includes(search.toLowerCase()));
-    const matchesCategory = category === "ALL" || ngo.supportedCategories?.includes(category);
-    return matchesSearch && matchesCategory;
-  });
-  const ranked = [...list].sort((a, b) => (b.impactScore || 0) - (a.impactScore || 0));
+  const rows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return [...(data || [])]
+      .filter((ngo) => {
+        const matchesSearch = !term || ngo.name?.toLowerCase().includes(term) || ngo.serviceAreas?.some((area) => area.toLowerCase().includes(term));
+        const matchesCategory = !category || ngo.supportedCategories?.includes(category);
+        return matchesSearch && matchesCategory;
+      })
+      .sort((a, b) => (b.impactScore || 0) - (a.impactScore || 0) || String(a.name).localeCompare(String(b.name)));
+  }, [data, search, category]);
 
-  if (isLoading) return <div className="flex-1 py-20"><Spinner size="lg" /></div>;
+  const filtersActive = Boolean(search || category);
+  const clear = () => {
+    setSearch("");
+    setCategory("");
+  };
+
+  const columns = [
+    {
+      key: "name",
+      header: "NGO",
+      cell: (ngo) => (
+        <div>
+          <div className="font-medium text-ink">{ngo.name}</div>
+          <div className="text-xs text-ink-muted break-all">{ngo.email}</div>
+          {ngo.phone && <div className="text-xs text-ink-muted font-mono">{ngo.phone}</div>}
+        </div>
+      ),
+    },
+    {
+      key: "areas",
+      header: "Service areas",
+      cell: (ngo) => (ngo.serviceAreas?.length ? ngo.serviceAreas.join(", ") : "Not specified"),
+    },
+    {
+      key: "sectors",
+      header: "Helps with",
+      priority: 2,
+      cell: (ngo) => (
+        <div className="flex flex-wrap gap-1">
+          {ngo.supportedCategories?.map((c) => (
+            <Badge key={c} tone="low" label={categoryLabel(c)} />
+          ))}
+        </div>
+      ),
+    },
+    { key: "resolved", header: "Resolved", align: "right", cell: (ngo) => <span className="tabular">{ngo.resolvedCasesCount || 0}</span> },
+    { key: "sla", header: "Response commitment", align: "right", priority: 2, cell: (ngo) => (ngo.responseSlaMinutes ? <span className="tabular">{ngo.responseSlaMinutes} min</span> : "—") },
+  ];
 
   return (
-    <div className="flex-1 px-6 py-12 max-w-6xl mx-auto w-full grid lg:grid-cols-12 gap-8">
-      <div className="lg:col-span-5 flex flex-col gap-5">
-        <div>
-          <h2 className="text-2xl font-semibold flex items-center gap-2">
-            <Award size={22} className="text-accent" /> NGO Impact Board
-          </h2>
-          <p className="text-text-dim text-xs mt-1">
-            Top responders ranked by verified completed cases, citizen feedback, and speed.
-          </p>
-        </div>
-        {ranked.length === 0 ? (
-          <EmptyState icon={Users} title="No verified NGOs yet" message="Check back once organizations join the network." />
-        ) : (
-          ranked.map((ngo, idx) => (
-            <div key={ngo._id} className="glass p-5 relative border-l-4 border-l-accent/40">
-              <div className="absolute right-4 top-4 text-[10px] text-text-dim font-semibold">RANK #{idx + 1}</div>
-              <div className="pr-16">
-                <h4 className="font-semibold flex items-center gap-1.5">
-                  {ngo.name} <CheckCircle size={14} className="text-accent" />
-                </h4>
-                <p className="text-[10px] text-text-dim mt-0.5">
-                  Joined {new Date(ngo.createdAt).toLocaleDateString()}
-                </p>
-              </div>
-              <div className="mt-3">
-                <span className="font-display text-2xl font-bold text-accent">{ngo.impactScore || 0}</span>
-                <span className="text-[9px] text-text-dim uppercase tracking-widest font-bold ml-2">Impact Index</span>
-              </div>
-              <div className="grid grid-cols-2 gap-4 text-[11px] text-text-secondary border-t border-border pt-3 mt-3">
-                <div>Resolved: <span className="font-bold text-text">{ngo.resolvedCasesCount || 0}</span></div>
-                <div>SLA: <span className="font-bold text-text">{ngo.responseSlaMinutes}m</span></div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader
+        eyebrow="Partner NGOs"
+        title="Verified NGOs"
+        description="Every organisation here has been verified by the platform team before it can receive reports. Ordered by their impact index, then name."
+      />
 
-      <div className="lg:col-span-7 flex flex-col gap-5">
-        <div>
-          <h2 className="text-2xl font-semibold flex items-center gap-2">
-            <Users size={22} className="text-primary" /> Verified NGO Directory
-          </h2>
-          <p className="text-text-dim text-xs mt-1">Explore capabilities and areas served by response organizations.</p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Input icon={Search} placeholder="Search NGOs by name or service area…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <Select value={category} onChange={(e) => setCategory(e.target.value)} className="sm:max-w-[220px]">
-            {CATEGORIES.map((c) => (
-              <option key={c.v} value={c.v}>{c.l}</option>
-            ))}
-          </Select>
-        </div>
-        {filtered.length === 0 ? (
-          <EmptyState icon={Users} title="No matches" message="Try a different search term or category." />
-        ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
-            {filtered.map((ngo) => (
-              <div key={ngo._id} className="glass p-5 border-l-4 border-l-primary/40">
-                <h4 className="font-semibold">{ngo.name}</h4>
-                <span className="text-[10px] text-text-dim block mt-0.5">
-                  {ngo.email} · {ngo.phone || "No phone"}
-                </span>
-                <div className="flex flex-col gap-2 text-xs text-text-secondary mt-3 pt-3 border-t border-border">
-                  <div>
-                    <span className="text-text-dim font-bold uppercase text-[9px] block mb-1">Sectors</span>
-                    <div className="flex flex-wrap gap-1">
-                      {ngo.supportedCategories?.map((c, i) => (
-                        <span key={i} className="bg-primary/10 text-primary-200 text-[9px] px-1.5 py-0.5 rounded border border-primary/10">
-                          {c.replace(/_/g, " ")}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-text-dim font-bold uppercase text-[9px] block mb-1">Service Areas</span>
-                    <span className="text-text-secondary text-[11px]">{ngo.serviceAreas?.join(", ") || "General dispatch area"}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {isError ? (
+        <ErrorState message={error?.message} onRetry={refetch} />
+      ) : (
+        <>
+          <FilterBar search={{ value: search, onChange: setSearch, placeholder: "Search by name or area" }} active={filtersActive} onClear={clear}>
+            <Select aria-label="Filter by type of help" value={category} onChange={(event) => setCategory(event.target.value)} className="sm:w-56">
+              <option value="">All types of help</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+          </FilterBar>
+
+          <DataTable
+            caption="Verified NGOs"
+            columns={columns}
+            rows={rows}
+            loading={isLoading}
+            getRowKey={(ngo) => ngo._id}
+            empty={
+              <EmptyState
+                icon={Building2}
+                title={filtersActive ? "No NGOs match these filters" : "No verified NGOs yet"}
+                message={filtersActive ? "Try a different search or type of help." : "Organisations appear here once the platform team has verified them."}
+                action={filtersActive ? <Button variant="secondary" size="sm" onClick={clear}>Clear filters</Button> : null}
+              />
+            }
+          />
+        </>
+      )}
     </div>
   );
 }

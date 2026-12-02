@@ -4,7 +4,7 @@ Tracks execution of the approved [`implementation_plan.md`](implementation_plan.
 
 - **Branch:** `main` (no branches created, nothing pushed)
 - **Baseline commit:** `70e1505`
-- **Approved decisions:** D1–D11 as recommended. Scope D3 = core Phases 0–13 first, then a review checkpoint before the Phase 14 product features.
+- **Approved decisions:** D1–D11 as recommended. Scope D3 = core Phases 0–13 first, then a review checkpoint before the Phase 14 product features. After Checkpoint 2 you asked to continue through all phases, so Phase 14 and 15 were done without a separate Phase 13 review stop.
 - **New commits since baseline:** see the [commit progress](#commit-progress) section
 
 Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with caveat · ⛔ blocked
@@ -36,12 +36,12 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 7 | Observability (R6) | ✅ |
 | 8 | Pagination (R7) | ✅ |
 | 9 | Deployment reliability (R8) | ✅ (checkpoint 2, real backups/CI unverified) |
-| 10 | Frontend foundation (R14/R15) | ⏳ |
-| 11 | Shells and navigation | ⏳ |
-| 12 | Page redesigns | ⏳ |
-| 13 | Frontend testing and performance (R15) | ⏳ |
-| 14 | Product features (R9–R13), gated on review | ⏳ |
-| 15 | CD proposal | ⏳ |
+| 10 | Frontend foundation (R14/R15) | ✅ |
+| 11 | Shells and navigation | ✅ |
+| 12 | Page redesigns | ✅ |
+| 13 | Frontend testing and performance (R15) | ✅ (Playwright local only) |
+| 14 | Product features (R9–R13) | ✅ (SMS vendor and real email unverified) |
+| 15 | CD proposal | ✅ (proposal only) |
 
 ---
 
@@ -79,6 +79,17 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | T9.07 | `scripts/loadTest.js` (no new dependency); public limits configurable via `PUBLIC_SUBMIT_RATE_LIMIT_MAX` / `PUBLIC_TRACKING_RATE_LIMIT_MAX` | ✅ | One local run, 200 req/scenario, 100% success. NGO acceptance not load-tested (integration tests cover its concurrency) |
 | T9.fix | Replaced deprecated Mongoose `new: true` with `returnDocument: "after"` (32 sites); `FRONTEND_URL` no longer required at startup (would have broken the documented first deploy) | ✅ | Load run shows no Mongoose warnings; 371 tests |
 | T9.08 | Runbook: probes, shutdown, backups, load-test baseline; README health-check pointer | ✅ | — |
+| T10.* | Self-hosted Fraunces + IBM Plex (Sans, Devanagari, Mono); AA tokens checked by `scripts/checkContrast.mjs` (25 pairs); focus/reduced-motion base; accessible Field, Modal (bottom sheet on phones), Toast, Tabs, SegmentedControl; new PageHeader, InlineAlert, DataTable, Pagination, FilterBar, Severity/Status badges, Timeline, KeyValue, CopyField, skeletons, Sheet | ✅ | Lint, build; component tests in Phase 13 |
+| T11.* | Responsive AppShell (sidebar, rail, drawer, volunteer bottom tabs), account menu, public header menu + report CTA, lazy routes, polling and error boundaries | ✅ | Initial JS 378.27 → 318.05 kB after splitting |
+| T12.* | All 24 routes redesigned; fabricated metrics, filler copy, legacy aliases and template assets removed | ✅ | Every route screenshotted in headless Chrome at 360/768/1280 against a local backend: no horizontal overflow, no console errors |
+| T12.fix | Found while testing: unlabelled token field (FieldGroup render-prop added), first-load focus skipping the skip link, NGO settings seeding invented defaults, tracking had no way to answer clarification questions, system-health endpoint had no UI | ✅ | Regression tests or Playwright checks for each |
+| T13.* | vitest + Testing Library (68 tests), Playwright smoke (5 specs × desktop/phone, system Chrome), CI runs unit tests, per-resource query caching; lint at 0 warnings | ✅ | Playwright 10/10 locally; **not run in CI** (needs a stack) |
+| T14.01–05 | Operations metrics endpoints (NGO and super admin), SVG BarChart/Sparkline, dashboard panels | ✅ | 12 backend tests with exact fixtures; NGO cannot read another NGO's numbers (403) |
+| T14.06–09 | Authenticated SSE stream with Redis relay, model-level event publishing plus explicit announcements for bulk writes, frontend live updates with reconnect/refetch | ✅ | 21 backend + 10 frontend tests; NGO isolation mutation-checked; live update seen in a real browser (offers refetched on an event) |
+| T14.10–15 | Hashed single-use reset tokens, non-enumerating forgot/reset, session revocation on reset, email verification, recovery pages and banner | ✅ | 21 backend + 10 frontend tests; session revocation mutation-checked. Real SMTP not exercised |
+| T14.20–26 | Optional citizen coordinates, NGO service centre/radius, volunteer base location, distance in NGO and volunteer ranking, opt-in location UI | ✅ | 20 backend + 3 frontend tests incl. unchanged scores without coordinates |
+| T14.27–31 | Channel provider interface, SMS channel with mock provider, consent, daily cap, delivery status webhook, volunteer opt-in UI | ✅ | 15 backend tests; no real SMS vendor (D8 open) |
+| T15.01 | `docs/continuous-deployment.md` proposal | ✅ | Proposal only |
 
 ---
 
@@ -130,7 +141,22 @@ Each phase records what ran, what passed and what could not be verified.
 - Not verified: real `mongodump`/`mongorestore`, worker shutdown with a real Redis, load against Atlas/Upstash or a live AI service.
 - Correction: the commit `feat(backend): validate environment variables at startup` listed FRONTEND_URL as required in production; that was reverted in `fix(backend): do not require FRONTEND_URL at startup`.
 
+### Phases 10–13
+- Bundle: initial JS 378.27 kB (109.16 gzip) before → 333.57 kB (102.99 gzip) now, with every role area in lazy chunks and more features added.
+- Fonts: preload links were not added because Vite hashes the font file names; fonts use `font-display: swap`.
+- Token deviations forced by the contrast checker: ink-muted `#6A665D`, high `#9A4500`, border-strong `#8C8678`.
+- Not verified: a manual screen-reader pass and real mobile devices (only emulated viewports).
+
+### Phases 14–15
+- Backend 461 tests, AI-Service 77, frontend 68 unit + 10 Playwright; backend and frontend lint clean, ruff clean.
+- The event relay over Redis is opt-in per process (API and workers enable it); seed scripts and tests never connect to Redis.
+- Email verification is optional (a banner, never blocks login). Making it mandatory for new NGO admins needs a product decision.
+- Not verified: real SMTP delivery, a real SMS vendor (only the mock), Redis pub/sub across real processes, distance ranking on real addresses.
+- Correction: the commit `feat(auth): add email verification flow` contains only the OpenAPI entries; the verification code itself landed in the previous commit (`feat(auth): add non-enumerating forgot and reset password endpoints`).
+
 ### Open observations (not part of the plan, need your attention)
+- **Request path can hang when Redis is down and BullMQ is enabled.** While testing locally, a complaint submission blocked (no response) because enqueueing a notification waited on an unreachable Redis. CLAUDE.md says dependencies should fail open. Not fixed (outside the plan); it needs a bounded enqueue timeout or `enableOfflineQueue: false` on the producer connection, plus a test.
+- With the AI service unreachable, reports without a location hint ended without NGO offers ("being dispatched") while reports with one were routed. Worth confirming this is the intended fallback.
 - Six tracked files under `assets/` (banner and screenshots) are deleted in the working tree. I did not touch them and have not staged them; please check whether that is intentional.
 
 ---
@@ -139,13 +165,8 @@ Each phase records what ran, what passed and what could not be verified.
 
 | Phase | Commits |
 | :--- | :--- |
-| 0 | 4 |
-| 1 | 30 |
-| 2 | 8 |
-| 3 | 14 |
-| 4 | 5 |
-| 5 | 15 |
-| 6 | 8 |
-| 7–9 | 113 − 84 = 29 so far (not itemised per phase; see `git log 70e1505..HEAD`) |
+| 0–9 | 114 (see the earlier table in git history) |
+| 10–13 | 52 |
+| 14–15 | 30 |
 
-Running total: **114** commits since baseline `70e1505` including this tracker update (target ≥ 50). The total comes from `git rev-list --count 70e1505..HEAD`; the per-phase figures for phases 0–6 are approximate.
+Running total: **197** commits since baseline `70e1505` including this tracker update (target ≥ 50). The total comes from `git rev-list --count 70e1505..HEAD`; the per-phase split is approximate.

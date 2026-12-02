@@ -1,6 +1,8 @@
-import React from "react";
-import { CheckCircle2, Circle, MinusCircle, AlertTriangle } from "lucide-react";
-import { Card, StatCard, SegmentedControl, Spinner, ErrorState } from "../../components/ui";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, CheckCircle2, Circle, MapPin, MinusCircle } from "lucide-react";
+import { DetailSkeleton, ErrorState, KeyValue, PageHeader, SegmentedControl, StatCard } from "../../components/ui";
+import { StatusBadge } from "../../components/domain";
 import { useMyProfile, useUpdateMyAvailability } from "../../hooks/api/useVolunteers";
 import { useMyVolunteerOffers } from "../../hooks/api/useVolunteerOffers";
 import { useMyAssignments } from "../../hooks/api/useAssignments";
@@ -9,7 +11,7 @@ import { useToast } from "../../context/ToastContext";
 const AVAILABILITY_OPTIONS = [
   { value: "available", label: "Available", icon: CheckCircle2 },
   { value: "busy", label: "Busy", icon: MinusCircle },
-  { value: "offline", label: "Off Duty", icon: Circle },
+  { value: "offline", label: "Off duty", icon: Circle },
 ];
 
 export default function VolunteerHome() {
@@ -18,61 +20,94 @@ export default function VolunteerHome() {
   const { data: assignments } = useMyAssignments();
   const updateAvailability = useUpdateMyAvailability();
   const toast = useToast();
+  // Optimistic: show the choice at once, roll back (with a toast) if the server refuses.
+  const [optimistic, setOptimistic] = useState(null);
 
   const handleToggle = async (status) => {
+    setOptimistic(status);
     try {
       await updateAvailability.mutateAsync(status);
-      toast.success("Availability updated", `You're now marked as ${status}.`);
+      toast.success("Availability updated", `You are now ${AVAILABILITY_OPTIONS.find((o) => o.value === status)?.label.toLowerCase()}.`);
     } catch (err) {
-      toast.error("Update failed", err.message);
+      toast.error("We could not change your availability", err.message);
+    } finally {
+      setOptimistic(null);
     }
   };
 
-  if (isLoading) return <Spinner size="lg" />;
-  if (isError || !profile) {
+  if (isLoading) {
     return (
-      <ErrorState
-        title="Profile not linked"
-        message="We couldn't link your login to a volunteer profile. Contact your NGO admin."
-        onRetry={refetch}
-      />
+      <div>
+        <PageHeader eyebrow="Home" title="Welcome" />
+        <DetailSkeleton rows={4} />
+      </div>
     );
   }
+  if (isError || !profile) {
+    return <ErrorState title="Your login is not linked to a volunteer profile" message="Ask your NGO admin to link it, then try again." onRetry={refetch} />;
+  }
+
+  const active = (assignments || []).filter((a) => !["completed", "cancelled"].includes(a.status));
+  const next = active[0];
+  const pendingOffers = offers?.length ?? 0;
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-up">
-      <div>
-        <h1 className="text-2xl font-semibold">Welcome back, {profile.name?.split(" ")[0]}</h1>
-        <p className="text-text-secondary text-sm mt-1">Field Relief Responder</p>
+    <div className="flex flex-col gap-8">
+      <PageHeader eyebrow="Home" title={`Welcome back, ${profile.name?.split(" ")[0]}`} description="Your availability decides whether new cases are offered to you." />
+
+      <section aria-labelledby="availability-heading" className="rounded-lg border border-border bg-surface p-5">
+        <h2 id="availability-heading" className="mb-3 text-base font-semibold font-sans">
+          Your availability
+        </h2>
+        <SegmentedControl label="Availability" value={optimistic || profile.availability} onChange={handleToggle} options={AVAILABILITY_OPTIONS} />
+      </section>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <Link to="/volunteer/offers" className="block rounded-lg focus-visible:outline-offset-2">
+          <StatCard label="Offers waiting" value={pendingOffers} tone={pendingOffers > 0 ? "high" : "default"} hint={pendingOffers > 0 ? "Tap to respond" : "Nothing needs you"} />
+        </Link>
+        <Link to="/volunteer/tasks" className="block rounded-lg focus-visible:outline-offset-2">
+          <StatCard label="Active tasks" value={active.length} hint="Tap to log progress" />
+        </Link>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-5">
-        <StatCard label="Pending Offers" value={offers?.length ?? 0} icon={AlertTriangle} tone="warning" />
-        <StatCard label="Active Tasks" value={assignments?.filter((a) => a.status !== "completed").length ?? 0} icon={CheckCircle2} tone="success" />
-      </div>
+      {next && (
+        <section aria-labelledby="next-heading">
+          <h2 id="next-heading" className="mb-3 text-xl">
+            Your next task
+          </h2>
+          <Link to="/volunteer/tasks" className="block rounded-lg border border-border bg-surface p-5 hover:border-border-strong">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-medium">{next.complaintId?.aiExtractedData?.summary || next.needId?.title || "Relief assignment"}</div>
+                {next.complaintId?.locationHint && (
+                  <div className="mt-1 flex items-center gap-1 text-sm text-ink-secondary">
+                    <MapPin size={14} aria-hidden="true" /> {next.complaintId.locationHint}
+                  </div>
+                )}
+              </div>
+              <StatusBadge status={next.status} />
+            </div>
+            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-600">
+              Open task <ArrowRight size={14} aria-hidden="true" />
+            </span>
+          </Link>
+        </section>
+      )}
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <Card title="Profile">
-          <div className="flex flex-col gap-3 text-sm">
-            <Row label="Reliability Score" value={`${profile.reliabilityScore}/100`} />
-            <Row label="Location" value={profile.location} />
-            <Row label="Skills" value={profile.skills?.map((s) => s.replace(/_/g, " ")).join(", ") || "—"} />
-          </div>
-        </Card>
-
-        <Card title="Availability Switch" subtitle="Open to receive new incident dispatches.">
-          <SegmentedControl value={profile.availability} onChange={handleToggle} options={AVAILABILITY_OPTIONS} />
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function Row({ label, value }) {
-  return (
-    <div className="flex justify-between border-b border-border pb-2.5">
-      <span className="text-text-secondary">{label}</span>
-      <span className="font-semibold text-right">{value}</span>
+      <section aria-labelledby="profile-heading">
+        <h2 id="profile-heading" className="mb-3 text-xl">
+          Your profile
+        </h2>
+        <KeyValue
+          columns={2}
+          items={[
+            { label: "Reliability", value: profile.reliabilityScore != null ? `${profile.reliabilityScore} / 100` : null },
+            { label: "Location", value: profile.location },
+            { label: "Skills", value: profile.skills?.length ? profile.skills.join(", ") : null },
+          ]}
+        />
+      </section>
     </div>
   );
 }

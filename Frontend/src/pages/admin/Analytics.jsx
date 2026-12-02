@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { Badge, DataTable, ErrorState, InlineAlert, KeyValue, PageHeader } from "../../components/ui";
-import { StatStrip } from "../../components/domain";
-import { useAnalytics, useSystemHealth } from "../../hooks/api/useSuperAdmin";
+import { Badge, DataTable, ErrorState, InlineAlert, KeyValue, PageHeader, Select } from "../../components/ui";
+import { OperationsPanel, StatStrip } from "../../components/domain";
+import { useAdminOperations, useAnalytics, useSystemHealth } from "../../hooks/api/useSuperAdmin";
+import { usePublicNgos } from "../../hooks/api/usePublic";
 import { formatDateTime } from "../../utils/format";
 
 const ms = (value) => (Number.isFinite(value) && value > 0 ? `${Math.round(value)} ms` : "—");
@@ -75,6 +76,8 @@ function SystemHealth() {
 }
 
 export default function Analytics() {
+  const [ngoId, setNgoId] = useState("");
+  const { data: ngos } = usePublicNgos();
   const { data, isLoading, isError, error, refetch } = useAnalytics();
 
   const spamRate = data?.totalComplaints ? Math.round((data.spamCount / data.totalComplaints) * 100) : 0;
@@ -124,6 +127,20 @@ export default function Analytics() {
               />
             </section>
           )}
+
+          <OperationsPanel
+            useMetrics={useAdminOperations}
+            extraParams={{ ngoId }}
+            title="Response and workload"
+            extraFilters={
+              <Select aria-label="NGO" value={ngoId} onChange={(e) => setNgoId(e.target.value)} className="sm:w-52">
+                <option value="">All NGOs</option>
+                {(ngos || []).map((n) => (
+                  <option key={n._id} value={n._id}>{n.name}</option>
+                ))}
+              </Select>
+            }
+          />
 
           <SystemHealth />
         </>

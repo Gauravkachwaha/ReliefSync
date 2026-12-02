@@ -446,6 +446,13 @@ export const api = {
       });
       return handleResponse(res);
     },
+    getOperations: async (params) => {
+      const res = await apiFetch(`${API_URL}/dashboard/operations${toQuery(params)}`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
     getCriticalNeeds: async () => {
       const res = await apiFetch(`${API_URL}/dashboard/critical-needs`, {
         method: "GET",
@@ -525,6 +532,13 @@ export const api = {
     },
     getAnalytics: async () => {
       const res = await apiFetch(`${API_URL}/super-admin/analytics`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
+    getOperations: async (params) => {
+      const res = await apiFetch(`${API_URL}/super-admin/operations${toQuery(params)}`, {
         method: "GET",
         headers: getHeaders(),
       });

@@ -65,6 +65,16 @@ export function useAuditLogs() {
   });
 }
 
+// Platform-wide (or one-NGO) operations metrics.
+export function useAdminOperations(params = {}) {
+  return useQuery({
+    queryKey: ["superAdmin", "operations", params],
+    queryFn: async () => (await api.superAdmin.getOperations(params)).data,
+    placeholderData: keepPreviousData,
+    ...SUMMARY,
+  });
+}
+
 // Queue depth, AI latency and 5xx rate; polled because it is only useful when current.
 export function useSystemHealth() {
   return useQuery({

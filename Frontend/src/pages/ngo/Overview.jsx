@@ -2,8 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowRight, Clock } from "lucide-react";
 import { DataTable, ErrorState, PageHeader } from "../../components/ui";
-import { CountdownChip, SeverityBadge, StatStrip } from "../../components/domain";
-import { useOverview } from "../../hooks/api/useDashboard";
+import { CountdownChip, OperationsPanel, SeverityBadge, StatStrip } from "../../components/domain";
+import { useOperations, useOverview } from "../../hooks/api/useDashboard";
 import { useCaseOffers } from "../../hooks/api/useCaseOffers";
 import { bySeverity, railTone } from "../../utils/severity";
 
@@ -105,6 +105,8 @@ export default function Overview() {
               />
             )}
           </section>
+
+          <OperationsPanel useMetrics={useOperations} title="Response and workload" />
         </>
       )}
     </div>

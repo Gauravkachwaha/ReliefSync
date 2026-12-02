@@ -65,6 +65,15 @@ export function useAuditLogs() {
   });
 }
 
+// Queue depth, AI latency and 5xx rate; polled because it is only useful when current.
+export function useSystemHealth() {
+  return useQuery({
+    queryKey: ["superAdmin", "systemHealth"],
+    queryFn: async () => (await api.superAdmin.getSystemHealth()).data,
+    ...LIVE_QUEUE,
+  });
+}
+
 export function useAnalytics() {
   return useQuery({
     queryKey: ["superAdmin", "analytics"],

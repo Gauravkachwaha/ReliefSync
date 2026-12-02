@@ -529,6 +529,13 @@ export const api = {
         headers: getHeaders(),
       });
       return handleResponse(res);
+    },
+    getSystemHealth: async () => {
+      const res = await apiFetch(`${API_URL}/super-admin/system-health`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
     }
   }
 };

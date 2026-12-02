@@ -12,6 +12,7 @@ import { runWithRequestId } from "./utils/requestContext.js";
 import errorMiddleware from "./middlewares/errorMiddleware.js";
 
 import healthRoutes from "./routes/health.js";
+import eventsRoutes from "./routes/events.js";
 import authRoutes from "./routes/auth.js";
 import superAdminRoutes from "./routes/superAdmin.js";
 import ngoRoutes from "./routes/ngo.js";
@@ -58,6 +59,7 @@ export const apiMounts = [
   ["/api/assignments", assignmentRoutes],
   ["/api/summaries", summaryRoutes],
   ["/api/dashboard", dashboardRoutes],
+  ["/api/events", eventsRoutes],
 ];
 
 export const createApp = () => {

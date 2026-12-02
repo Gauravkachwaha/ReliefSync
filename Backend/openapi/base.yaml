@@ -31,6 +31,7 @@ tags:
   - { name: Assignments, description: NGO assignments of volunteers to needs }
   - { name: Needs & Reports, description: Needs, reports, matching and summaries }
   - { name: Dashboard, description: NGO dashboard aggregates }
+  - { name: Events, description: Live server-sent events }
   - { name: Super Admin, description: Platform administration }
 components:
   securitySchemes:

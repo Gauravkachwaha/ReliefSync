@@ -143,6 +143,25 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/events/stream:
+    get:
+      tags: [Events]
+      summary: Live server-sent events scoped to the caller
+      description: |
+        `text/event-stream`. Sends `ready`, then domain events (`offer.created`, `offer.expired`,
+        `complaint.status_changed`, `assignment.updated`, `escalation.opened`) with ids and a status only;
+        clients refetch through the normal API. An NGO user receives only its own NGO's events, a volunteer
+        only their own, a super admin only platform events. A `: ping` comment is sent every 25 seconds.
+        The stream ends with `auth.expired` when the access token expires; reconnect with a fresh token.
+        Send the token in the `Authorization` header (use fetch streaming, not `EventSource`).
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: An open event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
   /api/dashboard/operations:
     get:
       tags: [Dashboard]

@@ -9,6 +9,7 @@ import aiService from "./aiService.js";
 import ngoRedispatchService from "./ngoRedispatchService.js";
 import agentLogService from "./agentLogService.js";
 import Complaint from "../models/Complaint.js";
+import { getFingerprintClaimConfig } from "../config/fingerprintClaimConfig.js";
 
 class ComplaintService {
   hashTrackingToken(token) {
@@ -229,7 +230,11 @@ class ComplaintService {
       return null;
     }
 
-    const duplicateComplaint = await complaintRepository.findByComplaintId(
+    // The winner claims the fingerprint first and only writes its complaint
+    // after spam/duplicate screening, so for a simultaneous submission the
+    // owner usually doesn't exist yet. Wait for it instead of assuming it
+    // crashed, otherwise both requests would proceed as the original.
+    const duplicateComplaint = await this.waitForClaimOwner(
       claimResult.ownerComplaintId,
     );
 
@@ -237,12 +242,28 @@ class ComplaintService {
       return duplicateComplaint;
     }
 
-    // The claim's owner doesn't exist in Mongo (e.g. it crashed before
-    // writing). Fail open: take over the claim and treat this submission
-    // as the original instead of blocking it on a ghost owner.
+    // The owner never appeared (e.g. it crashed before writing). Fail open:
+    // take over the claim and treat this submission as the original instead
+    // of blocking it on a ghost owner.
     await fingerprintClaimService.reassign(contentFingerprint, complaintId);
 
     return null;
+  }
+
+  async waitForClaimOwner(ownerComplaintId) {
+    const { ownerWaitMs, ownerPollIntervalMs } = getFingerprintClaimConfig();
+
+    const deadline = Date.now() + ownerWaitMs;
+
+    for (;;) {
+      const owner = await complaintRepository.findByComplaintId(ownerComplaintId);
+
+      if (owner || Date.now() >= deadline) {
+        return owner;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, ownerPollIntervalMs));
+    }
   }
 
   getPublicMessage(status) {

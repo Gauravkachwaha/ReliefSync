@@ -1,75 +1,45 @@
 import assignmentService from "../services/assignmentService.js";
 
+const createAssignment = async (req, res) => {
+  const { needId, volunteerId } = req.body;
 
-const createAssignment = async (req,res, next) => {
-  try {
-    const { needId, volunteerId } = req.body;
-    
-    const ngoId = req.user.ngoId;
-    const assignedBy = req.user.id;
+  const assignment = await assignmentService.createAssignment(
+    needId,
+    volunteerId,
+    req.user.id,
+    req.user.ngoId,
+  );
 
-    
-    if (!needId || !volunteerId) {
-      return res.status(400).json({
-        success: false,
-        message: "needId and volunteerId are required",
-      });
-    }
-
-    const assignment = await assignmentService.createAssignment(
-      needId,
-      volunteerId,
-      assignedBy,
-      ngoId,
-    );
-
-    res.status(201).json({
-      success: true,
-      message: "Assignment created successfully",
-      data: assignment,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-//getting the assignement 
-const getAllAssignments = async (req, res, next) => {
-  try {
-    const ngoId = req.user.ngoId;
-    const assignments = await assignmentService.getAllAssignments(ngoId);
-
-    res.json({
-      success: true,
-      count: assignments.length,
-      data: assignments,
-    });
-  } catch (err) {
-    next(err);
-  }
+  res.status(201).json({
+    success: true,
+    message: "Assignment created successfully",
+    data: assignment,
+  });
 };
 
-const updateAssignmentStatus = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const { status, notes } = req.body;
-    const ngoId = req.user.ngoId;
+const getAllAssignments = async (req, res) => {
+  const assignments = await assignmentService.getAllAssignments(req.user.ngoId);
 
-    const assignment = await assignmentService.updateAssignmentStatus(
-      id,
-      ngoId,
-      status,
-      notes,
-    );
+  res.json({
+    success: true,
+    count: assignments.length,
+    data: assignments,
+  });
+};
 
-    res.json({
-      success: true,
-      message: "Assignment status updated",
-      data: assignment,
-    });
-  } catch (err) {
-    next(err);
-  }
+const updateAssignmentStatus = async (req, res) => {
+  const assignment = await assignmentService.updateAssignmentStatus(
+    req.params.id,
+    req.user.ngoId,
+    req.body.status,
+    req.body.notes,
+  );
+
+  res.json({
+    success: true,
+    message: "Assignment status updated",
+    data: assignment,
+  });
 };
 
 export { createAssignment, getAllAssignments, updateAssignmentStatus };

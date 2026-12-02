@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { publishesEvents, complaintEvents } from "../services/domainEvents.js";
 
 const complaintSchema = new mongoose.Schema(
   {
@@ -426,6 +427,9 @@ complaintSchema.index({
 
 // Backs the operations dashboard: an NGO's unresolved cases by status.
 complaintSchema.index({ acceptedNgoId: 1, status: 1 });
+
+// Live updates for the event stream (best effort, never blocks the write).
+complaintSchema.plugin(publishesEvents, complaintEvents);
 
 const Complaint = mongoose.model("Complaint", complaintSchema);
 

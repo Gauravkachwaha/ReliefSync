@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { publishesEvents, escalationEvents } from "../services/domainEvents.js";
 
 const escalationSchema = new mongoose.Schema(
   {
@@ -92,6 +93,9 @@ escalationSchema.index({
 
 // Backs the paginated list filters and the newest-first sort.
 escalationSchema.index({ status: 1, createdAt: -1, _id: -1 });
+
+// Live updates for the event stream (best effort, never blocks the write).
+escalationSchema.plugin(publishesEvents, escalationEvents);
 
 const Escalation = mongoose.model("Escalation", escalationSchema);
 

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { publishesEvents, volunteerOfferEvents } from "../services/domainEvents.js";
 
 const volunteerOfferSchema = new mongoose.Schema(
   {
@@ -70,6 +71,9 @@ volunteerOfferSchema.index({
   status: 1,
   expiresAt: 1,
 });
+
+// Live updates for the event stream (best effort, never blocks the write).
+volunteerOfferSchema.plugin(publishesEvents, volunteerOfferEvents);
 
 const VolunteerOffer = mongoose.model("VolunteerOffer", volunteerOfferSchema);
 

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { publishesEvents, ngoOfferEvents } from "../services/domainEvents.js";
 
 const ngoCaseOfferSchema = new mongoose.Schema(
   {
@@ -112,6 +113,9 @@ ngoCaseOfferSchema.index({
   dispatchWave: 1,
   createdAt: 1,
 });
+
+// Live updates for the event stream (best effort, never blocks the write).
+ngoCaseOfferSchema.plugin(publishesEvents, ngoOfferEvents);
 
 const NgoCaseOffer = mongoose.model("NgoCaseOffer", ngoCaseOfferSchema);
 

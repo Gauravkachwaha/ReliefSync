@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { publishesEvents, assignmentEvents } from "../services/domainEvents.js";
 
 const progressUpdateSchema = new mongoose.Schema(
   {
@@ -137,6 +138,9 @@ assignmentSchema.index(
 // Backs the paginated list filters and the newest-first sort.
 assignmentSchema.index({ ngoId: 1, createdAt: -1, _id: -1 });
 assignmentSchema.index({ ngoId: 1, status: 1, createdAt: -1 });
+
+// Live updates for the event stream (best effort, never blocks the write).
+assignmentSchema.plugin(publishesEvents, assignmentEvents);
 
 const Assignment = mongoose.model("Assignment", assignmentSchema);
 

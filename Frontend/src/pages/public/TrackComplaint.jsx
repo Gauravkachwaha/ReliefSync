@@ -1,214 +1,230 @@
 import React, { useState } from "react";
-import { Search, Compass, Shield, Clock, Users, AlertTriangle, Star, CheckCircle } from "lucide-react";
-import { Card, Badge, Button, FieldGroup, Input } from "../../components/ui";
-import { useTrackComplaint, useSubmitFeedback } from "../../hooks/api/usePublic";
+import { useSearchParams } from "react-router-dom";
+import { Eye, EyeOff, Search, Star } from "lucide-react";
+import { Badge, Button, FieldGroup, Input, InlineAlert, KeyValue, PageHeader, Textarea } from "../../components/ui";
+import { ComplaintTimeline, SeverityBadge } from "../../components/domain";
+import { useSubmitClarification, useSubmitFeedback, useTrackComplaint } from "../../hooks/api/usePublic";
 import { useToast } from "../../context/ToastContext";
+import { SIDE_STATES, citizenStatusLabel } from "../../utils/complaintStages";
+import { humanizeStatus } from "../../utils/severity";
 
-const STAGES = [
-  "SUBMITTED",
-  "PROCESSING",
-  "READY_FOR_ROUTING",
-  "NGOS_NOTIFIED",
-  "NGO_ACCEPTED",
-  "VOLUNTEER_MATCHING",
-  "FULLY_ASSIGNED",
-  "IN_PROGRESS",
-  "RESOLVED",
-];
+const formatDate = (value) =>
+  value ? new Date(value).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 
-const fmt = (d) =>
-  d ? new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+function RatingInput({ value, onChange }) {
+  return (
+    <div role="radiogroup" aria-label="Rating" className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          aria-label={`${n} star${n > 1 ? "s" : ""}`}
+          onClick={() => onChange(n)}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-md text-high hover:bg-surface-subtle"
+        >
+          <Star size={22} aria-hidden="true" fill={value >= n ? "currentColor" : "none"} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function TrackComplaint() {
-  const [trackId, setTrackId] = useState("");
-  const [trackToken, setTrackToken] = useState("");
+  const [params] = useSearchParams();
+  const [complaintId, setComplaintId] = useState((params.get("id") || "").toUpperCase());
+  const [token, setToken] = useState("");
+  const [showToken, setShowToken] = useState(false);
   const [tracked, setTracked] = useState(null);
+  const [lookupError, setLookupError] = useState("");
   const [rating, setRating] = useState(5);
   const [comments, setComments] = useState("");
+  const [answer, setAnswer] = useState("");
   const track = useTrackComplaint();
   const feedback = useSubmitFeedback();
+  const clarify = useSubmitClarification();
   const toast = useToast();
 
-  const handleTrack = async (e) => {
-    e.preventDefault();
+  const lookup = async () => {
+    setLookupError("");
     try {
-      const res = await track.mutateAsync({ complaintId: trackId, token: trackToken });
-      if (res.success && res.data) setTracked(res.data);
-      else toast.error("Not found", res.message);
+      const res = await track.mutateAsync({ complaintId, token });
+      if (res.success && res.data) {
+        setTracked(res.data);
+        return true;
+      }
+      setLookupError(res.message || "We could not find that report.");
     } catch (err) {
-      toast.error("Lookup failed", err.message);
+      setLookupError(err.status === 401 || err.status === 404 ? "That ID and token do not match a report. Check both and try again." : err.message);
+    }
+    return false;
+  };
+
+  const handleTrack = (event) => {
+    event.preventDefault();
+    setTracked(null);
+    lookup();
+  };
+
+  const handleClarify = async (event) => {
+    event.preventDefault();
+    try {
+      await clarify.mutateAsync({ complaintId: tracked.complaintId, token, additionalText: answer });
+      toast.success("Thank you", "Your answer was added and your report is being processed again.");
+      setAnswer("");
+      await lookup();
+    } catch (err) {
+      toast.error("We could not send your answer", err.message);
     }
   };
 
-  const handleFeedback = async (e) => {
-    e.preventDefault();
+  const handleFeedback = async (event) => {
+    event.preventDefault();
     try {
-      const res = await feedback.mutateAsync({
-        complaintId: tracked.complaintId,
-        token: trackToken,
-        rating,
-        comments,
-      });
+      const res = await feedback.mutateAsync({ complaintId: tracked.complaintId, token, rating, comments });
       if (res.success) {
-        toast.success("Feedback submitted", "Thanks for helping improve the NGO Impact Board.");
+        toast.success("Thank you for your feedback");
         setTracked((prev) => ({ ...prev, feedback: res.data.feedback }));
         setComments("");
       }
     } catch (err) {
-      toast.error("Feedback failed", err.message);
+      toast.error("We could not send your feedback", err.message);
     }
   };
 
-  const stageIndex = tracked ? STAGES.indexOf(tracked.status) : -1;
+  const side = tracked ? SIDE_STATES[tracked.status] : null;
+  const showClarification = tracked?.status === "NEEDS_CLARIFICATION";
 
   return (
-    <div className="flex-1 px-6 py-14 max-w-xl mx-auto w-full flex flex-col gap-6 animate-fade-up">
-      <div className="text-center">
-        <h1 className="text-3xl font-semibold mb-2">
-          Track Your <span className="gradient-text">Report</span>
-        </h1>
-        <p className="text-text-secondary text-sm">Enter the credentials you received on submission.</p>
-      </div>
+    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader eyebrow="Track a report" title="Where is my report?" description="Enter the complaint ID and private tracking token you saved when you reported." />
 
-      <Card>
-        <form onSubmit={handleTrack} className="flex flex-col gap-4">
-          <FieldGroup label="Complaint ID">
-            <Input
-              icon={Compass}
-              className="uppercase font-mono"
-              placeholder="RS-XXXXXXXXXXXX"
-              required
-              value={trackId}
-              onChange={(e) => setTrackId(e.target.value.trim().toUpperCase())}
-            />
-          </FieldGroup>
-          <FieldGroup label="Private Tracking Token">
-            <Input
-              icon={Shield}
-              type="password"
-              className="font-mono"
-              placeholder="Paste your tracking token"
-              required
-              value={trackToken}
-              onChange={(e) => setTrackToken(e.target.value.trim())}
-            />
-          </FieldGroup>
-          <Button type="submit" variant="secondary" full loading={track.isPending}>
-            <Search size={15} /> Fetch Status
-          </Button>
-        </form>
-      </Card>
+      <form onSubmit={handleTrack} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:p-6">
+        <FieldGroup label="Complaint ID">
+          <Input
+            required
+            className="font-mono uppercase"
+            placeholder="RS-XXXXXXXXXXXX"
+            autoComplete="off"
+            spellCheck={false}
+            value={complaintId}
+            onChange={(event) => setComplaintId(event.target.value.trim().toUpperCase())}
+          />
+        </FieldGroup>
+        <FieldGroup label="Private tracking token" error={lookupError}>
+          {(fieldProps) => (
+            <div className="relative">
+              <Input
+                {...fieldProps}
+                required
+                type={showToken ? "text" : "password"}
+                className="pr-12 font-mono"
+                placeholder="Paste your tracking token"
+                autoComplete="off"
+                spellCheck={false}
+                value={token}
+                onChange={(event) => setToken(event.target.value.trim())}
+              />
+              <button
+                type="button"
+                onClick={() => setShowToken((v) => !v)}
+                aria-label={showToken ? "Hide token" : "Show token"}
+                aria-pressed={showToken}
+                className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-subtle"
+              >
+                {showToken ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
+            </div>
+          )}
+        </FieldGroup>
+        <Button type="submit" variant="primary" loading={track.isPending} className="self-start">
+          <Search size={16} aria-hidden="true" /> Check status
+        </Button>
+      </form>
 
       {tracked && (
-        <Card title={`Case: ${tracked.complaintId}`} subtitle={`Filed ${fmt(tracked.createdAt)}`} className="animate-fade-up">
-          <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap gap-2">
-              <Badge status={tracked.status} />
-              {tracked.severity && <Badge status={tracked.severity} />}
-              {tracked.category && <Badge status={tracked.category} />}
+        <section aria-labelledby="case-heading" className="mt-8 flex flex-col gap-6">
+          <div>
+            <div className="eyebrow mb-1">Case</div>
+            <h2 id="case-heading" className="font-mono text-xl">
+              {tracked.complaintId}
+            </h2>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge status={tracked.status} label={citizenStatusLabel(tracked.status)} />
+              <SeverityBadge severity={tracked.severity} />
+              <span className="text-sm text-ink-muted">Filed {formatDate(tracked.createdAt)} · Updated {formatDate(tracked.updatedAt)}</span>
             </div>
-
-            {stageIndex >= 0 && (
-              <div className="flex items-center gap-1">
-                {STAGES.map((s, i) => (
-                  <div
-                    key={s}
-                    className={`h-1.5 flex-1 rounded-full ${i <= stageIndex ? "bg-primary" : "bg-black/10"}`}
-                    title={s}
-                  />
-                ))}
-              </div>
-            )}
-
-            {tracked.summary && (
-              <div className="rounded-xl border border-border bg-surface-input px-4 py-3">
-                <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1">AI Case Summary</div>
-                <p className="text-sm italic text-text-secondary leading-relaxed">"{tracked.summary}"</p>
-              </div>
-            )}
-
-            {tracked.needsClarification && tracked.clarificationQuestions?.length > 0 && (
-              <div className="rounded-xl border border-warning/20 bg-warning-bg p-4 flex gap-3">
-                <AlertTriangle size={16} className="text-warning shrink-0 mt-0.5" />
-                <div>
-                  <strong className="block text-sm mb-1">Additional details needed:</strong>
-                  <ul className="list-disc pl-4 text-sm text-text-secondary space-y-1">
-                    {tracked.clarificationQuestions.map((q, i) => (
-                      <li key={i}>{q}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-border bg-surface-input px-4 py-3">
-                <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1">Personnel Needed</div>
-                <div className="flex items-center gap-1.5 font-bold text-sm">
-                  <Users size={13} className="text-accent" />
-                  {tracked.requiredPeople || 1} ({tracked.assignedPeopleCount || 0} assigned)
-                </div>
-              </div>
-              <div className="rounded-xl border border-border bg-surface-input px-4 py-3">
-                <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1">Required Skills</div>
-                <div className="font-semibold text-sm capitalize">
-                  {tracked.requiredSkills?.map((s) => s.replace(/_/g, " ")).join(", ") || "General Aid"}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-text-dim text-xs border-b border-border pb-4">
-              <Clock size={12} /> Updated {fmt(tracked.updatedAt)}
-            </div>
-
-            {tracked.status === "RESOLVED" && (
-              <div>
-                <span className="text-xs font-bold text-accent uppercase tracking-widest block mb-3">
-                  Citizen Resolution Feedback
-                </span>
-                {tracked.feedback?.rating ? (
-                  <div className="rounded-xl border border-success/20 bg-success-bg p-4 text-xs flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5 font-bold text-text">
-                      <CheckCircle size={13} /> Feedback Recorded
-                    </div>
-                    <div className="flex gap-1">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} size={13} fill={i < tracked.feedback.rating ? "currentColor" : "none"} className="text-warning" />
-                      ))}
-                    </div>
-                    {tracked.feedback.comments && (
-                      <p className="text-text-secondary italic mt-1">"{tracked.feedback.comments}"</p>
-                    )}
-                  </div>
-                ) : (
-                  <form onSubmit={handleFeedback} className="flex flex-col gap-3">
-                    <div className="flex gap-1.5">
-                      {[1, 2, 3, 4, 5].map((val) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setRating(val)}
-                          className="p-1 text-warning"
-                        >
-                          <Star size={18} fill={rating >= val ? "currentColor" : "none"} />
-                        </button>
-                      ))}
-                    </div>
-                    <Input
-                      required
-                      value={comments}
-                      onChange={(e) => setComments(e.target.value)}
-                      placeholder="Help us improve. e.g. Fast response, NGO was polite."
-                    />
-                    <Button type="submit" size="sm" loading={feedback.isPending}>
-                      Submit Feedback
-                    </Button>
-                  </form>
-                )}
-              </div>
-            )}
           </div>
-        </Card>
+
+          {side && (
+            <InlineAlert tone={side.tone} title={side.title}>
+              {side.body}
+            </InlineAlert>
+          )}
+
+          {showClarification && (
+            <form onSubmit={handleClarify} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
+              {tracked.clarificationQuestions?.length > 0 && (
+                <ul className="list-disc space-y-1 pl-5 text-sm text-ink-secondary">
+                  {tracked.clarificationQuestions.map((question) => (
+                    <li key={question}>{question}</li>
+                  ))}
+                </ul>
+              )}
+              <FieldGroup label="Your answer" hint="Add anything that helps: where you are, how many people, what is needed.">
+                <Textarea required rows={4} maxLength={2000} value={answer} onChange={(event) => setAnswer(event.target.value)} />
+              </FieldGroup>
+              <Button type="submit" variant="accent" loading={clarify.isPending} className="self-start">
+                Send answer
+              </Button>
+            </form>
+          )}
+
+          <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
+            <h3 className="eyebrow mb-4">Progress</h3>
+            <ComplaintTimeline status={tracked.status} />
+          </div>
+
+          {tracked.summary && (
+            <div>
+              <h3 className="eyebrow mb-1.5">Summary of your report</h3>
+              <p className="text-sm text-ink-secondary">{tracked.summary}</p>
+              <p className="mt-1 text-xs text-ink-muted">Written automatically to help responders; it may not be perfect.</p>
+            </div>
+          )}
+
+          <KeyValue
+            columns={2}
+            items={[
+              { label: "Type of help", value: tracked.category ? humanizeStatus(tracked.category) : null },
+              { label: "People needed", value: tracked.requiredPeople ? `${tracked.requiredPeople} (${tracked.assignedPeopleCount || 0} assigned)` : null },
+              { label: "Skills needed", value: tracked.requiredSkills?.length ? tracked.requiredSkills.map(humanizeStatus).join(", ") : null },
+              { label: "Location you gave", value: tracked.locationHint },
+            ]}
+          />
+
+          {tracked.status === "RESOLVED" && (
+            <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
+              <h3 className="text-base font-semibold mb-3">How did we do?</h3>
+              {tracked.feedback?.rating ? (
+                <InlineAlert tone="success" title="Thank you, your feedback is recorded.">
+                  {tracked.feedback.rating} of 5 stars{tracked.feedback.comments ? ` · "${tracked.feedback.comments}"` : ""}
+                </InlineAlert>
+              ) : (
+                <form onSubmit={handleFeedback} className="flex flex-col gap-3">
+                  <RatingInput value={rating} onChange={setRating} />
+                  <FieldGroup label="Comments (optional)">
+                    <Input value={comments} maxLength={1000} onChange={(event) => setComments(event.target.value)} placeholder="Was the response quick and respectful?" />
+                  </FieldGroup>
+                  <Button type="submit" loading={feedback.isPending} className="self-start">
+                    Send feedback
+                  </Button>
+                </form>
+              )}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

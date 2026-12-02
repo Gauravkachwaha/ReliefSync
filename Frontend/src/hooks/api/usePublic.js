@@ -27,3 +27,10 @@ export function useSubmitFeedback() {
       api.public.submitFeedback(complaintId, token, rating, comments),
   });
 }
+
+export function useSubmitClarification() {
+  return useMutation({
+    mutationFn: ({ complaintId, token, additionalText, locationHint }) =>
+      api.public.submitClarification(complaintId, token, additionalText, locationHint),
+  });
+}

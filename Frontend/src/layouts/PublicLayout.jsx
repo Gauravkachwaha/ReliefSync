@@ -55,7 +55,7 @@ export default function PublicLayout() {
               to="/report"
               className="inline-flex min-h-11 items-center rounded-pill bg-accent-600 px-4 text-sm font-semibold text-white hover:bg-accent-700 md:hidden"
             >
-              Report an emergency
+              Report
             </Link>
           )}
           <button

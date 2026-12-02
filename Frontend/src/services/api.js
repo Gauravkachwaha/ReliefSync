@@ -184,6 +184,14 @@ export const api = {
       });
       return handleResponse(res);
     },
+    submitClarification: async (complaintId, token, additionalText, locationHint) => {
+      const res = await apiFetch(`${API_URL}/public/complaints/${encodeURIComponent(complaintId)}/clarify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, additionalText, locationHint }),
+      });
+      return handleResponse(res);
+    },
     submitFeedback: async (complaintId, token, rating, comments) => {
       const res = await apiFetch(`${API_URL}/public/complaints/${complaintId}/feedback`, {
         method: "POST",

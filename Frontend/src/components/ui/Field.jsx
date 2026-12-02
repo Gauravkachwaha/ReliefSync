@@ -21,14 +21,38 @@ const isControl = (child) => isValidElement(child) && [Input, Textarea, Select].
 /**
  * Wraps one control with its label, hint and error and wires them together:
  * the label targets the control, and the control points at the hint/error
- * through aria-describedby and is flagged aria-invalid.
+ * through aria-describedby and is flagged aria-invalid. Pass a function as
+ * children when the control is wrapped in other elements.
  */
 export function FieldGroup({ label, hint, error, children, className = "" }) {
   const uid = useId();
   const controlId = `${uid}-control`;
   const hintId = `${uid}-hint`;
   const errorId = `${uid}-error`;
-  const only = Children.count(children) === 1 ? Children.toArray(children)[0] : null;
+  const render = typeof children === "function" ? children : null;
+  const only = !render && Children.count(children) === 1 ? Children.toArray(children)[0] : null;
+
+  // Render-prop form for a control wrapped in other markup (a password input
+  // with a show button, say): children receives the props to put on the control.
+  if (render) {
+    const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") || undefined;
+    return (
+      <div className={`flex flex-col gap-1.5 ${className}`}>
+        {label && <Label htmlFor={controlId}>{label}</Label>}
+        {render({ id: controlId, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
+        {hint && (
+          <span id={hintId} className="text-xs text-ink-muted">
+            {hint}
+          </span>
+        )}
+        {error && (
+          <span id={errorId} role="alert" className="text-xs text-critical">
+            {error}
+          </span>
+        )}
+      </div>
+    );
+  }
 
   if (!isControl(only)) {
     // A composite control (a set of buttons, say): label the group instead.

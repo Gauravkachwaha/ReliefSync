@@ -24,6 +24,13 @@ class EventBus {
     this.instanceId = crypto.randomUUID();
     this.subscriber = null;
     this.subscribing = null;
+    // Long-running processes (API, workers) opt in. One-off scripts and tests
+    // never open a Redis connection just because a document was saved.
+    this.relayEnabled = false;
+  }
+
+  enableRelay() {
+    this.relayEnabled = true;
   }
 
   async publish({ type, data = {}, audience = {} }) {
@@ -48,7 +55,7 @@ class EventBus {
 
   async publishToRedis(event) {
     const { redisFanout, channel } = getEventsConfig();
-    if (!redisFanout) return;
+    if (!this.relayEnabled || !redisFanout) return;
 
     const client = await aiWorkflowCacheService.getClient();
     if (!client) return;
@@ -59,7 +66,7 @@ class EventBus {
   // Starts listening to other processes' events (API process only, lazily).
   async ensureRedisSubscription() {
     const { redisFanout, channel } = getEventsConfig();
-    if (!redisFanout || this.subscriber) return;
+    if (!this.relayEnabled || !redisFanout || this.subscriber) return;
 
     this.subscribing ||= (async () => {
       try {

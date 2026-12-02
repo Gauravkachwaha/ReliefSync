@@ -23,6 +23,7 @@ import {
 import { logger } from "../utils/logger.js";
 import { withJobLogging } from "../utils/jobLogging.js";
 import { createWorkerShutdown } from "../utils/gracefulShutdown.js";
+import eventBus from "../services/eventBus.js";
 
 let worker = null;
 let workerConnection = null;
@@ -44,6 +45,8 @@ async function processEscalationJob(job) {
 
 async function startWorker() {
   const config = getBullMqConfig();
+  // Offer expiries and escalations raised here should reach live browsers via the API instances.
+  eventBus.enableRelay();
 
   if (!config.enabled) {
     throw new Error("BullMQ is disabled. Set BULLMQ_ENABLED=true.");

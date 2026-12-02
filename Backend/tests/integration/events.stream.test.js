@@ -1,5 +1,5 @@
 import http from "node:http";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createApp } from "../../src/app.js";
 import eventBus, { EventBus } from "../../src/services/eventBus.js";
@@ -132,6 +132,18 @@ describe("live event stream", () => {
     await settle();
 
     expect(eventBus.emitter.listenerCount("event")).toBeLessThan(before);
+  });
+
+  it("does not touch Redis unless the process opted in to the relay", async () => {
+    const { default: cache } = await import("../../src/services/aiWorkflowCacheService.js");
+    const getClient = vi.spyOn(cache, "getClient");
+    process.env.EVENTS_REDIS_ENABLED = "true";
+
+    await eventBus.publish({ type: "x.test", audience: { ngoIds: [a.ngo._id] } });
+
+    expect(getClient).not.toHaveBeenCalled();
+    delete process.env.EVENTS_REDIS_ENABLED;
+    getClient.mockRestore();
   });
 
   it("publishing never throws, even with a hostile audience", async () => {

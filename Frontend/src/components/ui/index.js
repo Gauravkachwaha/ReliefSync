@@ -1,4 +1,4 @@
-export { default as Button } from "./Button";
+export { default as Button, IconButton } from "./Button";
 export { Card, StatCard } from "./Card";
 export { default as Badge } from "./Badge";
 export { Spinner, Skeleton, CardSkeleton } from "./Spinner";
@@ -12,3 +12,5 @@ export { Label, FieldGroup, Input, Textarea, Select } from "./Field";
 export { default as Sidebar } from "./Sidebar";
 export { Brand, AppTopbar } from "./Topbar";
 export { ToastViewport } from "./Toast";
+export { default as PageHeader } from "./PageHeader";
+export { default as InlineAlert } from "./InlineAlert";

@@ -3,9 +3,9 @@ import bcrypt from "bcryptjs";
 import userRepository from "../repositories/userRepository.js";
 import ngoRepository from "../repositories/ngoRepository.js";
 import crypto from "crypto";
+import { getJwtSecrets } from "../config/jwtConfig.js";
 
-const JWT_SECRET = process.env.JWT_SECRET;
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || JWT_SECRET;
+const { accessSecret: JWT_SECRET, refreshSecret: JWT_REFRESH_SECRET } = getJwtSecrets();
 const MAX_REFRESH_SESSIONS = 5;
 
 class AuthService {

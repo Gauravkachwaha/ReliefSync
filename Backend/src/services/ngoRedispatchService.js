@@ -5,6 +5,8 @@ import NgoCaseOffer from "../models/NgoCaseOffer.js";
 
 import { getNgoOfferExpiryConfig } from "../config/ngoOfferExpiryConfig.js";
 import { getNgoRedispatchConfig } from "../config/ngoRedispatchConfig.js";
+import { getLocationConfig } from "../config/locationConfig.js";
+import { haversineKm, proximity, readPoint } from "../utils/geo.js";
 import notificationService from "./notificationService.js";
 import { logger } from "../utils/logger.js";
 
@@ -199,6 +201,8 @@ class NgoRedispatchService {
           "userId",
           "supportedCategories",
           "serviceAreas",
+          "serviceCenter",
+          "serviceRadiusKm",
           "capacityConfig",
           "responseSlaMinutes",
           "reliabilityScore",
@@ -211,6 +215,11 @@ class NgoRedispatchService {
     );
 
     const rankedNgos = [];
+    // Distance only counts when the citizen shared a usable point AND the NGO
+    // set a service centre; otherwise the score is exactly the text-based one.
+    const complaintPoint = readPoint(complaint.location);
+    const { defaultNgoRadiusKm, ngoDistanceWeight, maxAccuracyMeters } = getLocationConfig();
+    const usablePoint = complaintPoint && !(complaint.locationAccuracyM > maxAccuracyMeters) ? complaintPoint : null;
 
     for (const ngo of candidateNgos) {
       const locationResult = this.getLocationMatchScore(
@@ -243,15 +252,21 @@ class NgoRedispatchService {
         Math.min(100, Number(ngo.reliabilityScore || 0)),
       );
 
+      const ngoPoint = usablePoint ? readPoint(ngo.serviceCenter) : null;
+      const distanceKm = ngoPoint ? haversineKm(usablePoint, ngoPoint) : null;
+      const distanceScore = distanceKm === null ? 0 : ngoDistanceWeight * proximity(distanceKm, Number(ngo.serviceRadiusKm) || defaultNgoRadiusKm);
+
       const finalScore =
         locationResult.score +
         capacityScore +
         responseScore +
-        reliabilityScore * 0.1;
+        reliabilityScore * 0.1 +
+        distanceScore;
 
       rankedNgos.push({
         ngo,
         finalScore: Number(finalScore.toFixed(4)),
+        distanceKm: distanceKm === null ? null : Number(distanceKm.toFixed(2)),
       });
     }
 

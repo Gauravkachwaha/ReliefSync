@@ -12,8 +12,8 @@ export function usePublicNgos() {
 
 export function useSubmitComplaint() {
   return useMutation({
-    mutationFn: ({ text, locationHint, sourceType }) =>
-      api.public.submitComplaint(text, locationHint, sourceType),
+    mutationFn: ({ text, locationHint, sourceType, coords }) =>
+      api.public.submitComplaint(text, locationHint, sourceType, coords),
   });
 }
 

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Send } from "lucide-react";
+import { Crosshair, MapPin, Send, X } from "lucide-react";
 import { FieldGroup, Textarea, Input, Button, CopyField, InlineAlert, PageHeader } from "../../components/ui";
 import { useSubmitComplaint } from "../../hooks/api/usePublic";
 import { useToast } from "../../context/toastState";
 import { MAX_TEXT, validateReport } from "../../utils/reportValidation";
+import { getCurrentPosition } from "../../utils/geolocation";
 
 const DRAFT_KEY = "reliefsync:report-draft";
 const readDraft = () => {
@@ -28,6 +29,10 @@ export default function ReportComplaint() {
   const [restored, setRestored] = useState(Boolean(draft?.text));
   const [touched, setTouched] = useState({});
   const [result, setResult] = useState(null);
+  // Opt-in only: nothing is read until the person presses the button.
+  const [coords, setCoords] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
   const submit = useSubmitComplaint();
   const toast = useToast();
 
@@ -38,6 +43,18 @@ export default function ReportComplaint() {
     else sessionStorage.removeItem(DRAFT_KEY);
   }, [text, location, result]);
 
+  const shareLocation = async () => {
+    setLocating(true);
+    setLocationError("");
+    try {
+      setCoords(await getCurrentPosition());
+    } catch (err) {
+      setLocationError(err.message);
+    } finally {
+      setLocating(false);
+    }
+  };
+
   const errors = validateReport({ text, location });
   const shown = (field) => (touched[field] ? errors[field] : undefined);
 
@@ -47,7 +64,7 @@ export default function ReportComplaint() {
     if (Object.keys(errors).length > 0) return;
 
     try {
-      const res = await submit.mutateAsync({ text, locationHint: location.trim() || undefined, sourceType: "TEXT" });
+      const res = await submit.mutateAsync({ text, locationHint: location.trim() || undefined, sourceType: "TEXT", coords });
       if (res.success) {
         sessionStorage.removeItem(DRAFT_KEY);
         setResult(res.data || res);
@@ -55,6 +72,7 @@ export default function ReportComplaint() {
         setLocation("");
         setTouched({});
         setRestored(false);
+        setCoords(null);
       } else {
         toast.error("We could not send your report", res.message);
       }
@@ -151,6 +169,34 @@ export default function ReportComplaint() {
             onBlur={() => setTouched((t) => ({ ...t, location: true }))}
           />
         </FieldGroup>
+
+        <div className="rounded-md border border-border bg-surface-subtle p-3.5">
+          {coords ? (
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm text-ink">
+                <span className="font-medium">Your location will be shared</span>{" "}
+                <span className="text-ink-secondary">(accurate to about {coords.accuracyM} m). Only the NGO that takes your case and its volunteers can see it.</span>
+              </p>
+              <button type="button" onClick={() => setCoords(null)} aria-label="Stop sharing my location" className="-m-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-surface">
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="mb-2 text-sm text-ink-secondary">
+                Optional: share your exact location so the nearest team can be found. Only the NGO that takes your case and its volunteers will see it, never the public.
+              </p>
+              <Button variant="secondary" size="sm" loading={locating} onClick={shareLocation}>
+                <Crosshair size={15} aria-hidden="true" /> Share my current location
+              </Button>
+              {locationError && (
+                <p role="alert" className="mt-2 text-xs text-critical">
+                  {locationError}
+                </p>
+              )}
+            </>
+          )}
+        </div>
 
         <div className="sticky bottom-0 -mx-4 border-t border-border bg-canvas px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
           <Button type="submit" variant="accent" full loading={submit.isPending}>

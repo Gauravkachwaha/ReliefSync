@@ -192,11 +192,17 @@ export const api = {
 
   // Public Complaints
   public: {
-    submitComplaint: async (text, locationHint, sourceType = "TEXT") => {
+    // coords is optional { latitude, longitude, accuracyM }, sent only with the person's consent.
+    submitComplaint: async (text, locationHint, sourceType = "TEXT", coords = null) => {
       const res = await apiFetch(`${API_URL}/public/complaints`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, locationHint, sourceType }),
+        body: JSON.stringify({
+          text,
+          locationHint,
+          sourceType,
+          ...(coords && { latitude: coords.latitude, longitude: coords.longitude, locationAccuracyM: coords.accuracyM }),
+        }),
       });
       return handleResponse(res);
     },

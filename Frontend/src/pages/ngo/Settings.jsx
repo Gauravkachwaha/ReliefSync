@@ -5,9 +5,16 @@ import { useNgoProfile, useUpdateNgoProfile } from "../../hooks/api/useNgo";
 import { useToast } from "../../context/toastState";
 import { getFieldErrors } from "../../services/api";
 import { CATEGORIES } from "../../utils/categories";
+import { getCurrentPosition } from "../../utils/geolocation";
+import { Crosshair } from "lucide-react";
 
 const toList = (value) => value.split(",").map((a) => a.trim()).filter(Boolean);
 const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+// Stored as GeoJSON [lng, lat]; the form edits latitude and longitude as text.
+const centerOf = (ngo) => {
+  const [lng, lat] = ngo?.serviceCenter?.coordinates || [];
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat: String(lat), lng: String(lng) } : { lat: "", lng: "" };
+};
 
 const Section = ({ title, description, children }) => (
   <section className="grid gap-4 border-t border-border py-6 first:border-0 first:pt-0 md:grid-cols-[14rem_1fr] md:gap-8">
@@ -29,6 +36,9 @@ export default function Settings() {
   const [maxCases, setMaxCases] = useState("");
   const [autoDispatch, setAutoDispatch] = useState(false);
   const [sla, setSla] = useState("");
+  const [center, setCenter] = useState({ lat: "", lng: "" });
+  const [radius, setRadius] = useState("");
+  const [locating, setLocating] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState("");
 
@@ -40,6 +50,8 @@ export default function Settings() {
     setMaxCases(String(ngo.capacityConfig?.maxConcurrentCases ?? ""));
     setAutoDispatch(Boolean(ngo.capacityConfig?.autoDispatchEnabled));
     setSla(String(ngo.responseSlaMinutes ?? ""));
+    setCenter(centerOf(ngo));
+    setRadius(ngo.serviceRadiusKm ? String(ngo.serviceRadiusKm) : "");
   }, [ngo]);
 
   const toggleCat = (value) => setCategories((prev) => (prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value]));
@@ -50,7 +62,10 @@ export default function Settings() {
       areas.trim() !== (ngo.serviceAreas || []).join(", ") ||
       Number(maxCases) !== (ngo.capacityConfig?.maxConcurrentCases ?? 0) ||
       autoDispatch !== Boolean(ngo.capacityConfig?.autoDispatchEnabled) ||
-      Number(sla) !== (ngo.responseSlaMinutes ?? 0));
+      Number(sla) !== (ngo.responseSlaMinutes ?? 0) ||
+      center.lat !== centerOf(ngo).lat ||
+      center.lng !== centerOf(ngo).lng ||
+      radius !== (ngo.serviceRadiusKm ? String(ngo.serviceRadiusKm) : ""));
 
   const reset = () => {
     setCategories(ngo.supportedCategories || []);
@@ -58,6 +73,8 @@ export default function Settings() {
     setMaxCases(String(ngo.capacityConfig?.maxConcurrentCases ?? ""));
     setAutoDispatch(Boolean(ngo.capacityConfig?.autoDispatchEnabled));
     setSla(String(ngo.responseSlaMinutes ?? ""));
+    setCenter(centerOf(ngo));
+    setRadius(ngo.serviceRadiusKm ? String(ngo.serviceRadiusKm) : "");
     setFieldErrors({});
     setFormError("");
   };
@@ -70,8 +87,19 @@ export default function Settings() {
       setFieldErrors({ supportedCategories: "Choose at least one type of help." });
       return;
     }
+    const hasCenter = center.lat.trim() !== "" || center.lng.trim() !== "";
+    const lat = Number(center.lat);
+    const lng = Number(center.lng);
+    if (hasCenter && !(Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lng) && lng >= -180 && lng <= 180)) {
+      setFieldErrors({ serviceCenter: "Enter a latitude from -90 to 90 and a longitude from -180 to 180, or leave both empty." });
+      return;
+    }
+    const hadCenter = centerOf(ngo).lat !== "";
+
     try {
       await update.mutateAsync({
+        ...(hasCenter ? { serviceCenter: { latitude: lat, longitude: lng } } : hadCenter ? { serviceCenter: null } : {}),
+        ...(radius.trim() !== "" && { serviceRadiusKm: Number(radius) }),
         supportedCategories: categories,
         serviceAreas: toList(areas),
         capacityConfig: { maxConcurrentCases: Number(maxCases), autoDispatchEnabled: autoDispatch },
@@ -124,6 +152,45 @@ export default function Settings() {
         <Section title="Where you work" description="Areas are matched against the location people give.">
           <FieldGroup label="Service areas" hint="Separate areas with commas." error={fieldErrors.serviceAreas}>
             <Input value={areas} onChange={(e) => setAreas(e.target.value)} placeholder="e.g. Sector 4, Sector 7" />
+          </FieldGroup>
+        </Section>
+
+        <Section title="Service centre (optional)" description="With a centre and radius, cases that include the person's location are offered to nearer NGOs first. Without one, matching uses your service areas only.">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup label="Latitude" error={fieldErrors.serviceCenter}>
+              <Input inputMode="decimal" value={center.lat} onChange={(e) => setCenter((c) => ({ ...c, lat: e.target.value }))} placeholder="e.g. 28.6139" />
+            </FieldGroup>
+            <FieldGroup label="Longitude">
+              <Input inputMode="decimal" value={center.lng} onChange={(e) => setCenter((c) => ({ ...c, lng: e.target.value }))} placeholder="e.g. 77.2090" />
+            </FieldGroup>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={locating}
+              onClick={async () => {
+                setLocating(true);
+                try {
+                  const position = await getCurrentPosition();
+                  setCenter({ lat: String(position.latitude), lng: String(position.longitude) });
+                } catch (err) {
+                  setFieldErrors((f) => ({ ...f, serviceCenter: err.message }));
+                } finally {
+                  setLocating(false);
+                }
+              }}
+            >
+              <Crosshair size={15} aria-hidden="true" /> Use my current location
+            </Button>
+            {(center.lat || center.lng) && (
+              <Button variant="ghost" size="sm" onClick={() => setCenter({ lat: "", lng: "" })}>
+                Remove centre
+              </Button>
+            )}
+          </div>
+          <FieldGroup label="Service radius (km)" hint="Default 50 km if left empty." error={fieldErrors.serviceRadiusKm}>
+            <Input type="number" min={1} max={500} value={radius} onChange={(e) => setRadius(e.target.value)} className="sm:max-w-40" />
           </FieldGroup>
         </Section>
 

@@ -124,4 +124,51 @@ describe("ReportComplaint page", () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body).toMatchObject({ text: "Need food for 20 people", sourceType: "TEXT" });
   });
+
+  describe("opt-in location", () => {
+    const geo = (impl) => vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: impl } });
+
+    it("reads nothing until asked, then sends the point with the report", async () => {
+      const user = userEvent.setup();
+      const getCurrentPosition = vi.fn((ok) => ok({ coords: { latitude: 28.613912, longitude: 77.209045, accuracy: 18.4 } }));
+      geo(getCurrentPosition);
+      fetchMock.mockResolvedValue(json(201, { success: true, data: { complaintId: "RS-1", trackingToken: "t", status: "NGOS_NOTIFIED" } }));
+      renderPage();
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: /share my current location/i }));
+      expect(await screen.findByText(/your location will be shared/i)).toBeInTheDocument();
+      await user.type(screen.getByLabelText(/what happened/i), "Need food for 20 people");
+      await user.click(screen.getByRole("button", { name: /send report/i }));
+
+      await screen.findByText("RS-1");
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ latitude: 28.61391, longitude: 77.20905, locationAccuracyM: 18 });
+    });
+
+    it("can be withdrawn before sending", async () => {
+      const user = userEvent.setup();
+      geo((ok) => ok({ coords: { latitude: 1, longitude: 2, accuracy: 10 } }));
+      fetchMock.mockResolvedValue(json(201, { success: true, data: { complaintId: "RS-2", trackingToken: "t", status: "NGOS_NOTIFIED" } }));
+      renderPage();
+
+      await user.click(screen.getByRole("button", { name: /share my current location/i }));
+      await user.click(await screen.findByRole("button", { name: /stop sharing my location/i }));
+      await user.type(screen.getByLabelText(/what happened/i), "Need food for 20 people");
+      await user.click(screen.getByRole("button", { name: /send report/i }));
+
+      await screen.findByText("RS-2");
+      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty("latitude");
+    });
+
+    it("explains a denied permission and still allows sending", async () => {
+      const user = userEvent.setup();
+      geo((_ok, fail) => fail({ code: 1 }));
+      renderPage();
+
+      await user.click(screen.getByRole("button", { name: /share my current location/i }));
+
+      expect(await screen.findByText(/permission was denied/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /send report/i })).toBeEnabled();
+    });
+  });
 });

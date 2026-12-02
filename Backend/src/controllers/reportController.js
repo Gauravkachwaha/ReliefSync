@@ -1,60 +1,37 @@
 import reportService from "../services/reportService.js";
 import fs from "fs";
 import path from "path";
+import { AppError } from "../utils/AppError.js";
 
-const createTextReport = async (req, res, next) => {
-  try {
-    const { title, rawText, text } = req.body;
-    const ngoId = req.user.ngoId;
-    const userId = req.user.id;
+const createTextReport = async (req, res) => {
+  const { title, rawText } = req.body;
 
-    const reportText = rawText || text;
+  const report = await reportService.createTextReport({ title, rawText }, req.user.ngoId, req.user.id);
 
-    if (!title || !reportText) {
-      return res.status(400).json({
-        success: false,
-        message: "Title and description content (text) are required",
-      });
-    }
-
-    const report = await reportService.createTextReport(
-      { title, rawText: reportText },
-      ngoId,
-      userId,
-    );
-
-    res.status(201).json({
-      success: true,
-      message: "Text report created successfully",
-      data: report,
-    });
-  } catch (err) {
-    next(err);
-  }
+  res.status(201).json({
+    success: true,
+    message: "Text report created successfully",
+    data: report,
+  });
 };
 
-const createPdfReport = async (req, res, next) => {
-  let pdfPath = null;
+const removeUploadedFile = (file) => {
+  if (!file) return;
+
+  fs.unlink(path.join(process.cwd(), "uploads/reports", file.filename), () => {});
+};
+
+const createPdfReport = async (req, res) => {
+  if (!req.file) {
+    throw AppError.badRequest("Title and PDF file are required");
+  }
 
   try {
-    const { title } = req.body;
-    const ngoId = req.user.ngoId;
-    const userId = req.user.id;
-
-    if (!title || !req.file) {
-      return res.status(400).json({
-        success: false,
-        message: "Title and PDF file are required",
-      });
-    }
-
-    pdfPath = `/uploads/reports/${req.file.filename}`;
-
     const report = await reportService.createPdfReport(
-      { title, rawText: "" },
-      ngoId,
-      userId,
-      pdfPath,
+      { title: req.body.title, rawText: "" },
+      req.user.ngoId,
+      req.user.id,
+      `/uploads/reports/${req.file.filename}`,
     );
 
     res.status(201).json({
@@ -63,48 +40,29 @@ const createPdfReport = async (req, res, next) => {
       data: report,
     });
   } catch (err) {
-    // Cleaning uploaded file if anything fails
-    if (pdfPath && req.file) {
-      const fullPath = path.join(
-        process.cwd(),
-        "uploads/reports",
-        req.file.filename,
-      );
-      fs.unlink(fullPath, () => {});
-    }
-    next(err);
+    // Clean up the uploaded file if anything fails.
+    removeUploadedFile(req.file);
+    throw err;
   }
 };
 
-const getAllReports = async (req, res, next) => {
-  try {
-    const ngoId = req.user.ngoId;
-    const reports = await reportService.getAllReports(ngoId);
+const getAllReports = async (req, res) => {
+  const reports = await reportService.getAllReports(req.user.ngoId);
 
-    res.json({
-      success: true,
-      count: reports.length,
-      data: reports,
-    });
-  } catch (err) {
-    next(err);
-  }
+  res.json({
+    success: true,
+    count: reports.length,
+    data: reports,
+  });
 };
 
-const getReportById = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const ngoId = req.user.ngoId;
+const getReportById = async (req, res) => {
+  const report = await reportService.getReportById(req.params.id, req.user.ngoId);
 
-    const report = await reportService.getReportById(id, ngoId);
-
-    res.json({
-      success: true,
-      data: report,
-    });
-  } catch (err) {
-    next(err);
-  }
+  res.json({
+    success: true,
+    data: report,
+  });
 };
 
-export { createTextReport, createPdfReport, getAllReports, getReportById };
+export { createTextReport, createPdfReport, getAllReports, getReportById, removeUploadedFile };

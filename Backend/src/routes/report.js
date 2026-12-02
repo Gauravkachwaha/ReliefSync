@@ -7,9 +7,13 @@ import {
   createPdfReport,
   getAllReports,
   getReportById,
+  removeUploadedFile,
 } from "../controllers/reportController.js";
 import protect from "../middlewares/authMiddleware.js";
 import { requireNgoMembership, requireRole } from "../middlewares/authorizationMiddleware.js";
+
+import validate from "../middlewares/validate.js";
+import { pdfReportBody, reportIdParams, textReportBody } from "../validators/report.js";
 
 const router = express.Router();
 
@@ -42,9 +46,16 @@ router.use(protect);
 router.use(requireNgoMembership);
 router.use(requireRole("admin", "coordinator"));
 
-router.post("/text", createTextReport);
-router.post("/pdf", upload.single("pdf"), createPdfReport);
+router.post("/text", validate({ body: textReportBody }), createTextReport);
+// The file is already on disk when validation runs, so remove it on failure.
+const discardUploadOnError = (middleware) => (req, res, next) =>
+  middleware(req, res, (error) => {
+    if (error) removeUploadedFile(req.file);
+    next(error);
+  });
+
+router.post("/pdf", upload.single("pdf"), discardUploadOnError(validate({ body: pdfReportBody })), createPdfReport);
 router.get("/", getAllReports);
-router.get("/:id", getReportById);
+router.get("/:id", validate({ params: reportIdParams }), getReportById);
 
 export default router;

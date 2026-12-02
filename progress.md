@@ -26,9 +26,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| 0 | Repository setup, docs, line endings | 🔄 |
-| 1 | Test harness and critical-path tests (R1) | ⏳ |
-| 2 | Critical security and correctness fixes (F1–F7) | ⏳ |
+| 0 | Repository setup, docs, line endings | ✅ |
+| 1 | Test harness and critical-path tests (R1) | ✅ |
+| 2 | Critical security and correctness fixes (F1–F7) | ✅ (checkpoint) |
 | 3 | CI (R2) | ⏳ |
 | 4 | Docker (R3) | ⏳ |
 | 5 | Validation and error handling (R5) | ⏳ |
@@ -53,6 +53,15 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | T0.01 | Commit `CLAUDE.md` | ✅ | Reviewed; updated for LF and file-mode handling |
 | T0.02 | Commit project skills | ✅ | All 7 `SKILL.md` files have valid frontmatter |
 | T0.03 | Commit plan and progress tracker | ✅ | — |
+| T1.* | Backend vitest harness (in-memory Mongo, fakes) and 250 tests; AI-Service pytest suite (70 tests) | ✅ | See Phase 1 validation |
+| T1.fix | Bugs found by tests: partial index never built, refresh rotation always 401, cross-NGO assignment update, 500 on not-found, concurrent duplicate submissions | ✅ | Regression test for each |
+| T2.01 | Demo logins only when `VITE_SHOW_DEMO_LOGINS=true`; super-admin demo removed | ✅ | Fresh build contains no demo password |
+| T2.02 | Whitelist and bound NGO registration fields | ✅ | `auth.register.test.js` |
+| T2.03 | New NGOs default to PENDING | ✅ | Test asserts PENDING |
+| T2.04 | 409 on duplicate registration, no orphan NGO, race-safe | ✅ | Concurrent-registration test: one 201, one 409 |
+| T2.05/06 | Tracking token via `X-Tracking-Token` (query still accepted, deprecated); frontend updated | ✅ | `complaints.tracking.test.js`, frontend lint/build |
+| T2.07 | 5xx responses no longer echo error messages | ✅ | `errorHandling.test.js` |
+| T2.08 | Distinct refresh secret required in production | ✅ | `jwtConfig.test.js` |
 
 ---
 
@@ -63,6 +72,16 @@ Each phase records what ran, what passed and what could not be verified.
 ### Phase 0
 - Line-ending normalisation verified: `git hash-object` equals the HEAD blob for all 86 files previously shown as CRLF-modified.
 
+### Phase 1
+- Backend: `npm test` → 250 passing (includes Phase 2 tests). AI-Service: `pytest` → 70 passing in a venv with ML libraries stubbed.
+- Not verified: real MongoDB/Redis servers (tests use `mongodb-memory-server` and fakes), real OpenAI/AI-Service calls.
+
+### Phase 2
+- Frontend `npm run lint`: 0 errors, only pre-existing warnings (unused imports, fast-refresh exports). `npm run build` passes.
+- Frontend `node_modules` was reinstalled for Linux (previously installed on Windows); `package-lock.json` is unchanged.
+- **Deployment notes:** production now refuses to start without a distinct `JWT_REFRESH_SECRET`; self-registered NGOs stay PENDING until a super admin verifies them; `AUTH_RATE_LIMIT_MAX` (default 10) is new.
+- Not verified: manual curl against a running stack (no MongoDB locally); covered by supertest integration tests instead.
+
 ---
 
 ## Commit progress
@@ -70,5 +89,7 @@ Each phase records what ran, what passed and what could not be verified.
 | Phase | Commits |
 | :--- | :--- |
 | 0 | 4 |
+| 1 | 30 |
+| 2 | 8 |
 
-Running total: **4** (target ≥ 50)
+Running total: **42** (target ≥ 50)

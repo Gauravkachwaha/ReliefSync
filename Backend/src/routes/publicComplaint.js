@@ -16,6 +16,7 @@ const complaintSubmissionLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
+    code: "RATE_LIMITED",
     message:
       "Too many complaint submissions from this network. Please try again after 15 minutes.",
   },
@@ -28,6 +29,7 @@ const complaintTrackingLimiter = rateLimit({
   legacyHeaders: false,
   message: {
     success: false,
+    code: "RATE_LIMITED",
     message:
       "Too many tracking attempts from this network. Please try again later.",
   },

@@ -7,7 +7,7 @@ const protect = async (req, res, next) => {
     if (scheme !== "Bearer" || !token) {
       return res
         .status(401)
-        .json({ success: false, message: "Not authorized, no token" });
+        .json({ success: false, message: "Not authorized, no token", code: "UNAUTHENTICATED" });
     }
 
     const decoded = authService.verifyToken(token);
@@ -17,6 +17,7 @@ const protect = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: "Not authorized, account is inactive or no longer exists",
+        code: "UNAUTHENTICATED",
       });
     }
 
@@ -29,7 +30,7 @@ const protect = async (req, res, next) => {
   } catch (err) {
     return res
       .status(401)
-      .json({ success: false, message: "Not authorized, token failed" });
+      .json({ success: false, message: "Not authorized, token failed", code: "UNAUTHENTICATED" });
   }
 };
 

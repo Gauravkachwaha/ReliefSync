@@ -66,6 +66,7 @@ describe("route authorization", () => {
 
     expect(res.status).toBe(401);
     expect(res.body.success).toBe(false);
+    expect(res.body.code).toBe("UNAUTHENTICATED");
   });
 
   it.each(protectedRoutes)("%s %s rejects a forged token", async (method, path) => {

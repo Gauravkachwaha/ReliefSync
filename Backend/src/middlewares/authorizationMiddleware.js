@@ -3,6 +3,7 @@ const requireRole = (...allowedRoles) => (req, res, next) => {
     return res.status(403).json({
       success: false,
       message: "You do not have permission to perform this action",
+      code: "FORBIDDEN",
     });
   }
 
@@ -14,6 +15,7 @@ const requireNgoMembership = (req, res, next) => {
     return res.status(403).json({
       success: false,
       message: "An NGO membership is required for this action",
+      code: "FORBIDDEN",
     });
   }
 

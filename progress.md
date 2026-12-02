@@ -169,4 +169,4 @@ Each phase records what ran, what passed and what could not be verified.
 | 10–13 | 52 |
 | 14–15 | 30 |
 
-Running total: **197** commits since baseline `70e1505` including this tracker update (target ≥ 50). The total comes from `git rev-list --count 70e1505..HEAD`; the per-phase split is approximate.
+Running total: **196** commits since baseline `70e1505` up to the tracker update (this correction makes 197) (target ≥ 50). The total comes from `git rev-list --count 70e1505..HEAD`; the per-phase split is approximate.

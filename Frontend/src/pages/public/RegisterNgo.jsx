@@ -1,20 +1,17 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Check } from "lucide-react";
-import { Card, FieldGroup, Input, Button } from "../../components/ui";
+import { FieldGroup, Input, PasswordInput, Button, InlineAlert, PageHeader } from "../../components/ui";
 import { useRegisterNgo } from "../../hooks/api/useAuthApi";
 import { useToast } from "../../context/ToastContext";
 import { getFieldErrors } from "../../services/api";
+import { CATEGORIES } from "../../utils/categories";
 
-const CATEGORIES = [
-  { v: "MEDICAL_SUPPORT", l: "Medical Support" },
-  { v: "FOOD_RELIEF", l: "Food & Water Relief" },
-  { v: "SHELTER_SUPPORT", l: "Shelter Support" },
-  { v: "DISASTER_RELIEF", l: "Disaster Relief" },
-  { v: "WOMEN_CHILD_SAFETY", l: "Women & Child Safety" },
-  { v: "CIVIC_GRIEVANCE", l: "Civic Grievance" },
-  { v: "GENERAL_SUPPORT", l: "General Support" },
-];
+const Section = ({ title, children }) => (
+  <fieldset className="flex flex-col gap-4 border-t border-border pt-5 first:border-0 first:pt-0">
+    <legend className="eyebrow mb-3 float-left w-full">{title}</legend>
+    {children}
+  </fieldset>
+);
 
 export default function RegisterNgo() {
   const [ngoName, setNgoName] = useState("");
@@ -30,20 +27,22 @@ export default function RegisterNgo() {
   const [admPhone, setAdmPhone] = useState("");
   // Field-level problems returned by the API, keyed by path (e.g. "admin.password").
   const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState("");
 
   const register = useRegisterNgo();
   const toast = useToast();
   const navigate = useNavigate();
 
-  const toggleCat = (v) => setNgoCats((p) => (p.includes(v) ? p.filter((c) => c !== v) : [...p, v]));
+  const toggleCat = (value) => setNgoCats((prev) => (prev.includes(value) ? prev.filter((c) => c !== value) : [...prev, value]));
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setFieldErrors({});
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setFormError("");
     if (ngoCats.length === 0) {
-      toast.warning("Select a category", "Choose at least one supported category.");
+      setFieldErrors({ "ngo.supportedCategories": "Choose at least one type of help." });
       return;
     }
+    setFieldErrors({});
     try {
       const res = await register.mutateAsync({
         ngo: {
@@ -58,99 +57,89 @@ export default function RegisterNgo() {
         admin: { name: admName, email: admEmail, password: admPass, phone: admPhone },
       });
       if (res.success) {
-        toast.success("NGO registered!", "You can now log in.");
+        toast.success("Registration received", "The platform team will verify your organisation before it can receive cases.");
         navigate("/login");
       }
     } catch (err) {
-      setFieldErrors(getFieldErrors(err));
-      toast.error("Registration failed", err.message);
+      const errors = getFieldErrors(err);
+      setFieldErrors(errors);
+      setFormError(Object.keys(errors).length ? "Please fix the highlighted fields." : err.message);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center px-6 py-16">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-semibold mb-2">
-          Register Your <span className="gradient-text">Organization</span>
-        </h1>
-        <p className="text-text-secondary text-sm">Set up your relief routing capabilities.</p>
-      </div>
+    <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader eyebrow="For relief organisations" title="Register your NGO" description="Tell us what your team can help with. New organisations are verified by the platform team before they receive any reports." />
 
-      <Card className="w-full max-w-xl">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="text-[0.68rem] font-bold uppercase tracking-wide text-accent">Organization Details</div>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
+        {formError && <InlineAlert tone="error" title="Registration did not go through">{formError}</InlineAlert>}
 
-          <FieldGroup label="NGO Name" error={fieldErrors["ngo.name"]}>
+        <Section title="Organisation">
+          <FieldGroup label="NGO name" error={fieldErrors["ngo.name"]}>
             <Input required value={ngoName} onChange={(e) => setNgoName(e.target.value)} placeholder="e.g. Red Cross Chapter" />
           </FieldGroup>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="NGO Email" error={fieldErrors["ngo.email"]}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup label="NGO email" error={fieldErrors["ngo.email"]}>
               <Input type="email" required value={ngoEmail} onChange={(e) => setNgoEmail(e.target.value)} placeholder="support@ngo.org" />
             </FieldGroup>
-            <FieldGroup label="NGO Phone" error={fieldErrors["ngo.phone"]}>
+            <FieldGroup label="NGO phone" error={fieldErrors["ngo.phone"]}>
               <Input type="tel" required value={ngoPhone} onChange={(e) => setNgoPhone(e.target.value)} placeholder="+91XXXXXXXXXX" />
             </FieldGroup>
           </div>
-          <FieldGroup label="Service Areas (comma-separated)" error={fieldErrors["ngo.serviceAreas"]}>
+          <FieldGroup label="Service areas" hint="Separate areas with commas." error={fieldErrors["ngo.serviceAreas"]}>
             <Input required value={ngoAreas} onChange={(e) => setNgoAreas(e.target.value)} placeholder="e.g. Sector 4, Sector 7" />
           </FieldGroup>
-          <FieldGroup label="Supported Categories">
-            <div className="grid sm:grid-cols-2 gap-2">
+        </Section>
+
+        <Section title="What you can help with">
+          <FieldGroup label="Types of help" error={fieldErrors["ngo.supportedCategories"]}>
+            <div className="grid gap-2 sm:grid-cols-2">
               {CATEGORIES.map((c) => (
-                <button
-                  key={c.v}
-                  type="button"
-                  onClick={() => toggleCat(c.v)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold border justify-start transition-colors ${
-                    ngoCats.includes(c.v)
-                      ? "bg-primary border-transparent text-white"
-                      : "bg-black/5 border-border text-text-secondary hover:border-border-hover"
-                  }`}
-                >
-                  <span className="h-4 w-4 rounded border border-current/40 flex items-center justify-center shrink-0">
-                    {ngoCats.includes(c.v) && <Check size={11} />}
-                  </span>
-                  {c.l}
-                </button>
+                <label key={c.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-border-strong px-3 text-sm has-[:checked]:border-accent-600 has-[:checked]:bg-accent-50">
+                  <input type="checkbox" checked={ngoCats.includes(c.value)} onChange={() => toggleCat(c.value)} className="h-4 w-4 accent-accent-600" />
+                  {c.label}
+                </label>
               ))}
             </div>
           </FieldGroup>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Max Concurrent Cases" error={fieldErrors["ngo.capacityConfig.maxConcurrentCases"]}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup label="Cases you can handle at once" error={fieldErrors["ngo.capacityConfig.maxConcurrentCases"]}>
               <Input type="number" min={1} max={500} value={ngoMax} onChange={(e) => setNgoMax(+e.target.value)} />
             </FieldGroup>
-            <FieldGroup label="Response SLA (min)" error={fieldErrors["ngo.responseSlaMinutes"]}>
+            <FieldGroup label="Response commitment (minutes)" error={fieldErrors["ngo.responseSlaMinutes"]}>
               <Input type="number" min={5} max={1440} value={ngoSla} onChange={(e) => setNgoSla(+e.target.value)} />
             </FieldGroup>
           </div>
+        </Section>
 
-          <div className="text-[0.68rem] font-bold uppercase tracking-wide text-accent mt-2">Admin Credentials</div>
-          <FieldGroup label="Admin Name" error={fieldErrors["admin.name"]}>
-            <Input required value={admName} onChange={(e) => setAdmName(e.target.value)} placeholder="Full name" />
+        <Section title="Administrator account">
+          <FieldGroup label="Full name" error={fieldErrors["admin.name"]}>
+            <Input required value={admName} onChange={(e) => setAdmName(e.target.value)} autoComplete="name" />
           </FieldGroup>
-          <FieldGroup label="Admin Email" error={fieldErrors["admin.email"]}>
-            <Input type="email" required value={admEmail} onChange={(e) => setAdmEmail(e.target.value)} placeholder="admin@ngo.org" />
+          <FieldGroup label="Email" error={fieldErrors["admin.email"]}>
+            <Input type="email" required value={admEmail} onChange={(e) => setAdmEmail(e.target.value)} autoComplete="username" placeholder="admin@ngo.org" />
           </FieldGroup>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Password" error={fieldErrors["admin.password"]}>
-              <Input type="password" required value={admPass} onChange={(e) => setAdmPass(e.target.value)} minLength={8} placeholder="Min 8 characters" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldGroup label="Password" hint="At least 8 characters." error={fieldErrors["admin.password"]}>
+              <PasswordInput required minLength={8} autoComplete="new-password" value={admPass} onChange={(e) => setAdmPass(e.target.value)} />
             </FieldGroup>
-            <FieldGroup label="Phone">
+            <FieldGroup label="Phone" error={fieldErrors["admin.phone"]}>
               <Input type="tel" required value={admPhone} onChange={(e) => setAdmPhone(e.target.value)} placeholder="+91XXXXXXXXXX" />
             </FieldGroup>
           </div>
+        </Section>
 
-          <Button type="submit" full loading={register.isPending}>
-            Create NGO &amp; Admin Account
-          </Button>
-          <p className="text-center text-sm text-text-secondary">
-            Already registered?{" "}
-            <Link to="/login" className="text-accent font-semibold hover:underline">
-              Back to Login
-            </Link>
-          </p>
-        </form>
-      </Card>
+        <Button type="submit" variant="primary" loading={register.isPending}>
+          Create NGO and admin account
+        </Button>
+      </form>
+
+      <p className="mt-5 text-sm text-ink-secondary">
+        Already registered?{" "}
+        <Link to="/login" className="font-semibold text-accent-600 underline underline-offset-2">
+          Log in
+        </Link>
+      </p>
     </div>
   );
 }

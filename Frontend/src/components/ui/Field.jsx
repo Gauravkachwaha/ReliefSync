@@ -1,4 +1,5 @@
-import React, { Children, cloneElement, isValidElement, useId } from "react";
+import React, { Children, cloneElement, isValidElement, useId, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 const inputBase =
   "w-full min-h-11 rounded-md border border-border-strong bg-surface px-3.5 py-2.5 text-[0.9375rem] text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-ink-secondary focus:outline-none focus-visible:border-accent-600 focus-visible:ring-2 focus-visible:ring-accent-600/30 aria-[invalid=true]:border-critical aria-[invalid=true]:focus-visible:ring-critical/30 disabled:bg-surface-subtle disabled:text-ink-muted disabled:cursor-not-allowed";
@@ -16,7 +17,7 @@ export function Label({ children, htmlFor, required, className = "" }) {
   );
 }
 
-const isControl = (child) => isValidElement(child) && [Input, Textarea, Select].includes(child.type);
+const isControl = (child) => isValidElement(child) && [Input, Textarea, Select, PasswordInput].includes(child.type);
 
 /**
  * Wraps one control with its label, hint and error and wires them together:
@@ -113,6 +114,26 @@ export function Input({ icon: Icon, className = "", ...props }) {
     );
   }
   return <input className={`${inputBase} ${className}`} {...props} />;
+}
+
+/** Password field with a show/hide toggle (aria-pressed). Accepts the same props as Input. */
+export function PasswordInput({ className = "", ...props }) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div className="relative">
+      <input type={visible ? "text" : "password"} className={`${inputBase} pr-12 ${className}`} {...props} />
+      <button
+        type="button"
+        onClick={() => setVisible((value) => !value)}
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-subtle"
+      >
+        {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+      </button>
+    </div>
+  );
 }
 
 export function Textarea({ className = "", ...props }) {

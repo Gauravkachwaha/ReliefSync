@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../services/api";
+import { LIVE_QUEUE } from "./queryTiming";
 
 export function useMyVolunteerOffers(status = "PENDING") {
   return useQuery({
     queryKey: ["volunteerOffers", "me", status],
     queryFn: async () => (await api.volunteerOffers.getMyOffers(status)).data || [],
+    ...LIVE_QUEUE,
   });
 }
 

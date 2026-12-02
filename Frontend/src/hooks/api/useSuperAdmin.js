@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { api } from "../../services/api";
+import { LIVE_QUEUE } from "./queryTiming";
 
 export function useNgoQueue(status = "PENDING") {
   return useQuery({
     queryKey: ["superAdmin", "ngos", status],
     queryFn: async () => (await api.superAdmin.getNgoVerificationQueue(status, { limit: 100 })).data || [],
+    ...LIVE_QUEUE,
   });
 }
 
@@ -24,6 +26,7 @@ export function useSpamQueue() {
   return useQuery({
     queryKey: ["superAdmin", "spam"],
     queryFn: async () => (await api.superAdmin.getSpamReviewQueue({ limit: 100 })).data || [],
+    ...LIVE_QUEUE,
   });
 }
 
@@ -42,6 +45,7 @@ export function useEscalations(status = "OPEN") {
   return useQuery({
     queryKey: ["superAdmin", "escalations", status],
     queryFn: async () => (await api.superAdmin.getEscalations(status, { limit: 100 })).data || [],
+    ...LIVE_QUEUE,
   });
 }
 

@@ -1,5 +1,7 @@
-import React, { useState } from "react";
-import { Outlet } from "react-router-dom";
+import React, { Suspense, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import ErrorBoundary from "../components/ErrorBoundary";
+import PageFallback from "../components/PageFallback";
 import { AppTopbar, Sidebar, Sheet } from "../components/ui";
 import { NavList } from "../components/ui/Sidebar";
 import { BottomTabs } from "../components/ui/BottomTabs";
@@ -14,6 +16,7 @@ import { useRouteFocus } from "../hooks/useRouteFocus";
  */
 export default function AppShell({ roleLabel, eyebrow, title, items, bottomTabs = false }) {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   useRouteFocus();
 
@@ -27,7 +30,11 @@ export default function AppShell({ roleLabel, eyebrow, title, items, bottomTabs 
         <Sidebar eyebrow={eyebrow} title={title} items={items} />
         <main id="main" tabIndex={-1} className={`flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 focus:outline-none ${bottomTabs ? "pb-24 md:pb-8" : ""}`}>
           <div className="mx-auto w-full max-w-7xl">
-            <Outlet />
+            <ErrorBoundary resetKey={pathname}>
+              <Suspense fallback={<PageFallback />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>

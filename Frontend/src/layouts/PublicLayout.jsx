@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { AlertTriangle, Building2, LogIn, Menu, Search } from "lucide-react";
 import { Brand, Sheet } from "../components/ui";
 import { useAuth, ROLE_HOME } from "../context/AuthContext";
+import ErrorBoundary from "../components/ErrorBoundary";
 import { useRouteFocus } from "../hooks/useRouteFocus";
 
 const desktopLink = ({ isActive }) =>
@@ -89,7 +90,9 @@ export default function PublicLayout() {
       </Sheet>
 
       <main id="main" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
-        <Outlet />
+        <ErrorBoundary resetKey={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       <footer className="border-t border-border bg-canvas">

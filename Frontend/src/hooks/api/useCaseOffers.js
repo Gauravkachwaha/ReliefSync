@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../services/api";
+import { LIVE_QUEUE } from "./queryTiming";
 
 export function useCaseOffers(status = "PENDING") {
   return useQuery({
     queryKey: ["caseOffers", status],
     queryFn: async () => (await api.ngo.getCaseOffers(status)).data || [],
+    ...LIVE_QUEUE,
   });
 }
 

@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../config/bootstrapWorker.js";
 
 import { Worker } from "bullmq";
 

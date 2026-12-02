@@ -1,133 +1,159 @@
 import React, { useState } from "react";
-import { FileText, Upload, ChevronRight } from "lucide-react";
-import { Card, Tabs, Button, FieldGroup, Input, Textarea, Spinner, EmptyState, ErrorState, Modal } from "../../components/ui";
-import { useReports, useReport, useSubmitTextReport, useSubmitPdfReport } from "../../hooks/api/useReports";
+import { FileText, FileUp, Plus } from "lucide-react";
+import { Button, DataTable, DetailSkeleton, EmptyState, ErrorState, FieldGroup, InlineAlert, Input, KeyValue, PageHeader, Pagination, SegmentedControl, Sheet, Textarea } from "../../components/ui";
+import { useReportsPage, useReport, useSubmitTextReport, useSubmitPdfReport } from "../../hooks/api/useReports";
 import { useToast } from "../../context/ToastContext";
+import { formatDateTime } from "../../utils/format";
 
-const fmt = (d) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+const PAGE_SIZE = 20;
+const MAX_TITLE = 200;
+const MAX_TEXT = 20000;
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
 
-export default function Reports() {
-  const { data: reports, isLoading, isError, refetch } = useReports();
+function NewReportForm({ onDone }) {
   const submitText = useSubmitTextReport();
   const submitPdf = useSubmitPdfReport();
   const toast = useToast();
-
   const [mode, setMode] = useState("text");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
-  const [selectedId, setSelectedId] = useState(null);
-  const { data: detail } = useReport(selectedId);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
 
-  const handleTextSubmit = async (e) => {
-    e.preventDefault();
-    if (!title.trim() || !text.trim()) {
-      toast.warning("Missing fields", "Title and report text are required.");
-      return;
-    }
+  const validate = () => {
+    const next = {};
+    if (!title.trim()) next.title = "Give the report a title.";
+    else if (title.length > MAX_TITLE) next.title = `Keep the title under ${MAX_TITLE} characters.`;
+    if (mode === "text") {
+      if (!text.trim()) next.text = "Paste or type the report text.";
+      else if (text.length > MAX_TEXT) next.text = `Keep the text under ${MAX_TEXT} characters (now ${text.length}).`;
+    } else if (!file) next.file = "Choose a PDF file.";
+    else if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") next.file = "Only PDF files are accepted.";
+    else if (file.size > MAX_PDF_BYTES) next.file = "The file is larger than 5 MB.";
+    return next;
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const next = validate();
+    setErrors(next);
+    setFormError("");
+    if (Object.keys(next).length) return;
+
     try {
-      await submitText.mutateAsync({ title, content: text });
-      toast.success("Report submitted", "AI summary extraction is running.");
-      setTitle("");
-      setText("");
+      if (mode === "text") await submitText.mutateAsync({ title: title.trim(), content: text });
+      else await submitPdf.mutateAsync({ title: title.trim(), file });
+      toast.success("Report added", "A summary is being prepared.");
+      onDone();
     } catch (err) {
-      toast.error("Submission failed", err.message);
+      setFormError(err.message);
     }
   };
 
-  const handlePdfSubmit = async (e) => {
-    e.preventDefault();
-    if (!title.trim() || !file) {
-      toast.warning("Missing fields", "Title and a PDF file are required.");
-      return;
-    }
-    try {
-      await submitPdf.mutateAsync({ title, file });
-      toast.success("PDF uploaded", "AI summaries extracted.");
-      setTitle("");
-      setFile(null);
-    } catch (err) {
-      toast.error("Upload failed", err.message);
-    }
-  };
+  const pending = submitText.isPending || submitPdf.isPending;
 
   return (
-    <div className="flex flex-col gap-6 animate-fade-up">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      {formError && <InlineAlert tone="error" title="Could not add the report">{formError}</InlineAlert>}
+      <SegmentedControl label="Report format" value={mode} onChange={(m) => { setMode(m); setErrors({}); }} options={[{ value: "text", label: "Text" }, { value: "pdf", label: "PDF upload", icon: FileUp }]} />
+      <FieldGroup label="Title" error={errors.title}>
+        <Input required value={title} onChange={(e) => setTitle(e.target.value)} />
+      </FieldGroup>
+      {mode === "text" ? (
+        <FieldGroup label="Report text" error={errors.text} hint={`${text.length} / ${MAX_TEXT} characters`}>
+          <Textarea rows={8} required value={text} onChange={(e) => setText(e.target.value)} />
+        </FieldGroup>
+      ) : (
+        <FieldGroup label="PDF file" hint="One PDF, up to 5 MB." error={errors.file}>
+          <Input type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} className="py-2" />
+        </FieldGroup>
+      )}
+      <Button type="submit" variant="accent" loading={pending}>
+        Add report
+      </Button>
+    </form>
+  );
+}
+
+function ReportDetail({ id }) {
+  const { data: detail, isLoading, isError, refetch } = useReport(id);
+  if (isLoading) return <DetailSkeleton />;
+  if (isError) return <ErrorState message="We could not load this report." onRetry={refetch} />;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <h3 className="text-lg font-display">{detail.title}</h3>
+      <KeyValue columns={2} items={[{ label: "Added", value: formatDateTime(detail.createdAt) }, { label: "Format", value: detail.reportType }]} />
       <div>
-        <h1 className="text-2xl font-semibold">Situation Reports</h1>
-        <p className="text-text-secondary text-sm mt-1">Submit and review AI-summarized field reports.</p>
-      </div>
-
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5">
-          <Card title="Submit a Report">
-            <Tabs
-              value={mode}
-              onChange={setMode}
-              options={[{ value: "text", label: "Plain Text" }, { value: "pdf", label: "PDF Upload" }]}
-            />
-            {mode === "text" ? (
-              <form onSubmit={handleTextSubmit} className="flex flex-col gap-4 mt-5">
-                <FieldGroup label="Title"><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></FieldGroup>
-                <FieldGroup label="Report Text"><Textarea rows={6} required value={text} onChange={(e) => setText(e.target.value)} /></FieldGroup>
-                <Button type="submit" full loading={submitText.isPending}>Submit Report</Button>
-              </form>
-            ) : (
-              <form onSubmit={handlePdfSubmit} className="flex flex-col gap-4 mt-5">
-                <FieldGroup label="Title"><Input required value={title} onChange={(e) => setTitle(e.target.value)} /></FieldGroup>
-                <FieldGroup label="PDF File" hint="Max size 5MB.">
-                  <label className="flex items-center gap-2 rounded-lg border border-dashed border-border bg-surface-input px-4 py-6 text-sm text-text-dim cursor-pointer hover:border-border-hover justify-center">
-                    <Upload size={15} />
-                    {file ? file.name : "Choose a .pdf file"}
-                    <input type="file" accept=".pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-                  </label>
-                </FieldGroup>
-                <Button type="submit" full loading={submitPdf.isPending}>Upload &amp; Extract</Button>
-              </form>
-            )}
-          </Card>
-        </div>
-
-        <div className="lg:col-span-7 flex flex-col gap-3">
-          {isLoading ? (
-            <Spinner size="lg" />
-          ) : isError ? (
-            <ErrorState message="Couldn't load reports." onRetry={refetch} />
-          ) : !reports?.length ? (
-            <EmptyState icon={FileText} title="No reports yet" message="No situation reports have been filed yet." />
-          ) : (
-            reports.map((r) => (
-              <Card key={r._id} hover onClick={() => setSelectedId(r._id)} className="flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-sm">{r.title}</h4>
-                  <p className="text-[11px] text-text-dim mt-0.5">{fmt(r.createdAt)} · {r.reportType}</p>
-                </div>
-                <ChevronRight size={16} className="text-text-dim" />
-              </Card>
-            ))
-          )}
-        </div>
-      </div>
-
-      <Modal isOpen={!!selectedId} onClose={() => setSelectedId(null)} title={detail?.title || "Report"} maxWidth="sm:max-w-2xl">
-        {detail && (
-          <div className="flex flex-col gap-4">
-            <p className="text-[11px] text-text-dim">{fmt(detail.createdAt)} · {detail.reportType}</p>
-            <div className="rounded-xl border border-border bg-surface-input p-4">
-              <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1.5">AI Extracted Summary</div>
-              <p className="text-sm text-text-secondary leading-relaxed">
-                {detail.aiExtractedSummary || "Processing extraction summary…"}
-              </p>
-            </div>
-            {detail.originalText && (
-              <div className="rounded-xl border border-border bg-surface-input p-4 max-h-56 overflow-y-auto">
-                <div className="text-[0.65rem] font-bold uppercase text-text-dim mb-1.5">Raw Text</div>
-                <p className="text-xs font-mono text-text-dim whitespace-pre-wrap">{detail.originalText}</p>
-              </div>
-            )}
-          </div>
+        <h4 className="eyebrow mb-1.5">Summary</h4>
+        {detail.aiExtractedSummary ? (
+          <>
+            <p className="text-sm text-ink">{detail.aiExtractedSummary}</p>
+            <p className="mt-1 text-xs text-ink-muted">Written automatically; check it against the original.</p>
+          </>
+        ) : (
+          <p className="text-sm text-ink-secondary">The summary is still being prepared. Check back shortly.</p>
         )}
-      </Modal>
+      </div>
+      {detail.originalText && (
+        <div>
+          <h4 className="eyebrow mb-1.5">Original text</h4>
+          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-surface-subtle p-3 font-mono text-xs text-ink-secondary">{detail.originalText}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Reports() {
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } = useReportsPage({ page, limit: PAGE_SIZE });
+  const [newOpen, setNewOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+
+  const columns = [
+    { key: "title", header: "Report", cell: (r) => <span className="font-medium">{r.title}</span> },
+    { key: "type", header: "Format", priority: 2, cell: (r) => r.reportType },
+    { key: "created", header: "Added", cell: (r) => formatDateTime(r.createdAt) },
+  ];
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Situation reports"
+        title="Field and situation reports"
+        description="Add a report as text or PDF and get a short summary to scan."
+        actions={
+          <Button variant="accent" onClick={() => setNewOpen(true)}>
+            <Plus size={16} aria-hidden="true" /> New report
+          </Button>
+        }
+      />
+
+      {isError ? (
+        <ErrorState message={error?.message || "We could not load reports."} onRetry={refetch} />
+      ) : (
+        <div className={isPlaceholderData ? "opacity-60 transition-opacity" : ""}>
+          <DataTable
+            caption="Situation reports"
+            columns={columns}
+            rows={data?.items || []}
+            loading={isLoading}
+            getRowKey={(r) => r._id}
+            onRowClick={(r) => setSelectedId(r._id)}
+            empty={<EmptyState icon={FileText} title="No reports yet" message="Add the first report with the New report button." />}
+          />
+          <Pagination pagination={data?.pagination} onPageChange={setPage} label="reports" />
+        </div>
+      )}
+
+      <Sheet isOpen={newOpen} onClose={() => setNewOpen(false)} title="New report">
+        <NewReportForm onDone={() => setNewOpen(false)} />
+      </Sheet>
+      <Sheet isOpen={Boolean(selectedId)} onClose={() => setSelectedId(null)} title="Report">
+        {selectedId && <ReportDetail id={selectedId} />}
+      </Sheet>
     </div>
   );
 }

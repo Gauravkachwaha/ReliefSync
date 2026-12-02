@@ -62,9 +62,16 @@ describe("OpenAPI spec", () => {
     }
   });
 
+  // Machine-to-machine webhooks authenticate with a shared secret header instead.
+  const SECRET_HEADER_ROUTES = ["/api/notifications/sms-status"];
+
   it("requires a bearer token on every operation outside /api/public, /api/health and /api/auth", () => {
     for (const [route, item] of Object.entries(loadOpenApiSpec().paths)) {
       if (/^\/api\/(public|health|auth)\b/.test(route)) continue;
+      if (SECRET_HEADER_ROUTES.includes(route)) {
+        expect(item.post.parameters.some((p) => p.name === "X-Webhook-Secret" && p.required)).toBe(true);
+        continue;
+      }
 
       for (const method of HTTP_METHODS.filter((name) => item[name])) {
         expect(item[method].security, `${method.toUpperCase()} ${route}`).toEqual([{ bearerAuth: [] }]);

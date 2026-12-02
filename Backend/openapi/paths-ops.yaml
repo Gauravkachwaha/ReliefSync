@@ -143,6 +143,31 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/notifications/sms-status:
+    post:
+      tags: [Events]
+      summary: SMS delivery receipt webhook (provider to API)
+      description: |
+        Authenticated by the `X-Webhook-Secret` header (constant-time comparison), not a JWT. Returns 404 while
+        `NOTIFICATION_SMS_WEBHOOK_SECRET` is unset. Status only moves forward from ACCEPTED, so repeated or late
+        callbacks are harmless.
+      parameters:
+        - { name: X-Webhook-Secret, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [providerMessageId, status]
+              properties:
+                providerMessageId: { type: string, maxLength: 200 }
+                status: { type: string, enum: [delivered, failed, undeliverable] }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/events/stream:
     get:
       tags: [Events]

@@ -13,6 +13,7 @@ import errorMiddleware from "./middlewares/errorMiddleware.js";
 
 import healthRoutes from "./routes/health.js";
 import eventsRoutes from "./routes/events.js";
+import notificationWebhookRoutes from "./routes/notificationWebhooks.js";
 import authRoutes from "./routes/auth.js";
 import superAdminRoutes from "./routes/superAdmin.js";
 import ngoRoutes from "./routes/ngo.js";
@@ -60,6 +61,7 @@ export const apiMounts = [
   ["/api/summaries", summaryRoutes],
   ["/api/dashboard", dashboardRoutes],
   ["/api/events", eventsRoutes],
+  ["/api/notifications", notificationWebhookRoutes],
 ];
 
 export const createApp = () => {

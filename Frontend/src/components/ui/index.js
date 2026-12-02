@@ -1,7 +1,7 @@
 export { default as Button, IconButton } from "./Button";
 export { Card, StatCard } from "./Card";
 export { default as Badge } from "./Badge";
-export { Spinner, Skeleton, CardSkeleton } from "./Spinner";
+export { Spinner, Skeleton, CardSkeleton, StatSkeleton, StatStripSkeleton, ListSkeleton, DetailSkeleton } from "./Spinner";
 export { EmptyState, ErrorState } from "./EmptyState";
 export { default as Modal } from "./Modal";
 export { default as ConfirmDialog } from "./ConfirmDialog";

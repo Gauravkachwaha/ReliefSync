@@ -5,6 +5,20 @@ paths:
       summary: Liveness check
       responses:
         "200": { $ref: "#/components/responses/Ok" }
+  /api/health/live:
+    get:
+      tags: [Health]
+      summary: Liveness probe (process is up, no dependency checks)
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+  /api/health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe (MongoDB connected)
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "503":
+          description: MongoDB is not connected, so the instance should not receive traffic
   /api/health/ai-service:
     get:
       tags: [Health]

@@ -55,7 +55,7 @@ export const createRequestLogger = (baseLogger = logger) =>
       return id;
     },
     // Keep health probes out of the logs.
-    autoLogging: { ignore: (req) => req.url === "/api/health" || req.url === "/api/health/live" },
+    autoLogging: { ignore: (req) => req.url.startsWith("/api/health/live") || req.url.startsWith("/api/health/ready") || req.url === "/api/health" },
     customLogLevel: (req, res, error) => {
       if (error || res.statusCode >= 500) return "error";
       if (res.statusCode >= 400) return "warn";

@@ -385,7 +385,8 @@ The stack is split into 5 deployable pieces: **Frontend** (Vercel), **Backend AP
 - In Render: create 4 services from the repo — a Web Service for `reliefsync-backend` (root `Backend/`, `npm install`, `npm start`), two Background Workers for `reliefsync-worker` (`npm run worker`) and `reliefsync-escalation-worker` (`npm run escalation-worker`), and a Web Service for `reliefsync-ai-service` (root `AI-Service/`, `pip install -r requirements.txt`, `uvicorn main:app --host 0.0.0.0 --port $PORT`)
 - Note: the AI service needs at least the `starter` plan, not free — it loads PyTorch/Transformer models that don't fit in 512MB
 - Fill in each service's env vars from the `.env` templates above: your Atlas `MONGO_URL`, Upstash `BACKEND_REDIS_URL`/`REDIS_URL`, a shared `AI_SERVICE_API_KEY` (make one up, use the same value on both `reliefsync-backend` and `reliefsync-ai-service`), `AI_SERVICE_URL` (the AI service's own `https://reliefsync-ai-service.onrender.com` URL), and SMTP/OpenAI creds if you want real emails and LLM-backed extraction
-- Leave `FRONTEND_URL` blank for now — you'll fill it in after step 3
+- Leave `FRONTEND_URL` blank for now — you'll fill it in after step 3 (until then only localhost origins pass CORS)
+- Set the backend's **Health Check Path** to `/api/health/ready` and the AI service's to `/ready` (see the [runbook](docs/runbook.md#6-health-probes-configure-these-on-the-platform) for probes, backups and load testing)
 
 **3. Frontend, on Vercel**
 - [Vercel](https://vercel.com/new) → Import the same repo

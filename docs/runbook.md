@@ -47,3 +47,55 @@ Secrets are redacted (`Authorization`, cookies, tracking tokens, passwords, emai
 
 ## 5. System health page / endpoint
 `GET /api/super-admin/system-health` summarises queue counts and delay, failed jobs, stuck notifications, AI latency and the 5xx rate, with a plain-language `stalled[]` list. AI and request metrics are in memory (per API instance, reset on restart).
+
+---
+
+## 6. Health probes (configure these on the platform)
+
+| Service | Liveness (restart if failing) | Readiness (remove from rotation) |
+| :--- | :--- | :--- |
+| API | `GET /api/health/live` | `GET /api/health/ready` — 503 until MongoDB is connected |
+| AI service | `GET /health` | `GET /ready` — 503 only if an enabled model **failed to load** |
+
+Readiness deliberately ignores Redis and the AI service: both fail open, so their outage degrades features but must not take the API out of rotation. Models in the AI service load lazily, so `loaded: false` right after boot is normal and still ready.
+
+On Render, set the API's **Health Check Path** to `/api/health/ready` and the AI service's to `/ready`.
+
+**Shutdown.** The API and both workers handle `SIGTERM`: they stop taking work, let the in-flight request or job finish, close queues and MongoDB, then exit 0. `SHUTDOWN_TIMEOUT_MS` caps the wait (API 10 s, workers 30 s by default) before a forced exit 1.
+
+## 7. Backups and restore
+
+Requires the [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/) (`mongodump`, `mongorestore`).
+
+```bash
+# backup: timestamped gzip archive in ./backups, archives older than 14 days pruned
+MONGO_URL=... bash Backend/scripts/backupMongo.sh
+BACKUP_RETENTION_DAYS=30 MONGO_URL=... bash Backend/scripts/backupMongo.sh /var/backups/reliefsync
+
+# restore (needs --confirm; --drop replaces each collection for a clean restore)
+MONGO_URL=... bash Backend/scripts/restoreMongo.sh backups/reliefsync-<timestamp>.archive.gz --confirm --drop
+```
+
+- Atlas free (M0) clusters have no automated backups, so schedule the backup script (cron or a Render cron job) and copy archives off the machine.
+- Always rehearse a restore into a **scratch** database before relying on it. The scripts are tested against stand-in tools only; a real dump and restore has not been run in this repository's CI or on the dev machine.
+- Backups contain personal data (complaint text, contact details). Store them encrypted and never commit them (`backups/` is git-ignored).
+
+## 8. Load testing
+
+```bash
+# API started with the public limits raised, against a THROWAWAY database:
+#   PUBLIC_SUBMIT_RATE_LIMIT_MAX=100000 PUBLIC_TRACKING_RATE_LIMIT_MAX=100000 npm start
+BASE_URL=http://localhost:5000 CONCURRENCY=20 REQUESTS=500 node Backend/scripts/loadTest.js
+```
+
+It measures the readiness probe, complaint submission and guest tracking, prints rps and p50/p95/p99, and exits 1 if any scenario drops below 99% success.
+
+**Baseline (one run, dev laptop, in-memory MongoDB, AI service unreachable so the rule-based fallback ran, 200 requests per scenario at concurrency 20):**
+
+| Scenario | rps | p50 | p95 | p99 | Success |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `/api/health/ready` | 1200 | 9 ms | 35 ms | 42 ms | 100% |
+| Submit complaint | 189 | 85 ms | 253 ms | 333 ms | 100% |
+| Track complaint | 1212 | 15 ms | 21 ms | 24 ms | 100% |
+
+This is a regression baseline, not a capacity figure: a real Atlas cluster, a live AI service and network latency will be slower. Re-run it on staging before launch. NGO offer acceptance is not load-tested; its concurrency is covered by `tests/integration/concurrency.*.test.js`.

@@ -1,5 +1,6 @@
 import express from "express";
 import multer from "multer";
+import { AppError } from "../utils/AppError.js";
 import path from "path";
 import {
   createTextReport,
@@ -30,7 +31,7 @@ const upload = multer({
     if (ext === ".pdf") {
       cb(null, true);
     } else {
-      cb(new Error("Only PDF files are allowed"), false);
+      cb(new AppError(415, "Only PDF files are allowed"), false);
     }
   },
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit

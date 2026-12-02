@@ -412,14 +412,17 @@ All routes are mounted under `/api`. Public routes need no auth; everything else
 
 | Group | Examples | Notes |
 | :--- | :--- | :--- |
-| `auth` | `POST /auth/login`, `POST /auth/register-ngo` | NGO self-registration creates the NGO + its first admin in one call |
+| `auth` | `POST /auth/login`, `POST /auth/register-ngo`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email` | NGO self-registration creates the NGO + its first admin in one call. Password reset links are single use, expire in 30 min and sign the account out everywhere; the forgot endpoint never reveals whether an email is registered |
 | `public/complaints` | `POST /public/complaints`, `GET /public/complaints/:id` | Rate-limited, no login; tracking requires the private token |
 | `ngo` | `GET /ngo/case-offers`, `PATCH /ngo/case-offers/:id/respond` | NGO accept/reject drives atomic case claiming |
 | `volunteers` / `volunteer-offers` / `volunteer-assignments` | `PATCH /volunteers/me/availability`, `PATCH /volunteer-offers/:id/respond` | Volunteer self-service + NGO roster management |
 | `matching` / `assignments` | `GET /matching/needs/:id/recommendations` | Skill + location + workload + reliability scored ranking |
-| `super-admin` | `GET /super-admin/spam-queue`, `PATCH /super-admin/escalations/:id/resolve` | Coordinator-only oversight endpoints |
+| `super-admin` | `GET /super-admin/spam-queue`, `PATCH /super-admin/escalations/:id/resolve`, `GET /super-admin/system-health`, `GET /super-admin/operations` | Coordinator-only oversight endpoints, queue health and platform-wide operations metrics |
+| `dashboard` | `GET /dashboard/overview`, `GET /dashboard/operations` | NGO-scoped headline counts and response-time, unresolved, overdue and failed-notification metrics (`period`, `severity` filters) |
+| `events` | `GET /events/stream` | Authenticated server-sent events scoped to the caller's NGO, volunteer record or the platform; the SPA refetches on each event |
+| `notifications` | `POST /notifications/sms-status` | SMS delivery receipts, authenticated by a shared secret header; off until configured |
 
-Full request/response contracts are documented inline in each route's controller.
+Optional location: reports may include opt-in coordinates, NGOs a service centre and radius, volunteers a base location. Distance then adds to the ranking; without coordinates the ranking is unchanged. Coordinates never appear on public tracking.
 
 ---
 

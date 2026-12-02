@@ -18,7 +18,7 @@ const unique = (values) => [...new Set(values)];
 
 const upperTrimmed = (value) => (typeof value === "string" ? value.trim().toUpperCase() : value);
 
-const supportedCategories = z
+export const supportedCategories = z
   .array(
     z.preprocess(upperTrimmed, z.string().min(1).pipe(z.enum(NGO_CATEGORIES, { error: "Unsupported category" }))),
     { error: "supportedCategories must be an array with at most 20 values" },
@@ -26,7 +26,7 @@ const supportedCategories = z
   .max(20, { error: "supportedCategories must be an array with at most 20 values" })
   .transform(unique);
 
-const serviceAreas = z
+export const serviceAreas = z
   .array(z.string({ error: "serviceAreas must contain text" }).trim(), {
     error: "serviceAreas must be an array with at most 30 values",
   })
@@ -36,7 +36,7 @@ const serviceAreas = z
   })
   .transform((areas) => unique(areas.filter(Boolean)));
 
-const capacityConfig = z.object(
+export const capacityConfig = z.object(
   {
     maxConcurrentCases: z.coerce
       .number({ error: "capacityConfig.maxConcurrentCases must be an integer from 1 to 500" })
@@ -51,17 +51,18 @@ const capacityConfig = z.object(
   { error: "capacityConfig must be an object" },
 );
 
+export const responseSlaMinutes = z.coerce
+  .number({ error: "responseSlaMinutes must be an integer from 5 to 1440" })
+  .int({ error: "responseSlaMinutes must be an integer from 5 to 1440" })
+  .min(5, { error: "responseSlaMinutes must be an integer from 5 to 1440" })
+  .max(1440, { error: "responseSlaMinutes must be an integer from 5 to 1440" });
+
 export const updateNgoProfileBody = z
   .object({
     supportedCategories: supportedCategories.optional(),
     serviceAreas: serviceAreas.optional(),
     capacityConfig: capacityConfig.optional(),
-    responseSlaMinutes: z.coerce
-      .number({ error: "responseSlaMinutes must be an integer from 5 to 1440" })
-      .int({ error: "responseSlaMinutes must be an integer from 5 to 1440" })
-      .min(5, { error: "responseSlaMinutes must be an integer from 5 to 1440" })
-      .max(1440, { error: "responseSlaMinutes must be an integer from 5 to 1440" })
-      .optional(),
+    responseSlaMinutes: responseSlaMinutes.optional(),
   })
   .refine(
     (body) =>

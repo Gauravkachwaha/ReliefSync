@@ -40,6 +40,31 @@ describe("POST /api/auth/register-ngo input handling", () => {
     expect(ngo.impactBadges).toEqual([]);
   });
 
+  it("saves the routing profile sent by the registration form", async () => {
+    const res = await request(app)
+      .post("/api/auth/register-ngo")
+      .send(
+        validBody({
+          ngo: {
+            supportedCategories: ["food_relief", "MEDICAL_SUPPORT"],
+            serviceAreas: ["Sector 4", " Sector 7 "],
+            capacityConfig: { maxConcurrentCases: 8, autoDispatchEnabled: true },
+            responseSlaMinutes: 45,
+          },
+          admin: { phone: "+911234567890" },
+        }),
+      );
+
+    expect(res.status).toBe(201);
+    const ngo = await NGO.findOne({ email: "ngo@example.org" });
+    expect(ngo.supportedCategories).toEqual(["FOOD_RELIEF", "MEDICAL_SUPPORT"]);
+    expect(ngo.serviceAreas).toEqual(["Sector 4", "Sector 7"]);
+    expect(ngo.capacityConfig.maxConcurrentCases).toBe(8);
+    expect(ngo.capacityConfig.autoDispatchEnabled).toBe(true);
+    expect(ngo.responseSlaMinutes).toBe(45);
+    expect(ngo.verificationStatus).toBe("PENDING");
+  });
+
   it("rejects operator objects, short passwords and missing fields with 400", async () => {
     const cases = [
       validBody({ ngo: { name: { $ne: null } } }),

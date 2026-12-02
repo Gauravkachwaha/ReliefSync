@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { email, requiredText, secret, text } from "./common.js";
+import { capacityConfig, responseSlaMinutes, serviceAreas, supportedCategories } from "./ngo.js";
 
 // Only these fields are accepted from a client. verificationStatus, role,
 // isActive, createdBy and impact fields are server-controlled and are dropped.
@@ -13,6 +14,11 @@ export const registerNgoBody = z.object(
         phone: text(30, { label: "Phone" }).optional(),
         address: text(300, { label: "Address" }).optional(),
         website: text(200, { label: "Website" }).optional(),
+        // Routing profile, validated exactly like PATCH /api/ngo/me.
+        supportedCategories: supportedCategories.optional(),
+        serviceAreas: serviceAreas.optional(),
+        capacityConfig: capacityConfig.optional(),
+        responseSlaMinutes: responseSlaMinutes.optional(),
       },
       { error: "NGO and admin data are required" },
     ),

@@ -17,3 +17,6 @@ export { default as InlineAlert } from "./InlineAlert";
 export { default as DataTable } from "./DataTable";
 export { default as Pagination } from "./Pagination";
 export { default as FilterBar } from "./FilterBar";
+export { default as Timeline } from "./Timeline";
+export { default as KeyValue } from "./KeyValue";
+export { default as CopyField } from "./CopyField";

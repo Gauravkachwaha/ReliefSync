@@ -137,6 +137,37 @@ export const api = {
       }
       return responseData;
     },
+    forgotPassword: async (email) => {
+      const res = await apiFetch(`${API_URL}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      return handleResponse(res);
+    },
+    resetPassword: async (token, password) => {
+      const res = await apiFetch(`${API_URL}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password }),
+      });
+      return handleResponse(res);
+    },
+    verifyEmail: async (token) => {
+      const res = await apiFetch(`${API_URL}/auth/verify-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      return handleResponse(res);
+    },
+    sendVerification: async () => {
+      const res = await apiFetch(`${API_URL}/auth/send-verification`, {
+        method: "POST",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
     logout: async () => {
       try {
         await globalThis.fetch(`${API_URL}/auth/logout`, {

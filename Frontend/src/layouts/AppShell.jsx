@@ -8,6 +8,7 @@ import { BottomTabs } from "../components/ui/BottomTabs";
 import { useAuth } from "../context/authState";
 import { useRouteFocus } from "../hooks/useRouteFocus";
 import { useLiveEvents } from "../hooks/useLiveEvents";
+import { VerifyEmailBanner } from "../components/domain";
 
 /**
  * Responsive shell shared by the NGO, volunteer and admin areas.
@@ -33,6 +34,7 @@ export default function AppShell({ roleLabel, eyebrow, title, items, bottomTabs 
         <Sidebar eyebrow={eyebrow} title={title} items={items} />
         <main id="main" tabIndex={-1} className={`flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 focus:outline-none ${bottomTabs ? "pb-24 md:pb-8" : ""}`}>
           <div className="mx-auto w-full max-w-7xl">
+            <VerifyEmailBanner />
             <ErrorBoundary resetKey={pathname}>
               <Suspense fallback={<PageFallback />}>
                 <Outlet />

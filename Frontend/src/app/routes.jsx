@@ -10,6 +10,9 @@ const TrackComplaint = lazy(() => import("../pages/public/TrackComplaint"));
 const NgoDirectory = lazy(() => import("../pages/public/NgoDirectory"));
 const Login = lazy(() => import("../pages/public/Login"));
 const RegisterNgo = lazy(() => import("../pages/public/RegisterNgo"));
+const ForgotPassword = lazy(() => import("../pages/public/ForgotPassword"));
+const ResetPassword = lazy(() => import("../pages/public/ResetPassword"));
+const VerifyEmail = lazy(() => import("../pages/public/VerifyEmail"));
 
 const NgoAppLayout = lazy(() => import("../layouts/NgoAppLayout"));
 const Overview = lazy(() => import("../pages/ngo/Overview"));
@@ -43,6 +46,9 @@ export default function AppRoutes() {
         <Route path="/ngos" element={<NgoDirectory />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register-ngo" element={<RegisterNgo />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
       </Route>
 
       <Route element={<RequireRole roles={["admin", "coordinator"]} />}>

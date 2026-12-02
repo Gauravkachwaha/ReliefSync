@@ -74,6 +74,9 @@ export default function Login() {
         <FieldGroup label="Password">
           <PasswordInput required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
         </FieldGroup>
+        <Link to="/forgot-password" className="-mt-1 self-start text-sm font-medium text-accent-600 underline underline-offset-2">
+          Forgot your password?
+        </Link>
         <Button type="submit" variant="primary" full loading={busy}>
           Log in
         </Button>

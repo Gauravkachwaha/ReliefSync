@@ -32,8 +32,8 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 3 | CI (R2) | ✅ (workflows unexecuted) |
 | 4 | Docker (R3) | ⚠️ written, never built |
 | 5 | Validation and error handling (R5) | ✅ |
-| 6 | OpenAPI (R4) | ⏳ |
-| 7 | Observability (R6) | ⏳ |
+| 6 | OpenAPI (R4) | ✅ |
+| 7 | Observability (R6) | 🔄 T7.01–T7.04 done; T7.05–T7.08 pending |
 | 8 | Pagination (R7) | ⏳ |
 | 9 | Deployment reliability (R8) | ⏳ |
 | 10 | Frontend foundation (R14/R15) | ⏳ |
@@ -67,6 +67,8 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | T4.* | Backend and AI-Service Dockerfiles, compose stack, seed profile, README docs | ⚠️ | YAML parses only. **Docker is not installed, so nothing was built or run** |
 | T5.* | zod validation on every router, AppError with codes, central error mapping, frontend ApiError and field errors | ✅ | 310 backend tests passing |
 | T5.fix | Regressions and bugs found on the way: registration dropped the routing profile (fixed), volunteer progress note was ignored (fixed), spam decision and escalation resolve were non-atomic (now conditional updates, 409 on repeat) | ✅ | Regression tests for each |
+| T6.* | OpenAPI 3.1 spec (50 operations) in `Backend/openapi/`, Swagger UI at `/api/docs`, alignment test, README link | ✅ | UI rendered in headless Chrome under the CSP; alignment test mutation-checked |
+| T7.01–T7.04 | pino + pino-http (morgan removed), request ids, redaction, 93 `console.*` calls migrated | ✅ | 323 backend tests; redaction test mutation-checked |
 
 ---
 
@@ -100,6 +102,16 @@ Each phase records what ran, what passed and what could not be verified.
 - Not done: the NGO Settings page does not yet show per-field server errors (the registration form does); the dashboard routes take no input so they have no schema.
 - New request bounds (reports: title 200, text 20000) are stricter than before.
 
+### Phase 6
+- The alignment test compares the spec with the mounted routes (exported `apiMounts`), so a new endpoint without a spec entry fails CI.
+
+### Phase 7 (partial)
+- Not migrated on purpose: the dev-only `console` notification channel and the console email fallback (they print message bodies by design); `Backend/scripts/*` keep `console` for CLI output.
+- Pending: job logging in workers (T7.05), AI-Service JSON logs with propagated request id (T7.06), `GET /api/super-admin/system-health` (T7.07), runbook (T7.08).
+
+### Open observations (not part of the plan, need your attention)
+- Six tracked files under `assets/` (banner and screenshots) are deleted in the working tree. I did not touch them and have not staged them; please check whether that is intentional.
+
 ---
 
 ## Commit progress
@@ -112,5 +124,7 @@ Each phase records what ran, what passed and what could not be verified.
 | 3 | 14 |
 | 4 | 5 |
 | 5 | 15 |
+| 6 | 8 |
+| 7 | 5 |
 
-Running total: **77** (target ≥ 50)
+Running total: **90** (target ≥ 50)

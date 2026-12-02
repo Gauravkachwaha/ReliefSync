@@ -1,4 +1,5 @@
 import { AppError, ERROR_CODES, codeForStatus } from "../utils/AppError.js";
+import { logger } from "../utils/logger.js";
 
 // Converts the many error shapes the stack can throw into one
 // { status, code, message, errors? } description. Anything unrecognised is an
@@ -76,9 +77,9 @@ const errorMiddleware = (err, req, res, next) => {
 
   const described = describeError(err);
 
-  // Full detail stays in the server log only.
+  // Full detail stays in the server log only, tagged with the request id.
   if (described.status >= 500) {
-    console.error(err?.stack || err);
+    (req.log || logger).error({ err, requestId: req.id }, "request failed");
   }
 
   const body = {

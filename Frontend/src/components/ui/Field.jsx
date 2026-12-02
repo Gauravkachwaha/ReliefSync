@@ -1,23 +1,80 @@
-import React from "react";
+import React, { Children, cloneElement, isValidElement, useId } from "react";
 
 const inputBase =
-  "w-full rounded-lg border border-border bg-surface-input px-3.5 py-2.5 text-sm text-text placeholder:text-text-dim transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full min-h-11 rounded-md border border-border-strong bg-surface px-3.5 py-2.5 text-[0.9375rem] text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-ink-secondary focus:outline-none focus-visible:border-accent-600 focus-visible:ring-2 focus-visible:ring-accent-600/30 aria-[invalid=true]:border-critical aria-[invalid=true]:focus-visible:ring-critical/30 disabled:bg-surface-subtle disabled:text-ink-muted disabled:cursor-not-allowed";
 
-export function Label({ children }) {
+export function Label({ children, htmlFor, required, className = "" }) {
   return (
-    <label className="block text-xs font-bold uppercase tracking-wide text-text-secondary mb-1.5">
+    <label htmlFor={htmlFor} className={`block text-sm font-medium text-ink ${className}`}>
       {children}
+      {required && (
+        <span aria-hidden="true" className="text-critical ml-0.5">
+          *
+        </span>
+      )}
     </label>
   );
 }
 
-export function FieldGroup({ label, hint, error, children }) {
+const isControl = (child) => isValidElement(child) && [Input, Textarea, Select].includes(child.type);
+
+/**
+ * Wraps one control with its label, hint and error and wires them together:
+ * the label targets the control, and the control points at the hint/error
+ * through aria-describedby and is flagged aria-invalid.
+ */
+export function FieldGroup({ label, hint, error, children, className = "" }) {
+  const uid = useId();
+  const controlId = `${uid}-control`;
+  const hintId = `${uid}-hint`;
+  const errorId = `${uid}-error`;
+  const only = Children.count(children) === 1 ? Children.toArray(children)[0] : null;
+
+  if (!isControl(only)) {
+    // A composite control (a set of buttons, say): label the group instead.
+    return (
+      <div role="group" aria-labelledby={label ? `${uid}-label` : undefined} className={`flex flex-col gap-1.5 ${className}`}>
+        {label && (
+          <span id={`${uid}-label`} className="block text-sm font-medium text-ink">
+            {label}
+          </span>
+        )}
+        {children}
+        {hint && !error && <span className="text-xs text-ink-muted">{hint}</span>}
+        {error && (
+          <span role="alert" className="text-xs text-critical">
+            {error}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  const describedBy = [error ? errorId : null, hint ? hintId : null, only.props["aria-describedby"]].filter(Boolean).join(" ") || undefined;
+  const control = cloneElement(only, {
+    id: only.props.id || controlId,
+    "aria-describedby": describedBy,
+    "aria-invalid": error ? true : only.props["aria-invalid"],
+  });
+
   return (
-    <div className="flex flex-col gap-1.5">
-      {label && <Label>{label}</Label>}
-      {children}
-      {hint && !error && <span className="text-[11px] text-text-dim">{hint}</span>}
-      {error && <span className="text-[11px] text-danger">{error}</span>}
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      {label && (
+        <Label htmlFor={only.props.id || controlId} required={only.props.required}>
+          {label}
+        </Label>
+      )}
+      {control}
+      {hint && (
+        <span id={hintId} className="text-xs text-ink-muted">
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} role="alert" className="text-xs text-critical">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
@@ -26,8 +83,8 @@ export function Input({ icon: Icon, className = "", ...props }) {
   if (Icon) {
     return (
       <div className="relative">
-        <Icon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-dim" />
-        <input className={`${inputBase} pl-9 ${className}`} {...props} />
+        <Icon size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+        <input className={`${inputBase} pl-10 ${className}`} {...props} />
       </div>
     );
   }
@@ -35,7 +92,7 @@ export function Input({ icon: Icon, className = "", ...props }) {
 }
 
 export function Textarea({ className = "", ...props }) {
-  return <textarea className={`${inputBase} resize-y min-h-[100px] ${className}`} {...props} />;
+  return <textarea className={`${inputBase} resize-y min-h-[110px] ${className}`} {...props} />;
 }
 
 export function Select({ className = "", children, ...props }) {

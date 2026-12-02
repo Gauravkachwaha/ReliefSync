@@ -1,112 +1,130 @@
 import React, { useState } from "react";
-import { ClipboardList, MapPin, Send } from "lucide-react";
-import { Card, Badge, Button, Spinner, EmptyState, ErrorState, Select, Input } from "../../components/ui";
+import { ClipboardList, MapPin } from "lucide-react";
+import { Button, ConfirmDialog, EmptyState, ErrorState, FieldGroup, ListSkeleton, PageHeader, SegmentedControl, Textarea } from "../../components/ui";
+import { StatusBadge } from "../../components/domain";
 import { useMyAssignments, useUpdateMyAssignmentProgress } from "../../hooks/api/useAssignments";
 import { useToast } from "../../context/ToastContext";
+import { formatDateTime } from "../../utils/format";
 
-export default function VolunteerTasks() {
-  const { data: assignments, isLoading, isError, refetch } = useMyAssignments();
+const PROGRESS_OPTIONS = [
+  { value: "in_progress", label: "Still working" },
+  { value: "completed", label: "Finished" },
+];
 
-  return (
-    <div className="flex flex-col gap-6 animate-fade-up">
-      <div>
-        <h1 className="text-2xl font-semibold">Active Tasks &amp; Field Logs</h1>
-        <p className="text-text-secondary text-sm mt-1">Review assignments and submit progress updates.</p>
-      </div>
-
-      {isLoading ? (
-        <Spinner size="lg" />
-      ) : isError ? (
-        <ErrorState message="Couldn't load your assignments." onRetry={refetch} />
-      ) : !assignments?.length ? (
-        <EmptyState icon={ClipboardList} title="No active tasks" message="You have no active task assignments at this moment." />
-      ) : (
-        <div className="flex flex-col gap-4">
-          {assignments.map((a) => (
-            <AssignmentCard key={a._id} assignment={a} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Owns its own progress-draft state — each card is independent (fixes the
-// shared-state bug where every card's form used to read/write one variable).
-function AssignmentCard({ assignment: a }) {
+// Each card owns its draft, so one task's note never leaks into another's.
+function TaskCard({ assignment: a }) {
   const [status, setStatus] = useState("in_progress");
   const [notes, setNotes] = useState("");
-  const updateProgress = useUpdateMyAssignmentProgress();
+  const [error, setError] = useState("");
+  const [confirmDone, setConfirmDone] = useState(false);
+  const update = useUpdateMyAssignmentProgress();
   const toast = useToast();
 
-  const title =
-    a.complaintId?.aiExtractedData?.summary || a.needId?.title || "Relief Assignment";
+  const title = a.complaintId?.aiExtractedData?.summary || a.needId?.title || "Relief assignment";
+  const finished = ["completed", "cancelled"].includes(a.status);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!notes.trim()) {
-      toast.warning("Add a note", "Describe your progress before submitting.");
-      return;
-    }
+  const save = async () => {
     try {
-      const res = await updateProgress.mutateAsync({ assignmentId: a._id, status, notes });
+      const res = await update.mutateAsync({ assignmentId: a._id, status, notes: notes.trim() });
       if (res.success) {
-        toast.success("Progress logged");
+        toast.success(status === "completed" ? "Task marked finished" : "Progress logged");
         setNotes("");
+        setStatus("in_progress");
       }
     } catch (err) {
-      toast.error("Submission failed", err.message);
+      toast.error("We could not save that", err.message);
+    } finally {
+      setConfirmDone(false);
     }
   };
 
+  const submit = (event) => {
+    event.preventDefault();
+    if (!notes.trim()) {
+      setError("Add a short note about what you did or what you see.");
+      return;
+    }
+    setError("");
+    if (status === "completed") setConfirmDone(true);
+    else save();
+  };
+
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-        <div>
-          <h4 className="font-bold text-sm">{title}</h4>
-          <p className="text-[11px] text-text-dim mt-0.5">Assigned {new Date(a.createdAt).toLocaleDateString()}</p>
-        </div>
-        <Badge status={a.status} />
+    <li className="rounded-lg border border-border bg-surface p-5 shadow-e1">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-base font-semibold font-sans">{title}</h2>
+        <StatusBadge status={a.status} />
       </div>
+      <p className="mt-1 text-xs text-ink-muted">Assigned {formatDateTime(a.createdAt)}</p>
 
       {a.complaintId?.locationHint && (
-        <div className="flex items-center gap-1.5 text-xs text-text-secondary mb-2">
-          <MapPin size={13} className="text-accent" /> {a.complaintId.locationHint}
-        </div>
+        <p className="mt-2 flex items-center gap-1 text-sm text-ink-secondary">
+          <MapPin size={14} aria-hidden="true" /> {a.complaintId.locationHint}
+        </p>
       )}
-      {a.complaintId?.originalText && (
-        <p className="text-xs text-text-dim italic mb-3">"{a.complaintId.originalText}"</p>
-      )}
+      {a.complaintId?.originalText && <p className="mt-2 text-sm text-ink-secondary">{a.complaintId.originalText}</p>}
 
       {a.progressUpdates?.length > 0 && (
-        <div className="flex flex-col gap-2 mb-3 border-t border-border pt-3">
-          <span className="text-[10px] font-bold uppercase text-text-dim">Progress Logs</span>
-          {a.progressUpdates.map((p, i) => (
-            <div key={i} className="flex items-start gap-2 text-xs">
-              <Badge status={p.status} />
-              <span className="text-text-secondary flex-1">{p.message}</span>
-              <span className="text-text-dim">{new Date(p.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-            </div>
-          ))}
+        <div className="mt-4 border-t border-border pt-3">
+          <h3 className="eyebrow mb-2">Progress log</h3>
+          <ul className="flex flex-col gap-2">
+            {a.progressUpdates.map((p, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm">
+                <StatusBadge status={p.status} />
+                <span className="flex-1 text-ink-secondary">{p.message}</span>
+                <span className="font-mono text-xs text-ink-muted">{formatDateTime(p.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
-      {a.status !== "completed" && (
-        <form onSubmit={handleSubmit} className="flex gap-2 pt-3 border-t border-border">
-          <div className="w-40 shrink-0">
-            <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </Select>
-          </div>
-          <div className="flex-1 min-w-0">
-            <Input placeholder="Field progress note…" value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </div>
-          <Button size="icon" variant="secondary" type="submit" loading={updateProgress.isPending}>
-            <Send size={15} />
+      {!finished && (
+        <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+          <SegmentedControl label="Progress" value={status} onChange={setStatus} options={PROGRESS_OPTIONS} />
+          <FieldGroup label="Note" error={error}>
+            <Textarea rows={2} maxLength={1000} placeholder="What have you done, or what do you need?" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </FieldGroup>
+          <Button type="submit" variant="primary" loading={update.isPending}>
+            Log progress
           </Button>
         </form>
       )}
-    </Card>
+
+      <ConfirmDialog
+        isOpen={confirmDone}
+        onClose={() => setConfirmDone(false)}
+        onConfirm={save}
+        title="Mark this task finished?"
+        message="Your NGO will see it as completed and you will be free for new offers."
+        confirmLabel="Mark finished"
+        loading={update.isPending}
+      />
+    </li>
+  );
+}
+
+export default function VolunteerTasks() {
+  const { data, isLoading, isError, error, refetch } = useMyAssignments();
+  const tasks = data || [];
+
+  return (
+    <div>
+      <PageHeader eyebrow="Tasks" title="Your tasks" description="Log what you are doing so your NGO and the people waiting can follow along." />
+
+      {isLoading ? (
+        <ListSkeleton rows={3} />
+      ) : isError ? (
+        <ErrorState message={error?.message || "We could not load your tasks."} onRetry={refetch} />
+      ) : tasks.length === 0 ? (
+        <EmptyState icon={ClipboardList} title="No active tasks" message="Accepted offers appear here as tasks." />
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {tasks.map((a) => (
+            <TaskCard key={a._id} assignment={a} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

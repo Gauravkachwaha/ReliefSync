@@ -342,6 +342,15 @@ export const api = {
         body: JSON.stringify({ availability }),
       });
       return handleResponse(res);
+    },
+    // sms: true records consent to SMS alerts, false withdraws it.
+    updateMyNotificationPreferences: async (sms) => {
+      const res = await apiFetch(`${API_URL}/volunteers/me/notification-preferences`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({ sms }),
+      });
+      return handleResponse(res);
     }
   },
 

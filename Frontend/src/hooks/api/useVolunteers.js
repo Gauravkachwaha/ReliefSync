@@ -50,3 +50,11 @@ export function useUpdateMyAvailability() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["volunteers", "me"] }),
   });
 }
+
+export function useUpdateMyNotificationPreferences() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sms) => api.volunteers.updateMyNotificationPreferences(sms),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["volunteers", "me"] }),
+  });
+}

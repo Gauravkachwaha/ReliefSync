@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Circle, MapPin, MinusCircle } from "lucide-react";
 import { DetailSkeleton, ErrorState, KeyValue, PageHeader, SegmentedControl, StatCard } from "../../components/ui";
 import { StatusBadge } from "../../components/domain";
-import { useMyProfile, useUpdateMyAvailability } from "../../hooks/api/useVolunteers";
+import { useMyProfile, useUpdateMyAvailability, useUpdateMyNotificationPreferences } from "../../hooks/api/useVolunteers";
 import { useMyVolunteerOffers } from "../../hooks/api/useVolunteerOffers";
 import { useMyAssignments } from "../../hooks/api/useAssignments";
 import { useToast } from "../../context/toastState";
@@ -19,6 +19,7 @@ export default function VolunteerHome() {
   const { data: offers } = useMyVolunteerOffers("PENDING");
   const { data: assignments } = useMyAssignments();
   const updateAvailability = useUpdateMyAvailability();
+  const updatePreferences = useUpdateMyNotificationPreferences();
   const toast = useToast();
   // Optimistic: show the choice at once, roll back (with a toast) if the server refuses.
   const [optimistic, setOptimistic] = useState(null);
@@ -94,6 +95,35 @@ export default function VolunteerHome() {
           </Link>
         </section>
       )}
+
+      <section aria-labelledby="alerts-heading" className="rounded-lg border border-border bg-surface p-5">
+        <h2 id="alerts-heading" className="mb-2 text-base font-semibold font-sans">
+          Text message alerts
+        </h2>
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-accent-600"
+            checked={Boolean(profile.notificationPreferences?.sms)}
+            disabled={updatePreferences.isPending || !profile.phone}
+            onChange={async (event) => {
+              const sms = event.target.checked;
+              try {
+                await updatePreferences.mutateAsync(sms);
+                toast.success(sms ? "Text alerts turned on" : "Text alerts turned off");
+              } catch (err) {
+                toast.error("We could not change your alerts", err.message);
+              }
+            }}
+          />
+          <span className="text-sm">
+            <span className="block font-medium text-ink">Send me an SMS when a new case is offered to me</span>
+            <span className="block text-ink-secondary">
+              {profile.phone ? `To ${profile.phone}. You can turn this off at any time.` : "Ask your NGO admin to add your phone number first."}
+            </span>
+          </span>
+        </label>
+      </section>
 
       <section aria-labelledby="profile-heading">
         <h2 id="profile-heading" className="mb-3 text-xl">

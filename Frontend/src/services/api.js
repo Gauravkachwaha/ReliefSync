@@ -202,6 +202,20 @@ export const api = {
     }
   },
 
+  // Live events (server-sent). Returns the raw streaming response; the token is
+  // sent as a header, which EventSource cannot do, and a 401 refreshes once.
+  events: {
+    openStream: async (signal) => {
+      const res = await apiFetch(`${API_URL}/events/stream`, {
+        method: "GET",
+        headers: { ...getHeaders(), Accept: "text/event-stream" },
+        signal,
+      });
+      if (!res.ok || !res.body) throw new ApiError(`Event stream unavailable (${res.status})`, { status: res.status });
+      return res;
+    },
+  },
+
   // NGO Management
   ngo: {
     getProfile: async () => {

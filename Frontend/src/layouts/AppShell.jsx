@@ -7,6 +7,7 @@ import { NavList } from "../components/ui/Sidebar";
 import { BottomTabs } from "../components/ui/BottomTabs";
 import { useAuth } from "../context/authState";
 import { useRouteFocus } from "../hooks/useRouteFocus";
+import { useLiveEvents } from "../hooks/useLiveEvents";
 
 /**
  * Responsive shell shared by the NGO, volunteer and admin areas.
@@ -19,6 +20,8 @@ export default function AppShell({ roleLabel, eyebrow, title, items, bottomTabs 
   const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   useRouteFocus();
+  // Offers and queues update without a manual refresh.
+  useLiveEvents();
 
   return (
     <div className="min-h-screen flex flex-col">

@@ -320,7 +320,8 @@ export const api = {
       const res = await apiFetch(`${API_URL}/volunteer-assignments/${assignmentId}/progress`, {
         method: "PATCH",
         headers: getHeaders(),
-        body: JSON.stringify({ status, notes }),
+        // The backend field is `message`; `notes` was silently ignored.
+        body: JSON.stringify({ status, message: notes }),
       });
       return handleResponse(res);
     }

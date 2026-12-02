@@ -59,7 +59,8 @@ class UserRepository {
           },
         },
       ],
-      { new: true },
+      // Mongoose 9 rejects aggregation-pipeline updates without this flag.
+      { new: true, updatePipeline: true },
     ).populate("ngoId");
   }
 

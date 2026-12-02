@@ -109,7 +109,7 @@ export default function Reports() {
         </div>
       </div>
 
-      <Modal isOpen={!!selectedId} onClose={() => setSelectedId(null)} title={detail?.title || "Report"} maxWidth="max-w-2xl">
+      <Modal isOpen={!!selectedId} onClose={() => setSelectedId(null)} title={detail?.title || "Report"} maxWidth="sm:max-w-2xl">
         {detail && (
           <div className="flex flex-col gap-4">
             <p className="text-[11px] text-text-dim">{fmt(detail.createdAt)} · {detail.reportType}</p>

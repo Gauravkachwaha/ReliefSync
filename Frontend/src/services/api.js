@@ -59,10 +59,39 @@ const getHeaders = () => {
   return headers;
 };
 
+// Thrown for every non-2xx API response. It is still an Error whose message is
+// human-readable, so existing `err.message` handling keeps working. `code` is
+// the stable backend error code and `errors` the field-level problems.
+export class ApiError extends Error {
+  constructor(message, { status, code, errors } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.errors = Array.isArray(errors) ? errors : [];
+  }
+
+  // { "admin.password": "Password must be at least 8 characters", ... }
+  get fieldErrors() {
+    const map = {};
+    for (const item of this.errors) {
+      if (item?.path && !(item.path in map)) map[item.path] = item.message;
+    }
+    return map;
+  }
+}
+
+// Field errors from any caught error (empty object for non-API errors).
+export const getFieldErrors = (error) => (error instanceof ApiError ? error.fieldErrors : {});
+
 const handleResponse = async (response) => {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.message || `Request failed with status ${response.status}`);
+    throw new ApiError(data.message || `Request failed with status ${response.status}`, {
+      status: response.status,
+      code: data.code,
+      errors: data.errors,
+    });
   }
   return data;
 };

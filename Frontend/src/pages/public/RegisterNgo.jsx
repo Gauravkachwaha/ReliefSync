@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Card, FieldGroup, Input, Button } from "../../components/ui";
 import { useRegisterNgo } from "../../hooks/api/useAuthApi";
 import { useToast } from "../../context/ToastContext";
+import { getFieldErrors } from "../../services/api";
 
 const CATEGORIES = [
   { v: "MEDICAL_SUPPORT", l: "Medical Support" },
@@ -27,6 +28,8 @@ export default function RegisterNgo() {
   const [admEmail, setAdmEmail] = useState("");
   const [admPass, setAdmPass] = useState("");
   const [admPhone, setAdmPhone] = useState("");
+  // Field-level problems returned by the API, keyed by path (e.g. "admin.password").
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const register = useRegisterNgo();
   const toast = useToast();
@@ -36,6 +39,7 @@ export default function RegisterNgo() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFieldErrors({});
     if (ngoCats.length === 0) {
       toast.warning("Select a category", "Choose at least one supported category.");
       return;
@@ -58,6 +62,7 @@ export default function RegisterNgo() {
         navigate("/login");
       }
     } catch (err) {
+      setFieldErrors(getFieldErrors(err));
       toast.error("Registration failed", err.message);
     }
   };
@@ -75,18 +80,18 @@ export default function RegisterNgo() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="text-[0.68rem] font-bold uppercase tracking-wide text-accent">Organization Details</div>
 
-          <FieldGroup label="NGO Name">
+          <FieldGroup label="NGO Name" error={fieldErrors["ngo.name"]}>
             <Input required value={ngoName} onChange={(e) => setNgoName(e.target.value)} placeholder="e.g. Red Cross Chapter" />
           </FieldGroup>
           <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="NGO Email">
+            <FieldGroup label="NGO Email" error={fieldErrors["ngo.email"]}>
               <Input type="email" required value={ngoEmail} onChange={(e) => setNgoEmail(e.target.value)} placeholder="support@ngo.org" />
             </FieldGroup>
-            <FieldGroup label="NGO Phone">
+            <FieldGroup label="NGO Phone" error={fieldErrors["ngo.phone"]}>
               <Input type="tel" required value={ngoPhone} onChange={(e) => setNgoPhone(e.target.value)} placeholder="+91XXXXXXXXXX" />
             </FieldGroup>
           </div>
-          <FieldGroup label="Service Areas (comma-separated)">
+          <FieldGroup label="Service Areas (comma-separated)" error={fieldErrors["ngo.serviceAreas"]}>
             <Input required value={ngoAreas} onChange={(e) => setNgoAreas(e.target.value)} placeholder="e.g. Sector 4, Sector 7" />
           </FieldGroup>
           <FieldGroup label="Supported Categories">
@@ -111,24 +116,24 @@ export default function RegisterNgo() {
             </div>
           </FieldGroup>
           <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Max Concurrent Cases">
+            <FieldGroup label="Max Concurrent Cases" error={fieldErrors["ngo.capacityConfig.maxConcurrentCases"]}>
               <Input type="number" min={1} max={500} value={ngoMax} onChange={(e) => setNgoMax(+e.target.value)} />
             </FieldGroup>
-            <FieldGroup label="Response SLA (min)">
+            <FieldGroup label="Response SLA (min)" error={fieldErrors["ngo.responseSlaMinutes"]}>
               <Input type="number" min={5} max={1440} value={ngoSla} onChange={(e) => setNgoSla(+e.target.value)} />
             </FieldGroup>
           </div>
 
           <div className="text-[0.68rem] font-bold uppercase tracking-wide text-accent mt-2">Admin Credentials</div>
-          <FieldGroup label="Admin Name">
+          <FieldGroup label="Admin Name" error={fieldErrors["admin.name"]}>
             <Input required value={admName} onChange={(e) => setAdmName(e.target.value)} placeholder="Full name" />
           </FieldGroup>
-          <FieldGroup label="Admin Email">
+          <FieldGroup label="Admin Email" error={fieldErrors["admin.email"]}>
             <Input type="email" required value={admEmail} onChange={(e) => setAdmEmail(e.target.value)} placeholder="admin@ngo.org" />
           </FieldGroup>
           <div className="grid sm:grid-cols-2 gap-4">
-            <FieldGroup label="Password">
-              <Input type="password" required value={admPass} onChange={(e) => setAdmPass(e.target.value)} placeholder="Min 6 chars" />
+            <FieldGroup label="Password" error={fieldErrors["admin.password"]}>
+              <Input type="password" required value={admPass} onChange={(e) => setAdmPass(e.target.value)} minLength={8} placeholder="Min 8 characters" />
             </FieldGroup>
             <FieldGroup label="Phone">
               <Input type="tel" required value={admPhone} onChange={(e) => setAdmPhone(e.target.value)} placeholder="+91XXXXXXXXXX" />

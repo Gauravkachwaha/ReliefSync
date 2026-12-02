@@ -49,6 +49,12 @@ const volunteerSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Optional base location (GeoJSON point) used to favour nearby volunteers.
+    baseLocation: {
+      type: { type: String, enum: ["Point"] },
+      coordinates: { type: [Number], default: undefined },
+    },
+
     // Keep the old field name so your existing assignment code still works.
     availability: {
       type: String,
@@ -119,6 +125,8 @@ volunteerSchema.index(
 
 // Backs the paginated list filters and the newest-first sort.
 volunteerSchema.index({ ngoId: 1, isActive: 1, createdAt: -1, _id: -1 });
+
+volunteerSchema.index({ baseLocation: "2dsphere" });
 
 const Volunteer = mongoose.model("Volunteer", volunteerSchema);
 

@@ -1,3 +1,4 @@
+import { toPoint } from "../utils/geo.js";
 import bcrypt from "bcryptjs";
 import volunteerRepository from "../repositories/volunteerRepository.js";
 import userRepository from "../repositories/userRepository.js";
@@ -184,7 +185,10 @@ class VolunteerService {
       );
     }
 
+    const baseLocation = volunteerData.baseLocation ? toPoint(volunteerData.baseLocation.latitude, volunteerData.baseLocation.longitude) : undefined;
+
     return await volunteerRepository.create({
+      ...(baseLocation && { baseLocation }),
       name,
       email,
       phone: phone || null,
@@ -399,6 +403,12 @@ class VolunteerService {
       }
 
       sanitizedUpdate.maxActiveAssignments = maxActiveAssignments;
+    }
+
+    if (updateData.baseLocation === null) {
+      sanitizedUpdate.$unset = { baseLocation: 1 };
+    } else if (updateData.baseLocation) {
+      sanitizedUpdate.baseLocation = toPoint(updateData.baseLocation.latitude, updateData.baseLocation.longitude);
     }
 
     if (updateData.isActive !== undefined) {

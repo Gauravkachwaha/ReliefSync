@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { email, idParams, requiredText, secret, stringList, text } from "./common.js";
+import { email, geoPoint, idParams, requiredText, secret, stringList, text } from "./common.js";
 import { paginationQuery } from "../utils/pagination.js";
 import { OFFER_STATUSES } from "./ngo.js";
 
@@ -31,6 +31,7 @@ export const createVolunteerBody = z.object({
   phone: text(30, { label: "phone" }).nullish(),
   skills: stringList(20, 80, "skills").min(1, { error: "Provide at least one volunteer skill" }),
   preferredAreas: stringList(20, 120, "preferredAreas").optional(),
+  baseLocation: geoPoint.nullable().optional(),
   maxActiveAssignments: maxActiveAssignments.optional(),
 });
 
@@ -41,6 +42,8 @@ export const updateVolunteerBody = z
     location: requiredText(150, "location").optional(),
     skills: stringList(20, 80, "skills").min(1, { error: "A volunteer must have at least one skill" }).optional(),
     preferredAreas: stringList(20, 120, "preferredAreas").optional(),
+    // null clears the base location.
+    baseLocation: geoPoint.nullable().optional(),
     availability: lowerEnum(AVAILABILITY, availabilityMessage).optional(),
     verificationStatus: z
       .string({ error: "verificationStatus must be VERIFIED or SUSPENDED" })

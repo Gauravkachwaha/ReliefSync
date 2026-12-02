@@ -404,6 +404,8 @@ The stack is split into 5 deployable pieces: **Frontend** (Vercel), **Backend AP
 
 ## 🔌 API Surface
 
+The full, interactive reference (request bounds, roles, error codes and examples) is served by the backend at **`/api/docs`** (raw spec at `/api/docs/openapi.json`). It is on by default outside production; set `API_DOCS_ENABLED=true` to expose it in production. The spec lives in `Backend/openapi/*.yaml` and a test fails if it drifts from the mounted routes, so update it whenever you add or change an endpoint. The table below is a summary.
+
 All routes are mounted under `/api`. Public routes need no auth; everything else requires a JWT bearer token, and `/super-admin/*` additionally requires the `super_admin` role.
 
 | Group | Examples | Notes |

@@ -13,9 +13,9 @@ c._id; c.status; c.finalSpamDecision; c.category; c.severity; c.classificationPo
 ## 2. Follow it through the collections (all keyed by `complaintId` = the complaint's `_id`)
 | Question | Collection | Look at |
 | :--- | :--- | :--- |
-| What did the AI/rules decide and why? | `agentruns` | `agentName`, `decisionSummary`, timestamps. Spam, duplicate, extraction and classification each log a run |
-| Which NGOs were offered the case, and what happened? | `ngocaseoffers` | `status` (PENDING/ACCEPTED/REJECTED/EXPIRED/CANCELLED), `wave`, `expiresAt` |
-| Which volunteers were offered it? | `volunteeroffers` | `status`, rank, `expiresAt` |
+| What did the AI/rules decide and why? | `agentruns` | `agentType`, `status`, `decisionSummary`, `toolCalls`. Spam, duplicate, extraction and classification each log a run |
+| Which NGOs were offered the case, and what happened? | `ngocaseoffers` | `status` (PENDING/ACCEPTED/REJECTED/EXPIRED/CANCELLED), `dispatchWave`, `expiresAt` |
+| Which volunteers were offered it? | `volunteeroffers` | `status`, `matchScore`, `matchReasons`, `expiresAt` |
 | Who is working on it? | `assignments` | `status`, `progressUpdates` |
 | Was a human asked to step in? | `escalations` | `reason` (`NO_ELIGIBLE_NGO` / `NO_ELIGIBLE_VOLUNTEER`), `status`, `isActive` |
 | Were notifications sent? | `notificationlogs` | `status` (QUEUED/PROCESSING/SENT/FAILED), `channel`, `idempotencyKey`, `bullMqJobId` |

@@ -6,6 +6,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
+import { createDocsRouter, isApiDocsEnabled } from "./docs/docsRouter.js";
 import errorMiddleware from "./middlewares/errorMiddleware.js";
 
 import healthRoutes from "./routes/health.js";
@@ -63,6 +64,12 @@ export const createApp = () => {
   // This lets rate limiting see the original user IP after deployment behind a proxy.
   if (process.env.NODE_ENV === "production") {
     app.set("trust proxy", 1);
+  }
+
+  // Interactive API reference. Mounted before the global helmet so only this
+  // path gets the relaxed policy Swagger UI needs.
+  if (isApiDocsEnabled()) {
+    app.use("/api/docs", createDocsRouter());
   }
 
   // Global middleware

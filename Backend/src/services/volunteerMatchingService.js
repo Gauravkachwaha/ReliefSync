@@ -1,3 +1,4 @@
+import { getSmsConfig } from "../config/smsConfig.js";
 import { getLocationConfig } from "../config/locationConfig.js";
 import { haversineKm, proximity, readPoint } from "../utils/geo.js";
 import complaintRepository from "../repositories/complaintRepository.js";
@@ -75,6 +76,32 @@ class VolunteerMatchingService {
         }),
       ),
     );
+
+    // A short SMS too, only for volunteers who switched SMS on (consent) and
+    // only when the SMS channel is enabled. Its own idempotency key keeps it
+    // independent of the email: neither can duplicate or block the other.
+    if (getSmsConfig().enabled) {
+      const smsResults = await Promise.allSettled(
+        offers
+          .filter(({ volunteer }) => volunteer.phone && volunteer.smsConsentAt && volunteer.notificationPreferences?.sms)
+          .map(({ volunteer, offer }) =>
+            notificationService.createAndQueueNotification({
+              idempotencyKey: `volunteer-case-offer-${offer._id}:sms`,
+              type: "VOLUNTEER_CASE_OFFER_CREATED",
+              recipientType: "VOLUNTEER",
+              recipientUserId: volunteer.userId || null,
+              volunteerId: volunteer._id,
+              complaintId: complaint._id,
+              volunteerOfferId: offer._id,
+              channel: "SMS",
+              subject: `ReliefSync: new case ${complaint.complaintId}`,
+              message: `New ${complaint.severity || ""} case near ${complaint.locationHint || "you"}. Open ReliefSync to accept or decline.`.replace(/\s+/g, " "),
+              payload: { smsText: `${complaint.severity || "New"} case near ${complaint.locationHint || "you"}. Open the app to respond.` },
+            }),
+          ),
+      );
+      results.push(...smsResults);
+    }
 
     for (const result of results) {
       if (result.status === "rejected") {

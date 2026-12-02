@@ -114,6 +114,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/volunteers/me/notification-preferences:
+    patch:
+      tags: [Volunteers]
+      summary: Turn SMS alerts on or off for the signed-in volunteer
+      description: |
+        `sms: true` records consent (`smsConsentAt`); `sms: false` withdraws it. No SMS is ever sent without consent,
+        and only when the SMS channel is enabled on the server. Role volunteer.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sms]
+              properties:
+                sms: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/volunteers/me/availability:
     patch:
       tags: [Volunteers]

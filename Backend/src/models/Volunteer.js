@@ -55,6 +55,16 @@ const volunteerSchema = new mongoose.Schema(
       coordinates: { type: [Number], default: undefined },
     },
 
+    // SMS needs explicit, recorded consent (smsConsentAt); email is unchanged.
+    notificationPreferences: {
+      sms: { type: Boolean, default: false },
+    },
+
+    smsConsentAt: {
+      type: Date,
+      default: null,
+    },
+
     // Keep the old field name so your existing assignment code still works.
     availability: {
       type: String,

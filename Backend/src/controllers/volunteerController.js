@@ -88,6 +88,16 @@ const getVolunteerById = async (req, res) => {
   });
 };
 
+const updateMyNotificationPreferences = async (req, res) => {
+  const volunteer = await volunteerService.updateMyNotificationPreferences(req.user.id, req.user.ngoId, req.body);
+
+  res.json({
+    success: true,
+    message: req.body.sms ? "SMS alerts turned on" : "SMS alerts turned off",
+    data: volunteer,
+  });
+};
+
 const updateVolunteer = async (req, res) => {
   const volunteer = await volunteerService.updateVolunteer(req.params.id, req.user.ngoId, req.body);
 
@@ -105,5 +115,6 @@ export {
   getMyVolunteerProfile,
   getVolunteerById,
   updateMyAvailability,
+  updateMyNotificationPreferences,
   updateVolunteer,
 };

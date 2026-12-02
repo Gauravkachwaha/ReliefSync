@@ -326,6 +326,21 @@ class VolunteerService {
     return updatedVolunteer;
   }
 
+  async updateMyNotificationPreferences(userId, ngoId, { sms }) {
+    const volunteer = await this.getVolunteerByUserId(userId, ngoId);
+
+    const updated = await volunteerRepository.update(volunteer._id, ngoId, {
+      "notificationPreferences.sms": sms,
+      smsConsentAt: sms ? new Date() : null,
+    });
+
+    if (!updated) {
+      throw this.createServiceError("Volunteer not found", 404);
+    }
+
+    return updated;
+  }
+
   async updateVolunteer(id, ngoId, updateData) {
     const volunteer = await this.getVolunteerById(id, ngoId);
 

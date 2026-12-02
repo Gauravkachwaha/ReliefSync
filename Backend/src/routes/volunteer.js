@@ -3,6 +3,7 @@ import protect from "../middlewares/authMiddleware.js";
 import validate from "../middlewares/validate.js";
 import {
   availabilityBody,
+  notificationPreferencesBody,
   createVolunteerBody,
   updateVolunteerBody,
   volunteerListQuery,
@@ -17,6 +18,7 @@ import {
   getMyVolunteerProfile,
   getVolunteerById,
   updateMyAvailability,
+  updateMyNotificationPreferences,
   updateVolunteer,
 } from "../controllers/volunteerController.js";
 
@@ -29,6 +31,12 @@ router.use(requireNgoMembership);
 // Keep the /me routes above "/:id", otherwise "me" would be treated as an ID.
 router.get("/me", requireRole("volunteer"), getMyVolunteerProfile);
 router.patch("/me/availability", requireRole("volunteer"), validate({ body: availabilityBody }), updateMyAvailability);
+router.patch(
+  "/me/notification-preferences",
+  requireRole("volunteer"),
+  validate({ body: notificationPreferencesBody }),
+  updateMyNotificationPreferences,
+);
 
 router.post("/", requireRole("admin"), validate({ body: createVolunteerBody }), createVolunteer);
 

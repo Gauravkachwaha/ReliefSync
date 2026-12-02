@@ -65,6 +65,11 @@ export const availabilityBody = z.object({
   availability: lowerEnum(AVAILABILITY, availabilityMessage),
 });
 
+// Turning SMS on records consent with a timestamp; turning it off withdraws it.
+export const notificationPreferencesBody = z.object({
+  sms: z.boolean({ error: "sms must be true or false" }),
+});
+
 export const volunteerIdParams = idParams("id");
 
 export const volunteerOfferStatusQuery = z.object({

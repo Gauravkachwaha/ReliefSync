@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { idParams } from "./common.js";
+import { geoPoint, idParams } from "./common.js";
 
 export const NGO_CATEGORIES = [
   "MEDICAL_SUPPORT",
@@ -57,8 +57,16 @@ export const responseSlaMinutes = z.coerce
   .min(5, { error: "responseSlaMinutes must be an integer from 5 to 1440" })
   .max(1440, { error: "responseSlaMinutes must be an integer from 5 to 1440" });
 
+export const serviceRadiusKm = z
+  .number({ error: "serviceRadiusKm must be a number from 1 to 500" })
+  .min(1, { error: "serviceRadiusKm must be a number from 1 to 500" })
+  .max(500, { error: "serviceRadiusKm must be a number from 1 to 500" });
+
 export const updateNgoProfileBody = z
   .object({
+    // null clears the service centre.
+    serviceCenter: geoPoint.nullable().optional(),
+    serviceRadiusKm: serviceRadiusKm.optional(),
     supportedCategories: supportedCategories.optional(),
     serviceAreas: serviceAreas.optional(),
     capacityConfig: capacityConfig.optional(),
@@ -66,6 +74,8 @@ export const updateNgoProfileBody = z
   })
   .refine(
     (body) =>
+      body.serviceCenter !== undefined ||
+      body.serviceRadiusKm !== undefined ||
       body.supportedCategories !== undefined ||
       body.serviceAreas !== undefined ||
       body.responseSlaMinutes !== undefined ||

@@ -44,6 +44,20 @@ const ngoSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Optional service centre and radius. Without a centre, matching uses the
+    // text service areas exactly as before.
+    serviceCenter: {
+      type: { type: String, enum: ["Point"] },
+      coordinates: { type: [Number], default: undefined },
+    },
+
+    serviceRadiusKm: {
+      type: Number,
+      min: 1,
+      max: 500,
+      default: null,
+    },
+
     capacityConfig: {
       maxConcurrentCases: {
         type: Number,
@@ -82,6 +96,7 @@ const ngoSchema = new mongoose.Schema(
 
 // Backs the paginated list filters and the newest-first sort.
 ngoSchema.index({ verificationStatus: 1, createdAt: -1, _id: -1 });
+ngoSchema.index({ serviceCenter: "2dsphere" });
 
 const NGO = mongoose.model("NGO", ngoSchema);
 

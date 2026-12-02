@@ -1,3 +1,4 @@
+import { toPoint } from "../utils/geo.js";
 import ngoRepository from "../repositories/ngoRepository.js";
 import ngoCaseOfferService from "../services/ngoCaseOfferService.js";
 import { AppError } from "../utils/AppError.js";
@@ -16,7 +17,7 @@ const getMyNgoProfile = async (req, res) => {
 };
 
 const updateMyNgoProfile = async (req, res) => {
-  const { supportedCategories, serviceAreas, capacityConfig, responseSlaMinutes } = req.body;
+  const { supportedCategories, serviceAreas, capacityConfig, responseSlaMinutes, serviceCenter, serviceRadiusKm } = req.body;
 
   // Dotted keys update one nested field without replacing the whole object.
   const updateData = {};
@@ -24,6 +25,11 @@ const updateMyNgoProfile = async (req, res) => {
   if (supportedCategories !== undefined) updateData.supportedCategories = supportedCategories;
   if (serviceAreas !== undefined) updateData.serviceAreas = serviceAreas;
   if (responseSlaMinutes !== undefined) updateData.responseSlaMinutes = responseSlaMinutes;
+
+  if (serviceRadiusKm !== undefined) updateData.serviceRadiusKm = serviceRadiusKm;
+  // null clears the centre; an object sets it. The radius is kept either way.
+  if (serviceCenter === null) updateData.$unset = { serviceCenter: 1 };
+  else if (serviceCenter) updateData.serviceCenter = toPoint(serviceCenter.latitude, serviceCenter.longitude);
 
   if (capacityConfig?.maxConcurrentCases !== undefined) {
     updateData["capacityConfig.maxConcurrentCases"] = capacityConfig.maxConcurrentCases;

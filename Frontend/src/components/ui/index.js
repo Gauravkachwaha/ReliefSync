@@ -21,3 +21,4 @@ export { default as Timeline } from "./Timeline";
 export { default as KeyValue } from "./KeyValue";
 export { default as CopyField } from "./CopyField";
 export { default as Sheet } from "./Sheet";
+export { BarChart, Sparkline } from "./Charts";

@@ -4,6 +4,7 @@ import ngoImpactService from "../services/ngoImpactService.js";
 import crypto from "crypto";
 import { AppError } from "../utils/AppError.js";
 import { trackingToken } from "../validators/publicComplaint.js";
+import { logger } from "../utils/logger.js";
 
 const submitGuestComplaint = async (req, res) => {
   const { text, locationHint, sourceType } = req.body;
@@ -79,7 +80,7 @@ const submitComplaintFeedback = async (req, res) => {
   // Trigger NGO impact score recalculation if the complaint has an accepted NGO
   if (complaint.acceptedNgoId) {
     ngoImpactService.recalculateNgoImpact(complaint.acceptedNgoId).catch((err) => {
-      console.error("NGO impact recalculation error after feedback:", err.message);
+      logger.error({ err: err.message }, "NGO impact recalculation error after feedback");
     });
   }
 

@@ -1,6 +1,7 @@
 import aiService from "./aiService.js";
 import summaryRepository from "../repositories/summaryRepository.js";
 import crypto from "crypto";
+import { logger } from "../utils/logger.js";
 
 // I am storing generated summaries in memory to avoid repeated FastAPI calls.
 const summaryCache = new Map();
@@ -21,7 +22,7 @@ class SummaryService {
       .digest("hex");
 
     if (summaryCache.has(cacheKey)) {
-      console.log(`✅ Summary cache hit for need ${need._id}`);
+      logger.info(`✅ Summary cache hit for need ${need._id}`);
       return summaryCache.get(cacheKey);
     }
 
@@ -36,11 +37,11 @@ class SummaryService {
 
       summaryCache.set(cacheKey, generatedText);
 
-      console.log(`✅ FastAPI summary generated for need ${need._id}`);
+      logger.info(`✅ FastAPI summary generated for need ${need._id}`);
 
       return generatedText;
     } catch (err) {
-      console.error("❌ FastAPI summary generation failed:", err.message);
+      logger.error({ err: err.message }, "❌ FastAPI summary generation failed");
       throw err;
     }
   }

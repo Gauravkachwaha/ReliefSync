@@ -1,6 +1,7 @@
 import assignmentRepository from "../repositories/assignmentRepository.js";
 import volunteerRepository from "../repositories/volunteerRepository.js";
 import emailService from "./emailService.js";
+import { logger } from "../utils/logger.js";
 
 // "completed" is deliberately absent: only the volunteer can confirm completion.
 const NGO_SETTABLE_STATUSES = ["pending", "assigned", "travelling", "in_progress", "cancelled"];
@@ -22,7 +23,7 @@ class AssignmentService {
         availability: "on_assignment",
       });
     } catch (err) {
-      console.error("Failed to update volunteer status:", err.message);
+      logger.error({ err: err.message }, "Failed to update volunteer status");
     }
 
     // Send email to volunteer
@@ -35,7 +36,7 @@ class AssignmentService {
         );
       }
     } catch (err) {
-      console.error("Failed to send assignment email:", err.message);
+      logger.error({ err: err.message }, "Failed to send assignment email");
     }
 
     return assignment;

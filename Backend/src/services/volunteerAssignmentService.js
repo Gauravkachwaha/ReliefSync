@@ -3,6 +3,7 @@ import complaintRepository from "../repositories/complaintRepository.js";
 import needRepository from "../repositories/needRepository.js";
 import volunteerRepository from "../repositories/volunteerRepository.js";
 import ngoImpactService from "./ngoImpactService.js";
+import { logger } from "../utils/logger.js";
 
 const allowedStatuses = [
   "assigned",
@@ -201,7 +202,7 @@ class VolunteerAssignmentService {
 
         // Recalculate NGO impact score
         ngoImpactService.recalculateNgoImpact(ngoId).catch((err) => {
-          console.error("NGO impact recalculation background error:", err.message);
+          logger.error({ err: err.message }, "NGO impact recalculation background error");
         });
       }
     } else if (updatedAssignment.needId && nextStatus === "completed") {
@@ -218,10 +219,7 @@ class VolunteerAssignmentService {
           "completed",
         );
       } catch (err) {
-        console.error(
-          `Failed to mark Need ${updatedAssignment.needId} completed:`,
-          err.message,
-        );
+        logger.error({ err: err.message }, `Failed to mark Need ${updatedAssignment.needId} completed`);
       }
 
       const updatedVolunteer = await volunteerRepository.update(

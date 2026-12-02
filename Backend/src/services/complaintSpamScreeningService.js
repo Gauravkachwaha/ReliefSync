@@ -1,5 +1,6 @@
 import aiService from "./aiService.js";
 import spamService from "./spamService.js";
+import { logger } from "../utils/logger.js";
 
 const emergencyTerms = [
   "fire",
@@ -253,15 +254,11 @@ class ComplaintSpamScreeningService {
 
       result.ruleFlags = hybridResult.finalFlags;
 
-      console.log(
-        `🧠 Hybrid spam policy → Rule: ${result.ruleSpamDecision}, ML: ${result.mlSpamClassification} (${result.mlSpamProbability}), Final: ${result.finalSpamDecision}`,
-      );
+      logger.info(`🧠 Hybrid spam policy → Rule: ${result.ruleSpamDecision}, ML: ${result.mlSpamClassification} (${result.mlSpamProbability}), Final: ${result.finalSpamDecision}`);
     } catch (error) {
       result.mlSpamStatus = "UNAVAILABLE";
 
-      console.warn(
-        `⚠️ ML spam scoring unavailable. Rules remain active: ${error.message}`,
-      );
+      logger.warn(`⚠️ ML spam scoring unavailable. Rules remain active: ${error.message}`);
     }
 
     return result;

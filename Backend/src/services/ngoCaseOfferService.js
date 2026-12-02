@@ -1,6 +1,7 @@
 import complaintRepository from "../repositories/complaintRepository.js";
 import ngoCaseOfferRepository from "../repositories/ngoCaseOfferRepository.js";
 import volunteerMatchingService from "./volunteerMatchingService.js";
+import { logger } from "../utils/logger.js";
 
 class NgoCaseOfferService {
   createServiceError(message, status) {
@@ -109,10 +110,7 @@ class NgoCaseOfferService {
             claimedComplaint,
           );
       } catch (matchingError) {
-        console.error(
-          `❌ Volunteer matching failed for complaint ${claimedComplaint.complaintId}:`,
-          matchingError.message,
-        );
+        logger.error({ err: matchingError.message }, `❌ Volunteer matching failed for complaint ${claimedComplaint.complaintId}`);
       }
 
       const finalComplaint = volunteerDispatch.complaint || claimedComplaint;
@@ -121,9 +119,7 @@ class NgoCaseOfferService {
         ? `Case offer accepted successfully. ${volunteerDispatch.offers.length} volunteer offer(s) were created.`
         : "Case offer accepted successfully. No eligible logged-in volunteers are available yet.";
 
-      console.log(
-        `✅ NGO ${ngoId} accepted complaint ${claimedComplaint.complaintId}`,
-      );
+      logger.info(`✅ NGO ${ngoId} accepted complaint ${claimedComplaint.complaintId}`);
 
       return {
         offer: acceptedOffer,

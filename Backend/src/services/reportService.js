@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import PDFParser from "pdf2json";
 import aiService from "./aiService.js";
 import needService from "./needService.js";
+import { logger } from "../utils/logger.js";
 
 class ReportService {
   async createTextReport(reportData, ngoId, userId) {
@@ -49,9 +50,9 @@ class ReportService {
       report.status = "processed";
       await report.save();
 
-      console.log(`✅ PDF text extracted for report ${report._id}`);
+      logger.info(`✅ PDF text extracted for report ${report._id}`);
     } catch (extractErr) {
-      console.error("❌ PDF extraction failed:", extractErr.message);
+      logger.error({ err: extractErr.message }, "❌ PDF extraction failed");
       report.status = "raw";
       await report.save();
       return report;
@@ -73,13 +74,13 @@ class ReportService {
       report.aiExtractedData = extractedData;
       await report.save();
 
-      console.log(`✅ AI extraction completed for report ${report._id}`);
+      logger.info(`✅ AI extraction completed for report ${report._id}`);
 
       // Automatically create Need (Phase 7)
       await needService.createNeedFromReport(report);
-      console.log(`✅ Need created automatically for report ${report._id}`);
+      logger.info(`✅ Need created automatically for report ${report._id}`);
     } catch (aiErr) {
-      console.error("❌ AI extraction failed:", aiErr.message);
+      logger.error({ err: aiErr.message }, "❌ AI extraction failed");
     }
 
     return report;

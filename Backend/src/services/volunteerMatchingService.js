@@ -3,6 +3,7 @@ import volunteerRepository from "../repositories/volunteerRepository.js";
 import volunteerOfferRepository from "../repositories/volunteerOfferRepository.js";
 import agentLogService from "./agentLogService.js";
 import notificationService from "./notificationService.js";
+import { logger } from "../utils/logger.js";
 
 const MAX_PENDING_VOLUNTEER_OFFERS = 7;
 const OFFER_BUFFER = 2;
@@ -75,9 +76,7 @@ class VolunteerMatchingService {
 
     for (const result of results) {
       if (result.status === "rejected") {
-        console.warn(
-          `⚠️ Volunteer notification could not be created: ${result.reason?.message || "Unknown error"}`,
-        );
+        logger.warn(`⚠️ Volunteer notification could not be created: ${result.reason?.message || "Unknown error"}`);
       }
     }
   }
@@ -323,9 +322,7 @@ class VolunteerMatchingService {
       });
 
     if (rankedCandidates.length === 0) {
-      console.log(
-        `⚠️ No additional eligible volunteers for complaint ${complaint.complaintId}`,
-      );
+      logger.info(`⚠️ No additional eligible volunteers for complaint ${complaint.complaintId}`);
 
       return {
         dispatched: false,
@@ -402,9 +399,7 @@ class VolunteerMatchingService {
       });
     }
 
-    console.log(
-      `✅ Created ${createdOffers.length} replacement/initial volunteer offer(s) for ${complaint.complaintId}`,
-    );
+    logger.info(`✅ Created ${createdOffers.length} replacement/initial volunteer offer(s) for ${complaint.complaintId}`);
 
     return {
       dispatched: createdOffers.length > 0,

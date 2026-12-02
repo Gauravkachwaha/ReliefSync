@@ -3,6 +3,7 @@ import ngoRepository from "../repositories/ngoRepository.js";
 import aiService from "./aiService.js";
 import crypto from "crypto";
 import emailService from "./emailService.js";
+import { logger } from "../utils/logger.js";
 
 // I am storing calculated priorities so identical reports do not call FastAPI again.
 const priorityCache = new Map();
@@ -21,7 +22,7 @@ class NeedService {
       .digest("hex");
 
     if (priorityCache.has(cacheKey)) {
-      console.log(`✅ Priority cache hit for report ${report._id}`);
+      logger.info(`✅ Priority cache hit for report ${report._id}`);
       return priorityCache.get(cacheKey);
     }
 
@@ -36,16 +37,11 @@ class NeedService {
 
       priorityCache.set(cacheKey, priority);
 
-      console.log(
-        `✅ FastAPI priority calculated for report ${report._id}: ${priority}`,
-      );
+      logger.info(`✅ FastAPI priority calculated for report ${report._id}: ${priority}`);
 
       return priority;
     } catch (err) {
-      console.error(
-        "❌ FastAPI priority failed, using extraction-based fallback:",
-        err.message,
-      );
+      logger.error({ err: err.message }, "❌ FastAPI priority failed, using extraction-based fallback");
 
       const severity = String(
         report.aiExtractedData?.severity ||
@@ -91,10 +87,10 @@ class NeedService {
         if (ngo && ngo.email) {
           await emailService.sendCriticalNeedAlert(need, ngo.email);
 
-          console.log(`🚨 Critical need alert sent to NGO: ${ngo.email}`);
+          logger.info({ ngoId: ngo._id }, "🚨 Critical need alert sent to NGO");
         }
       } catch (err) {
-        console.error("Failed to send critical need alert:", err.message);
+        logger.error({ err: err.message }, "Failed to send critical need alert");
       }
     }
 

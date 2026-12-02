@@ -1,4 +1,5 @@
 import IORedis from "ioredis";
+import { logger } from "../utils/logger.js";
 
 function getBooleanEnv(name, defaultValue = false) {
   const value = process.env[name];
@@ -75,7 +76,7 @@ function createBullMqConnection({ role, maxRetriesPerRequest }) {
   });
 
   connection.on("error", (error) => {
-    console.error(`⚠️ BullMQ ${role} Redis error: ${error.message}`);
+    logger.error(`⚠️ BullMQ ${role} Redis error: ${error.message}`);
   });
 
   return connection;

@@ -2,6 +2,7 @@ import NGO from "../models/NGO.js";
 import Complaint from "../models/Complaint.js";
 import Assignment from "../models/Assignment.js";
 import Volunteer from "../models/Volunteer.js";
+import { logger } from "../utils/logger.js";
 
 class NgoImpactService {
   async recalculateNgoImpact(ngoId) {
@@ -163,15 +164,10 @@ class NgoImpactService {
       ngo.impactBadges = badges;
       await ngo.save();
 
-      console.log(
-        `📈 NGO ${ngo.name} (${ngoId}) impact score recalculated: ${normalizedScore}`
-      );
+      logger.info(`📈 NGO ${ngo.name} (${ngoId}) impact score recalculated: ${normalizedScore}`);
       return ngo;
     } catch (err) {
-      console.error(
-        `❌ Recalculating NGO impact score failed for NGO ${ngoId}:`,
-        err.message
-      );
+      logger.error({ err: err.message }, `❌ Recalculating NGO impact score failed for NGO ${ngoId}`);
       return null;
     }
   }
@@ -182,12 +178,9 @@ class NgoImpactService {
       for (const ngo of ngos) {
         await this.recalculateNgoImpact(ngo._id);
       }
-      console.log("📈 All verified NGOs impact scores recalculated successfully.");
+      logger.info("📈 All verified NGOs impact scores recalculated successfully.");
     } catch (err) {
-      console.error(
-        "❌ Recalculating all NGOs impact scores failed:",
-        err.message
-      );
+      logger.error({ err: err.message }, "❌ Recalculating all NGOs impact scores failed");
     }
   }
 }

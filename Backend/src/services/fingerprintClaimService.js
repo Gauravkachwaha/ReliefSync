@@ -1,4 +1,5 @@
 import aiWorkflowCacheService from "./aiWorkflowCacheService.js";
+import { logger } from "../utils/logger.js";
 
 const CLAIM_NAMESPACE = "dedupe:fingerprint";
 const CLAIM_TTL_SECONDS = 24 * 60 * 60;
@@ -48,9 +49,7 @@ class FingerprintClaimService {
 
       return { redisAvailable: true, wonClaim: false, ownerComplaintId };
     } catch (error) {
-      console.warn(
-        `⚠️ Redis fingerprint claim failed, falling back to DB check: ${error.message}`,
-      );
+      logger.warn(`⚠️ Redis fingerprint claim failed, falling back to DB check: ${error.message}`);
 
       return { redisAvailable: false, wonClaim: false, ownerComplaintId: null };
     }
@@ -70,7 +69,7 @@ class FingerprintClaimService {
         expiration: { type: "EX", value: CLAIM_TTL_SECONDS },
       });
     } catch (error) {
-      console.warn(`⚠️ Redis fingerprint reassign failed: ${error.message}`);
+      logger.warn(`⚠️ Redis fingerprint reassign failed: ${error.message}`);
     }
   }
 
@@ -90,7 +89,7 @@ class FingerprintClaimService {
         arguments: [complaintId],
       });
     } catch (error) {
-      console.warn(`⚠️ Redis fingerprint release failed: ${error.message}`);
+      logger.warn(`⚠️ Redis fingerprint release failed: ${error.message}`);
     }
   }
 }

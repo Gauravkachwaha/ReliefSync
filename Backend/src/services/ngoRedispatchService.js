@@ -5,6 +5,7 @@ import NgoCaseOffer from "../models/NgoCaseOffer.js";
 import { getNgoOfferExpiryConfig } from "../config/ngoOfferExpiryConfig.js";
 import { getNgoRedispatchConfig } from "../config/ngoRedispatchConfig.js";
 import notificationService from "./notificationService.js";
+import { logger } from "../utils/logger.js";
 
 const ROUTABLE_COMPLAINT_STATUSES = ["READY_FOR_ROUTING", "NGOS_NOTIFIED"];
 
@@ -324,9 +325,7 @@ class NgoRedispatchService {
 
     for (const result of results) {
       if (result.status === "rejected") {
-        console.warn(
-          `⚠️ NGO notification could not be created: ${result.reason?.message || "Unknown error"}`,
-        );
+        logger.warn(`⚠️ NGO notification could not be created: ${result.reason?.message || "Unknown error"}`);
       }
     }
   }
@@ -399,9 +398,7 @@ class NgoRedispatchService {
       );
 
       if (rankedNgos.length === 0) {
-        console.log(
-          `⚠️ No remaining eligible NGO found for complaint ${lockedComplaint.complaintId}`,
-        );
+        logger.info(`⚠️ No remaining eligible NGO found for complaint ${lockedComplaint.complaintId}`);
 
         return {
           dispatched: false,
@@ -547,9 +544,7 @@ class NgoRedispatchService {
           .filter(({ offer }) => Boolean(offer)),
       });
 
-      console.log(
-        `📨 NGO wave ${dispatchWave} created for ${updatedComplaint.complaintId}. NGOs=${nextNgoIds.length}, Trigger=${trigger}`,
-      );
+      logger.info(`📨 NGO wave ${dispatchWave} created for ${updatedComplaint.complaintId}. NGOs=${nextNgoIds.length}, Trigger=${trigger}`);
 
       return {
         dispatched: true,

@@ -3,6 +3,7 @@ import complaintRepository from "../repositories/complaintRepository.js";
 import volunteerOfferRepository from "../repositories/volunteerOfferRepository.js";
 import volunteerRepository from "../repositories/volunteerRepository.js";
 import volunteerMatchingService from "./volunteerMatchingService.js";
+import { logger } from "../utils/logger.js";
 
 class VolunteerOfferService {
   createServiceError(message, status = 400) {
@@ -27,10 +28,7 @@ class VolunteerOfferService {
           "OFFER_EXPIRED",
         );
       } catch (error) {
-        console.error(
-          `❌ Re-dispatch failed after offer expiry ${expiredOffer._id}:`,
-          error.message,
-        );
+        logger.error({ err: error.message }, `❌ Re-dispatch failed after offer expiry ${expiredOffer._id}`);
       }
     }
   }
@@ -242,9 +240,7 @@ class VolunteerOfferService {
         );
       }
 
-      console.log(
-        `✅ Volunteer ${volunteer._id} accepted complaint ${updatedComplaint.complaintId}`,
-      );
+      logger.info(`✅ Volunteer ${volunteer._id} accepted complaint ${updatedComplaint.complaintId}`);
 
       return {
         offer: acceptedOffer,

@@ -2,6 +2,7 @@ import NgoCaseOffer from "../models/NgoCaseOffer.js";
 
 import { getNgoOfferExpiryConfig } from "../config/ngoOfferExpiryConfig.js";
 import ngoRedispatchService from "./ngoRedispatchService.js";
+import { logger } from "../utils/logger.js";
 
 class NgoOfferExpiryService {
   getOverdueFilter(now) {
@@ -77,9 +78,7 @@ class NgoOfferExpiryService {
 
       expiredComplaintIds.add(String(expiredOffer.complaintId));
 
-      console.log(
-        `⌛ NGO offer expired: ${expiredOffer._id} for complaint ${expiredOffer.complaintId}`,
-      );
+      logger.info(`⌛ NGO offer expired: ${expiredOffer._id} for complaint ${expiredOffer.complaintId}`);
     }
 
     const redispatchResults = [];
@@ -97,9 +96,7 @@ class NgoOfferExpiryService {
       (result) => result.dispatched,
     ).length;
 
-    console.log(
-      `⏱ NGO offer expiry sweep complete. Checked=${overdueOffers.length}, Expired=${expiredCount}, Redispatched=${redispatchedCount}, Skipped=${skippedCount}`,
-    );
+    logger.info(`⏱ NGO offer expiry sweep complete. Checked=${overdueOffers.length}, Expired=${expiredCount}, Redispatched=${redispatchedCount}, Skipped=${skippedCount}`);
 
     return {
       checkedCount: overdueOffers.length,

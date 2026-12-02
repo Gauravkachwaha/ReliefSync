@@ -9,6 +9,7 @@ import complaintService from "../services/complaintService.js";
 import ngoRedispatchService from "../services/ngoRedispatchService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import { AppError } from "../utils/AppError.js";
+import { logger } from "../utils/logger.js";
 
 const getNgoVerificationQueue = async (req, res) => {
   const ngos = await ngoRepository.findByVerificationStatus(req.validatedQuery.status);
@@ -74,7 +75,7 @@ const resolveSpamReview = async (req, res) => {
   if (decision === "ALLOW") {
     if (!complaint.category) {
       complaintService.processAllowedComplaint(complaint).catch((err) => {
-        console.error("Spam override processing failed:", err.message);
+        logger.error({ err: err.message }, "Spam override processing failed");
       });
     } else {
       ngoRedispatchService
@@ -83,7 +84,7 @@ const resolveSpamReview = async (req, res) => {
           trigger: "INITIAL_ROUTING",
         })
         .catch((err) => {
-          console.error("NGO routing failed after spam override:", err.message);
+          logger.error({ err: err.message }, "NGO routing failed after spam override");
         });
     }
   } else {

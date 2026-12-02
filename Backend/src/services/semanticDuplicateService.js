@@ -1,5 +1,6 @@
 import aiService from "./aiService.js";
 import complaintRepository from "../repositories/complaintRepository.js";
+import { logger } from "../utils/logger.js";
 
 class SemanticDuplicateService {
   getBooleanEnv(name, defaultValue = false) {
@@ -214,9 +215,7 @@ class SemanticDuplicateService {
           bestMatch.similarityScore.toFixed(6),
         );
 
-        console.log(
-          `🔁 Possible semantic duplicate found: ${bestMatch.complaint.complaintId} (${result.semanticDuplicateScore})`,
-        );
+        logger.info(`🔁 Possible semantic duplicate found: ${bestMatch.complaint.complaintId} (${result.semanticDuplicateScore})`);
 
         return result;
       }
@@ -231,9 +230,7 @@ class SemanticDuplicateService {
 
       return result;
     } catch (error) {
-      console.warn(
-        `⚠️ Semantic duplicate detection unavailable: ${error.message}`,
-      );
+      logger.warn(`⚠️ Semantic duplicate detection unavailable: ${error.message}`);
 
       return {
         ...result,

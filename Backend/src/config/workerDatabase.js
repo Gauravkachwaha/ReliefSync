@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { logger } from "../utils/logger.js";
 
 function getMongoUri() {
   const mongoUri =
@@ -20,7 +21,7 @@ export async function connectWorkerDatabase() {
     serverSelectionTimeoutMS: 10000,
   });
 
-  console.log("✅ Background worker connected to MongoDB");
+  logger.info("✅ Background worker connected to MongoDB");
 }
 
 export async function disconnectWorkerDatabase() {
@@ -30,5 +31,5 @@ export async function disconnectWorkerDatabase() {
 
   await mongoose.disconnect();
 
-  console.log("✅ Background worker disconnected from MongoDB");
+  logger.info("✅ Background worker disconnected from MongoDB");
 }

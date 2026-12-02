@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { createClient } from "redis";
+import { logger } from "../utils/logger.js";
 
 class AiWorkflowCacheService {
   constructor() {
@@ -133,16 +134,14 @@ class AiWorkflowCacheService {
 
         this.lastError = null;
 
-        console.log("✅ Backend Redis workflow cache connected");
+        logger.info("✅ Backend Redis workflow cache connected");
 
         return client;
       } catch (error) {
         this.lastError = error.message;
         this.client = null;
 
-        console.warn(
-          "⚠️ Backend Redis cache unavailable. FastAPI calls will continue normally.",
-        );
+        logger.warn("⚠️ Backend Redis cache unavailable. FastAPI calls will continue normally.");
 
         return null;
       } finally {
@@ -203,7 +202,7 @@ class AiWorkflowCacheService {
     const cachedValue = await this.getJson(namespace, payload);
 
     if (cachedValue !== null) {
-      console.log(`⚡ Backend workflow cache hit: ${namespace}`);
+      logger.info(`⚡ Backend workflow cache hit: ${namespace}`);
 
       return cachedValue;
     }
@@ -218,7 +217,7 @@ class AiWorkflowCacheService {
     );
 
     if (cacheWasSaved) {
-      console.log(`💾 Backend workflow result saved: ${namespace}`);
+      logger.info(`💾 Backend workflow result saved: ${namespace}`);
     }
 
     return computedValue;

@@ -20,13 +20,14 @@ import {
   ensureEscalationScheduler,
   getEscalationQueueName,
 } from "../queues/escalationQueue.js";
+import { logger } from "../utils/logger.js";
 
 let worker = null;
 let workerConnection = null;
 let isShuttingDown = false;
 
 async function processEscalationJob(job) {
-  console.log(`🛠 Processing escalation job: ${job.name} (id=${job.id})`);
+  logger.info(`🛠 Processing escalation job: ${job.name} (id=${job.id})`);
 
   if (job.name === "complaints.escalation-sweep") {
     await job.updateProgress(10);
@@ -59,31 +60,24 @@ async function startWorker() {
   });
 
   worker.on("completed", (job, result) => {
-    console.log(
-      `✅ Escalation job completed: ${job.name} (id=${job.id})`,
-      result,
-    );
+    logger.info({ detail: result }, `✅ Escalation job completed: ${job.name} (id=${job.id})`);
   });
 
   worker.on("failed", (job, error) => {
-    console.error(
-      `❌ Escalation job failed: ${job?.name || "unknown"} ` +
-        `(id=${job?.id || "unknown"}) — ${error.message}`,
-    );
+    logger.error(`❌ Escalation job failed: ${job?.name || "unknown"} ` +
+        `(id=${job?.id || "unknown"}) — ${error.message}`);
   });
 
   worker.on("error", (error) => {
-    console.error(`⚠️ Escalation worker error: ${error.message}`);
+    logger.error(`⚠️ Escalation worker error: ${error.message}`);
   });
 
   await worker.waitUntilReady();
 
   await ensureEscalationScheduler();
 
-  console.log(
-    `🚀 ReliefSync escalation worker is running ` +
-      `(queue=${getEscalationQueueName()})`,
-  );
+  logger.info(`🚀 ReliefSync escalation worker is running ` +
+      `(queue=${getEscalationQueueName()})`);
 }
 
 async function shutdown(signal) {
@@ -93,7 +87,7 @@ async function shutdown(signal) {
 
   isShuttingDown = true;
 
-  console.log(`\n🛑 ${signal} received. Closing escalation worker...`);
+  logger.info(`\n🛑 ${signal} received. Closing escalation worker...`);
 
   try {
     if (worker) {
@@ -104,11 +98,11 @@ async function shutdown(signal) {
     await closeBullMqConnection(workerConnection);
     await disconnectWorkerDatabase();
 
-    console.log("✅ Escalation worker stopped safely.");
+    logger.info("✅ Escalation worker stopped safely.");
 
     process.exit(0);
   } catch (error) {
-    console.error(`❌ Escalation worker shutdown failed: ${error.message}`);
+    logger.error(`❌ Escalation worker shutdown failed: ${error.message}`);
 
     process.exit(1);
   }
@@ -118,7 +112,7 @@ process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 
 startWorker().catch(async (error) => {
-  console.error(`❌ Could not start escalation worker: ${error.message}`);
+  logger.error(`❌ Could not start escalation worker: ${error.message}`);
 
   await closeEscalationQueue();
   await closeBullMqConnection(workerConnection);

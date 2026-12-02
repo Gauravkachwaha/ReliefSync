@@ -1,4 +1,5 @@
 import AgentRun from "../models/AgentRun.js";
+import { logger } from "../utils/logger.js";
 
 class AgentLogService {
   async logRun({
@@ -20,10 +21,7 @@ class AgentLogService {
       });
       return run;
     } catch (err) {
-      console.error(
-        `❌ Logging AgentRun failed for type ${agentType}:`,
-        err.message
-      );
+      logger.error({ err: err.message }, `❌ Logging AgentRun failed for type ${agentType}`);
       return null;
     }
   }
@@ -35,7 +33,7 @@ class AgentLogService {
         .sort({ createdAt: -1 })
         .limit(limit);
     } catch (err) {
-      console.error("❌ Fetching AgentRun logs failed:", err.message);
+      logger.error({ err: err.message }, "❌ Fetching AgentRun logs failed");
       return [];
     }
   }

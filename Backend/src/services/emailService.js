@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { logger } from "../utils/logger.js";
 
 let transporter = null;
 
@@ -56,10 +57,10 @@ class EmailService {
         subject,
         text,
       });
-      console.log(`✅ Email sent successfully to ${to}`);
+      logger.info("✅ Email sent successfully");
       return true;
     } catch (err) {
-      console.warn("⚠️ SMTP Email delivery failed:", err.message);
+      logger.warn({ err: err.message }, "⚠️ SMTP Email delivery failed");
 
       if (throwOnFailure) {
         throw err;

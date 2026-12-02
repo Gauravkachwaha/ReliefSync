@@ -10,6 +10,7 @@ import ngoRedispatchService from "./ngoRedispatchService.js";
 import agentLogService from "./agentLogService.js";
 import Complaint from "../models/Complaint.js";
 import { getFingerprintClaimConfig } from "../config/fingerprintClaimConfig.js";
+import { logger } from "../utils/logger.js";
 
 class ComplaintService {
   hashTrackingToken(token) {
@@ -84,9 +85,7 @@ class ComplaintService {
     for (const c of recentComplaints) {
       const similarity = this.getJaccardSimilarity(text, c.originalText);
       if (similarity >= JACCARD_THRESHOLD) {
-        console.log(
-          `🔁 Text-similarity duplicate found: ${c.complaintId} (Jaccard=${similarity.toFixed(3)})`
-        );
+        logger.info(`🔁 Text-similarity duplicate found: ${c.complaintId} (Jaccard=${similarity.toFixed(3)})`);
         return c;
       }
     }
@@ -130,15 +129,11 @@ class ComplaintService {
         mlClassifierShadowMode: result?.shadowMode !== false,
       };
 
-      console.log(
-        `🧠 Classifier shadow result → Category: ${audit.mlPredictedCategory} (${audit.mlCategoryConfidence}), Severity: ${audit.mlPredictedSeverity} (${audit.mlSeverityConfidence})`,
-      );
+      logger.info(`🧠 Classifier shadow result → Category: ${audit.mlPredictedCategory} (${audit.mlCategoryConfidence}), Severity: ${audit.mlPredictedSeverity} (${audit.mlSeverityConfidence})`);
 
       return audit;
     } catch (error) {
-      console.warn(
-        `⚠️ Complaint classifier unavailable. Rule extraction continues: ${error.message}`,
-      );
+      logger.warn(`⚠️ Complaint classifier unavailable. Rule extraction continues: ${error.message}`);
 
       return this.getEmptyClassifierAudit("UNAVAILABLE");
     }
@@ -455,11 +450,7 @@ class ComplaintService {
             updatedComplaint = routingResult.complaint;
           }
         } catch (routingError) {
-          console.error(
-            `❌ NGO routing failed for complaint ${complaint.complaintId}:`,
-            routingError.message,
-            routingError.stack,
-          );
+          logger.error({ detail: [routingError.message, routingError.stack] }, `❌ NGO routing failed for complaint ${complaint.complaintId}`);
         }
       }
 
@@ -467,10 +458,7 @@ class ComplaintService {
     } catch (error) {
       const classifierAudit = await classifierAuditPromise;
 
-      console.error(
-        `❌ AI extraction failed for complaint ${complaint.complaintId}:`,
-        error.message,
-      );
+      logger.error({ err: error.message }, `❌ AI extraction failed for complaint ${complaint.complaintId}`);
 
       // FALLBACK: Even when AI is unavailable, route complaint to all NGOs
       // with a default GENERAL_SUPPORT category so it never gets stuck at PROCESSING.
@@ -503,11 +491,7 @@ class ComplaintService {
           fallbackComplaint = routingResult.complaint;
         }
       } catch (routingError) {
-        console.error(
-          `❌ Fallback NGO routing also failed for complaint ${complaint.complaintId}:`,
-          routingError.message,
-          routingError.stack,
-        );
+        logger.error({ detail: [routingError.message, routingError.stack] }, `❌ Fallback NGO routing also failed for complaint ${complaint.complaintId}`);
       }
 
       return fallbackComplaint;
@@ -593,7 +577,7 @@ class ComplaintService {
             };
           }
         } catch (jaccardError) {
-          console.warn(`⚠️ Jaccard fallback check failed: ${jaccardError.message}`);
+          logger.warn(`⚠️ Jaccard fallback check failed: ${jaccardError.message}`);
         }
       }
     }

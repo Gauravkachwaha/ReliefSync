@@ -2,6 +2,7 @@ import { getBullMqConfig } from "../config/bullmqConfig.js";
 import { getNgoOfferExpiryConfig } from "../config/ngoOfferExpiryConfig.js";
 import { getNotificationRequeueConfig } from "../config/notificationRequeueConfig.js";
 import { getReliefBackgroundQueue } from "../queues/reliefBackgroundQueue.js";
+import { logger } from "../utils/logger.js";
 
 export async function ensureRecurringBackgroundJobs() {
   const queue = getReliefBackgroundQueue();
@@ -51,10 +52,8 @@ export async function ensureRecurringBackgroundJobs() {
     },
   );
 
-  console.log(
-    `⏰ NGO offer expiry scheduler active ` +
-      `(every ${offerExpiryConfig.sweepIntervalMs}ms)`,
-  );
+  logger.info(`⏰ NGO offer expiry scheduler active ` +
+      `(every ${offerExpiryConfig.sweepIntervalMs}ms)`);
 
   await queue.upsertJobScheduler(
     "notification-requeue-sweep-v1",
@@ -72,8 +71,6 @@ export async function ensureRecurringBackgroundJobs() {
     },
   );
 
-  console.log(
-    `⏰ Notification requeue scheduler active ` +
-      `(every ${notificationRequeueConfig.sweepIntervalMs}ms)`,
-  );
+  logger.info(`⏰ Notification requeue scheduler active ` +
+      `(every ${notificationRequeueConfig.sweepIntervalMs}ms)`);
 }

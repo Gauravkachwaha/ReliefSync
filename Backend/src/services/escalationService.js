@@ -5,6 +5,7 @@ import VolunteerOffer from "../models/VolunteerOffer.js";
 
 import notificationService from "./notificationService.js";
 import agentLogService from "./agentLogService.js";
+import { logger } from "../utils/logger.js";
 
 class EscalationService {
   isEnabled() {
@@ -145,9 +146,7 @@ class EscalationService {
       escalation.notificationLogId = notification._id;
       await escalation.save();
     } catch (error) {
-      console.warn(
-        `⚠️ Escalation was created but notification could not be queued: ${error.message}`,
-      );
+      logger.warn(`⚠️ Escalation was created but notification could not be queued: ${error.message}`);
     }
 
     await agentLogService.logRun({
@@ -164,9 +163,7 @@ class EscalationService {
       status: "SUCCESS"
     });
 
-    console.log(
-      `🚨 Escalation created: ${reason} for ${complaint.complaintId}`,
-    );
+    logger.info(`🚨 Escalation created: ${reason} for ${complaint.complaintId}`);
 
     return {
       escalation,
@@ -428,9 +425,7 @@ class EscalationService {
       this.scanVolunteerEscalations(cutoffDate),
     ]);
 
-    console.log(
-      `🚨 Escalation sweep complete. NGO: ${ngoResult.createdCount}/${ngoResult.checkedCount}, Volunteer: ${volunteerResult.createdCount}/${volunteerResult.checkedCount}`,
-    );
+    logger.info(`🚨 Escalation sweep complete. NGO: ${ngoResult.createdCount}/${ngoResult.checkedCount}, Volunteer: ${volunteerResult.createdCount}/${volunteerResult.checkedCount}`);
 
     return {
       enabled: true,

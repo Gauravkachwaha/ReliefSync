@@ -5,6 +5,7 @@ import {
   createBullMqProducerConnection,
   getBullMqConfig,
 } from "../config/bullmqConfig.js";
+import { logger } from "../utils/logger.js";
 
 let reliefBackgroundQueue = null;
 let producerConnection = null;
@@ -53,7 +54,7 @@ export function getReliefBackgroundQueue() {
   });
 
   reliefBackgroundQueue.on("error", (error) => {
-    console.error(`⚠️ BullMQ queue error: ${error.message}`);
+    logger.error(`⚠️ BullMQ queue error: ${error.message}`);
   });
 
   return reliefBackgroundQueue;

@@ -19,13 +19,14 @@ import {
 
 import ngoOfferExpiryService from "../services/ngoOfferExpiryService.js";
 import notificationService from "../services/notificationService.js";
+import { logger } from "../utils/logger.js";
 
 let worker = null;
 let workerConnection = null;
 let isShuttingDown = false;
 
 async function processBackgroundJob(job) {
-  console.log(`🛠 Processing job: ${job.name} (id=${job.id})`);
+  logger.info(`🛠 Processing job: ${job.name} (id=${job.id})`);
 
   if (job.name === "system.health-check") {
     await job.updateProgress(50);
@@ -95,28 +96,24 @@ async function startWorker() {
   });
 
   worker.on("completed", (job, result) => {
-    console.log(`✅ Job completed: ${job.name} (id=${job.id})`, result);
+    logger.info({ detail: result }, `✅ Job completed: ${job.name} (id=${job.id})`);
   });
 
   worker.on("failed", (job, error) => {
-    console.error(
-      `❌ Job failed: ${job?.name || "unknown"} ` +
-        `(id=${job?.id || "unknown"}) — ${error.message}`,
-    );
+    logger.error(`❌ Job failed: ${job?.name || "unknown"} ` +
+        `(id=${job?.id || "unknown"}) — ${error.message}`);
   });
 
   worker.on("error", (error) => {
-    console.error(`⚠️ BullMQ worker error: ${error.message}`);
+    logger.error(`⚠️ BullMQ worker error: ${error.message}`);
   });
 
   await worker.waitUntilReady();
 
   await ensureRecurringBackgroundJobs();
 
-  console.log(
-    `🚀 ReliefSync background worker is running ` +
-      `(queue=${config.queueName}, concurrency=${config.workerConcurrency})`,
-  );
+  logger.info(`🚀 ReliefSync background worker is running ` +
+      `(queue=${config.queueName}, concurrency=${config.workerConcurrency})`);
 }
 
 async function shutdown(signal) {
@@ -126,7 +123,7 @@ async function shutdown(signal) {
 
   isShuttingDown = true;
 
-  console.log(`\n🛑 ${signal} received. Closing worker...`);
+  logger.info(`\n🛑 ${signal} received. Closing worker...`);
 
   try {
     if (worker) {
@@ -139,11 +136,11 @@ async function shutdown(signal) {
 
     await disconnectWorkerDatabase();
 
-    console.log("✅ Background worker stopped safely.");
+    logger.info("✅ Background worker stopped safely.");
 
     process.exit(0);
   } catch (error) {
-    console.error(`❌ Worker shutdown failed: ${error.message}`);
+    logger.error(`❌ Worker shutdown failed: ${error.message}`);
 
     process.exit(1);
   }
@@ -153,7 +150,7 @@ process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
 
 startWorker().catch(async (error) => {
-  console.error(`❌ Could not start background worker: ${error.message}`);
+  logger.error(`❌ Could not start background worker: ${error.message}`);
 
   await closeReliefBackgroundQueue();
   await closeBullMqConnection(workerConnection);

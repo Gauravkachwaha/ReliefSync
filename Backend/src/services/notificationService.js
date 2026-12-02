@@ -3,6 +3,7 @@ import emailService from "./emailService.js";
 
 import { enqueueNotificationDelivery } from "../queues/reliefBackgroundQueue.js";
 import { getNotificationRequeueConfig } from "../config/notificationRequeueConfig.js";
+import { logger } from "../utils/logger.js";
 
 class NotificationService {
   getDefaultChannel() {
@@ -88,9 +89,7 @@ class NotificationService {
         job.id,
       );
     } catch (error) {
-      console.warn(
-        `⚠️ Notification created but could not be queued: ${error.message}`,
-      );
+      logger.warn(`⚠️ Notification created but could not be queued: ${error.message}`);
 
       return await notificationRepository.markQueueError(
         notification._id,
@@ -167,7 +166,7 @@ class NotificationService {
   }
 
   async deliverInAppNotification(notification) {
-    console.log(`📥 In-app notification stored: ${notification.type}`);
+    logger.info(`📥 In-app notification stored: ${notification.type}`);
   }
 
   // Recurring sweep for notifications whose original enqueue attempt threw
@@ -204,15 +203,11 @@ class NotificationService {
       } catch (error) {
         skippedCount += 1;
 
-        console.warn(
-          `⚠️ Stuck notification ${notification._id} could not be requeued: ${error.message}`,
-        );
+        logger.warn(`⚠️ Stuck notification ${notification._id} could not be requeued: ${error.message}`);
       }
     }
 
-    console.log(
-      `🔁 Notification requeue sweep complete. Checked=${stuckNotifications.length}, Requeued=${requeuedCount}, Skipped=${skippedCount}`,
-    );
+    logger.info(`🔁 Notification requeue sweep complete. Checked=${stuckNotifications.length}, Requeued=${requeuedCount}, Skipped=${skippedCount}`);
 
     return {
       checkedCount: stuckNotifications.length,

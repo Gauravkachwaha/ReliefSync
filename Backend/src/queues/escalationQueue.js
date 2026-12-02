@@ -5,6 +5,7 @@ import {
   createBullMqProducerConnection,
   getBullMqConfig,
 } from "../config/bullmqConfig.js";
+import { logger } from "../utils/logger.js";
 
 let escalationQueue = null;
 let producerConnection = null;
@@ -69,7 +70,7 @@ export function getEscalationQueue() {
   });
 
   escalationQueue.on("error", (error) => {
-    console.error(`⚠️ Escalation queue error: ${error.message}`);
+    logger.error(`⚠️ Escalation queue error: ${error.message}`);
   });
 
   return escalationQueue;
@@ -98,9 +99,7 @@ export async function ensureEscalationScheduler() {
     },
   );
 
-  console.log(
-    `⏰ Escalation scheduler active (every ${getSweepIntervalMs()}ms)`,
-  );
+  logger.info(`⏰ Escalation scheduler active (every ${getSweepIntervalMs()}ms)`);
 }
 
 export async function enqueueEscalationSweep({ requestedBy = "manual" } = {}) {

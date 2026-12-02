@@ -1,443 +1,559 @@
 <div align="center">
 
-# 🤝 ReliefSync AI
+# ReliefSync AI
 
-**AI-assisted disaster & community relief coordination — from a public complaint to a dispatched volunteer, with safety-conscious automation the whole way.**
+**From a citizen's first message to a volunteer at the door: AI-assisted relief coordination that stays safe, auditable and human-led.**
 
-[![Status](https://img.shields.io/badge/Status-Active-22c55e?style=for-the-badge)](#)
-[![Node](https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](#)
-[![React](https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](#)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Python%203-005571?style=for-the-badge&logo=fastapi&logoColor=white)](#)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](#)
-[![Redis](https://img.shields.io/badge/Redis-Cache%20%2B%20Queues-DC382D?style=for-the-badge&logo=redis&logoColor=white)](#)
+[![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](#tech-stack)
+[![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express&logoColor=white)](#tech-stack)
+[![React](https://img.shields.io/badge/React-19-20232A?style=flat-square&logo=react&logoColor=61DAFB)](#tech-stack)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.11%2B-005571?style=flat-square&logo=fastapi&logoColor=white)](#tech-stack)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?style=flat-square&logo=mongodb&logoColor=white)](#tech-stack)
+[![Redis](https://img.shields.io/badge/Redis-BullMQ%20%2B%20cache-DC382D?style=flat-square&logo=redis&logoColor=white)](#tech-stack)
+[![Tests](https://img.shields.io/badge/tests-backend%20%C2%B7%20AI%20%C2%B7%20frontend%20%C2%B7%20e2e-2D6B45?style=flat-square)](#testing-and-quality)
 
-[Overview](#-overview) • [Features](#-what-it-does) • [Architecture](#-architecture) • [Lifecycle](#-complaint-lifecycle) • [Tech Stack](#%EF%B8%8F-tech-stack) • [Design](#-design-language) • [Getting Started](#-getting-started) • [Deployment](#%EF%B8%8F-deployment) • [API Surface](#-api-surface) • [Roadmap](#-roadmap)
+[Product tour](#product-tour) · [Features](#key-features) · [Architecture](#architecture) · [Getting started](#getting-started) · [Testing](#testing-and-quality) · [Operations](#operations) · [Deployment](#deployment) · [API](#api-overview)
+
+<img src="docs/screenshots/landing.png" alt="ReliefSync AI public landing page with a 'Report an emergency' call to action and a three-step explanation of how it works" width="100%" />
 
 </div>
 
 ---
 
-> **⚡ Quick start**
-> ```bash
-> git clone <this-repo> && cd ReliefSync-AI
-> # fill in the three .env files (see Getting Started ↓)
-> cd Backend && npm install && node scripts/createDemoData.js && node scripts/createSuperAdmin.js
-> cd ../AI-Service && python -m venv .venv && pip install -r requirements.txt
-> cd ../Frontend && npm install
-> # then run Redis, AI-Service, Backend, and Frontend each in their own terminal
-> ```
-> Full walkthrough (env vars, seeding, run commands) is in [Getting Started](#-getting-started).
+## Contents
+
+1. [Why ReliefSync AI](#why-reliefsync-ai)
+2. [Product tour](#product-tour)
+3. [Key features](#key-features)
+4. [Architecture](#architecture)
+5. [Complaint lifecycle](#complaint-lifecycle)
+6. [Safety, privacy and security](#safety-privacy-and-security)
+7. [Tech stack](#tech-stack)
+8. [Design system](#design-system)
+9. [Repository structure](#repository-structure)
+10. [Getting started](#getting-started)
+11. [Configuration](#configuration)
+12. [Testing and quality](#testing-and-quality)
+13. [Operations](#operations)
+14. [Deployment](#deployment)
+15. [API overview](#api-overview)
+16. [Roadmap](#roadmap)
+17. [Contributing](#contributing)
 
 ---
 
-## 📖 Overview
+## Why ReliefSync AI
 
-During a crisis, reports arrive messy, duplicated, and at volume. **ReliefSync AI** is a backend-first coordination platform that takes raw public complaints — submitted with no login required — and automatically:
+During a flood, a fire or a local crisis, requests for help arrive as messy free text, often in several languages, often duplicated, sometimes spam. Relief organisations lose precious minutes reading, sorting and phoning around.
 
-1. Screens them for spam, with **emergency language always protected from auto-blocking**
-2. Detects duplicates by *meaning*, not just exact text, using multilingual sentence embeddings
-3. Extracts structured fields (category, severity, skills needed) with an LLM-backed extractor that falls back to deterministic rule-based extraction if the LLM call fails
-4. Classifies category and severity with a hybrid of deterministic rules and a zero-shot ML model
-5. Routes the case to **verified NGOs** in waves, with automatic expiry and redispatch if nobody responds
-6. Matches and offers the case to suitable **volunteers** once an NGO accepts
-7. Notifies everyone involved and **escalates to a human coordinator** when automation hits a dead end
+ReliefSync AI takes a plain-language report from anyone, with **no account needed**, and moves it through a careful, automated pipeline:
 
-Every AI decision is conservative by design: models suggest, rules and humans stay in control of anything high-stakes. Every step is logged, so the full lifecycle of a complaint is auditable end to end.
+1. **Screen** it for spam with rules plus a BERT model. Emergency language is **never auto-blocked** by a model.
+2. **Deduplicate** it: exact copies through an atomic Redis claim, reworded ones through multilingual sentence embeddings.
+3. **Extract** the facts (what is needed, how many people, which skills) with an LLM, falling back to deterministic rules if the LLM is unavailable.
+4. **Classify** category and severity by blending rules with a zero-shot model. Severity may be raised automatically but is **never silently lowered**.
+5. **Offer** the case to **verified** NGOs in ranked waves, by type of help, area, distance, capacity and response commitment. If nobody accepts in time, the next wave opens.
+6. **Match** volunteers once an NGO accepts, rank them, and track their progress in the field.
+7. **Notify** everyone through an idempotent outbox (email, in-app, optional SMS) and **escalate** to a human coordinator, with a reason, when automation hits a dead end.
 
-<p align="center">
-  <img src="assets/screenshot-landing.png" alt="Public landing page" width="90%" />
-  <br/><sub>The public landing page — report an emergency or track an existing one, no account required.</sub>
-</p>
+The citizen follows the whole journey with a private tracking token. Every automated decision is logged, so each case can be audited end to end.
 
 ---
 
-## ✨ What It Does
+## Product tour
+
+Four audiences, four experiences, one design system. *All screenshots show demo data from a local seed.*
+
+### For citizens: report and track, no account needed
 
 <table>
 <tr>
-<td width="50%" valign="top">
-
-### 🛡️ Safety-First AI Triage
-- Rule-based spam screening **plus** a pretrained BERT spam classifier
-- Hybrid decision policy — a model alone can never silently block an emergency-sounding report
-- Semantic duplicate detection via `intfloat/multilingual-e5-small` embeddings, catching reworded duplicates exact-match would miss
-- Category & severity classification blending deterministic rules with a multilingual zero-shot classifier; severity can be raised automatically but never silently lowered
-- LLM-backed field extraction (OpenAI, `gpt-4o-mini`) for messy English/Hindi complaint text, with an automatic deterministic-rules fallback if the LLM call fails or is disabled
-
+<td width="62%" valign="top">
+<img src="docs/screenshots/report.png" alt="Report form with a free-text description, an optional landmark field and an opt-in 'Share my current location' control" />
+<p align="center"><sub><b>Report an emergency.</b> Plain language in English or Hindi, an optional landmark, opt-in location sharing with clear consent, and a draft that survives a refresh or a failed send.</sub></p>
 </td>
-<td width="50%" valign="top">
-
-### 🚑 Verified Routing & Matching
-- Only **verified** NGOs are eligible for automatic routing
-- Offers dispatch in ranked waves (category fit, service area, capacity, SLA, reliability) — not a blast to everyone at once
-- Once an NGO accepts, volunteers are ranked and offered the same way
-- Atomic claim logic — two NGOs (or two volunteers) can never grab the same case
-
+<td width="38%" valign="top">
+<img src="docs/screenshots/mobile-landing.png" alt="Landing page on a phone" />
+<p align="center"><sub><b>Built for phones first.</b> Large targets and one clear call to action.</sub></p>
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top">
-
-### ⏱️ Background Reliability
-- BullMQ + Redis workers handle offer expiry, redispatch waves, notification delivery, and escalation sweeps off the request path
-- Redis also caches AI model outputs and workflow calls — and **fails open**, so a Redis outage degrades gracefully instead of breaking submissions
-- Redis also arbitrates exact-duplicate complaints atomically (`SET NX EX`) — two identical submissions arriving at the same instant can't both slip past the fingerprint check, with an automatic fallback to the old database check if Redis is unavailable
-- Idempotent notification outbox — the same event can never fire two duplicate alerts
-
+<td width="62%" valign="top">
+<img src="docs/screenshots/tracking.png" alt="Tracking page with a vertical progress timeline: report received, checked, sent to NGOs, NGO accepted, volunteers being assigned" />
+<p align="center"><sub><b>Track a report.</b> A timeline that mirrors the real case status, in plain words, with the severity and a short summary. Clarification questions can be answered here.</sub></p>
 </td>
-<td width="50%" valign="top">
-
-### 🧭 Full Coordination Loop
-- Secure, tokenized complaint tracking for anonymous citizens (raw token never touches the database — only its hash)
-- Automatic escalation to a human coordinator when automation can't resolve a case on its own — no eligible NGO, an offer nobody accepted before its SLA, a stalled assignment — each with a specific, filterable reason code
-- Short-lived JWT access tokens plus rotated, hashed refresh sessions (HttpOnly cookie) — a stolen access token is worthless within minutes, and replaying a used refresh token is rejected
-- NGO dashboard: case offers, AI volunteer matching, roster management, task allocations, situation reports, routing settings
-- Volunteer portal: availability switch, offers, live per-task progress logging
-- Super Admin console: NGO verification, spam review queue, escalations, and a full AI agent + notification audit trail
-
+<td width="38%" valign="top">
+<img src="docs/screenshots/mobile-tracking.png" alt="Tracking timeline on a phone" />
+<p align="center"><sub>The same timeline on a phone. The private token is sent in a header and never appears in a URL.</sub></p>
 </td>
 </tr>
 </table>
 
 <p align="center">
-  <img src="assets/screenshot-ngo-dashboard.png" alt="NGO dashboard" width="49%" />
-  <img src="assets/screenshot-admin-spam.png" alt="Super admin spam review queue" width="49%" />
-  <br/><sub>Left: an NGO's case-offer dashboard. Right: the Super Admin spam review queue.</sub>
+<img src="docs/screenshots/ngo-directory.png" alt="Directory of verified NGOs with search and a type-of-help filter" width="80%" />
+<br/><sub><b>Verified NGO directory.</b> Search by name or area and filter by type of help. Only organisations verified by the platform team appear.</sub>
 </p>
+
+### For NGO teams: act on what matters first
+
 <p align="center">
-  <img src="assets/screenshot-volunteer-offers.png" alt="Volunteer portal home" width="70%" />
-  <br/><sub>The volunteer portal — availability, live offers, and per-task progress.</sub>
+<img src="docs/screenshots/ngo-overview.png" alt="NGO overview with a 'needs attention' strip, headline numbers and the most urgent waiting offers" width="100%" />
+<br/><sub><b>Overview.</b> A needs-attention strip appears only when something is urgent, followed by headline numbers, the most urgent waiting offers and response-time metrics.</sub>
+</p>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/screenshots/ngo-case-offers.png" alt="Case offers queue sorted by severity with countdown timers and Accept/Reject actions" />
+<p align="center"><sub><b>Case offers.</b> Sorted by severity, then expiry, with a severity rail, live countdowns and one-click accept (reject asks for confirmation).</sub></p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/screenshots/ngo-case-detail.png" alt="Case detail sheet with the full report, type of help, location, staff needed and match score" />
+<p align="center"><sub><b>Case detail.</b> The full report, type of help, location, staff needed and match score, without leaving the queue.</sub></p>
+</td>
+</tr>
+</table>
+
+<p align="center">
+<img src="docs/screenshots/ngo-volunteers.png" alt="Paginated volunteer roster with search, availability filter, workload and reliability" width="80%" />
+<br/><sub><b>Volunteer roster.</b> Paginated and searchable, with availability, workload and reliability at a glance. Registration happens in a side sheet.</sub>
+</p>
+
+### For volunteers: one-tap responses in the field
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/mobile-volunteer-home.png" alt="Volunteer home on a phone with the availability switch and counts of offers and tasks" /><p align="center"><sub><b>Home.</b> Availability switch first, then offers, tasks and optional SMS alerts.</sub></p></td>
+<td width="33%" valign="top"><img src="docs/screenshots/mobile-volunteer-offers.png" alt="Volunteer offers on a phone with severity, countdown and large Accept/Decline buttons" /><p align="center"><sub><b>Offers.</b> Severity, countdown, distance-aware match and two large buttons.</sub></p></td>
+<td width="33%" valign="top"><img src="docs/screenshots/mobile-volunteer-tasks.png" alt="Volunteer tasks on a phone with a progress log and a note field" /><p align="center"><sub><b>Tasks.</b> A progress log the NGO and the citizen can follow.</sub></p></td>
+</tr>
+</table>
+
+### For platform coordinators: oversight without noise
+
+<p align="center">
+<img src="docs/screenshots/admin-analytics.png" alt="Super admin platform overview with headline numbers, NGO network figures and operations metrics with NGO, severity and period filters" width="100%" />
+<br/><sub><b>Platform overview.</b> Headline numbers, the NGO network, response and workload metrics filterable by NGO, severity and period, and a system-health panel for queues, AI latency and error rate.</sub>
+</p>
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/admin-ngo-verification.png" alt="NGO verification queue with pending, verified and rejected tabs" /><p align="center"><sub><b>NGO verification.</b> Only verified NGOs are ever offered cases.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/screenshots/admin-escalations.png" alt="Escalations queue filtered by reason with an urgent case at the top" /><p align="center"><sub><b>Escalations.</b> Cases automation could not place, with a reason and a resolution note.</sub></p></td>
+</tr>
+</table>
+
+<p align="center">
+<img src="docs/screenshots/mobile-ngo-offers.png" alt="NGO case offers on a phone shown as stacked rows" width="30%" />
+<br/><sub>Every operational table turns into a readable stacked list on phones; navigation becomes a drawer.</sub>
 </p>
 
 ---
 
-## 🏗️ Architecture
+## Key features
 
-ReliefSync AI is split into two backend services on purpose: **Express owns every business decision and database write**; the **FastAPI service only returns model scores** over an internal, authenticated API. This keeps AI inference swappable and testable in isolation from routing/dispatch logic.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Safety-first AI triage
+- Rule engine plus a pretrained BERT spam classifier; **a model alone can never block an emergency-sounding report**.
+- Exact duplicates are claimed atomically in Redis (`SET NX EX`), with a database fallback; reworded duplicates are caught by `multilingual-e5` embeddings.
+- LLM field extraction (OpenAI `gpt-4o-mini`) with a deterministic rule-based fallback.
+- Category and severity blend rules with a zero-shot mDeBERTa model. Severity is never silently lowered, and the model's opinion is kept for audit even when rules win.
+
+</td>
+<td width="50%" valign="top">
+
+### Routing and matching
+- Wave-based dispatch to **verified** NGOs only, ranked by type of help, service area, capacity, response commitment and reliability.
+- **Optional location matching**: with opt-in coordinates on both sides, nearer NGOs and volunteers rank higher (haversine, no third-party geocoding). Without coordinates the ranking is exactly the text-based one.
+- Offer expiry and redispatch sweeps run as background jobs; atomic claims mean two NGOs or two volunteers can never take the same case.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Live coordination
+- An authenticated **server-sent event stream** pushes offer, case, assignment and escalation events to the right people only: an NGO sees its own events, a volunteer their own, a coordinator platform events.
+- The app refetches exactly what changed, reconnects with backoff, and falls back to 30-second polling if the stream is unavailable.
+- Redis pub/sub relays events from workers and other API instances.
+
+</td>
+<td width="50%" valign="top">
+
+### Accounts and access
+- Short-lived JWT access tokens plus rotated, hashed refresh sessions in an HttpOnly cookie; replaying a used refresh token is rejected.
+- **Password reset** with hashed, single-use, 30-minute links that never reveal whether an email is registered, and sign the account out everywhere.
+- Optional **email verification** with a gentle in-app reminder.
+- Role-based access (super admin, NGO admin, coordinator, volunteer) enforced on every route, with tenant isolation in every query.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Operations insight
+- NGO and platform **operations metrics**: offer response time (median and 90th percentile), unresolved cases by severity, overdue assignments and failed notifications, with severity and 24 h / 7 d / 30 d filters.
+- A **system-health** view of queue depth, failed jobs, AI latency, stuck notifications and the 5xx rate, with plain-language alerts.
+- A full audit trail of AI agent runs and notification deliveries.
+
+</td>
+<td width="50%" valign="top">
+
+### Notifications
+- An **idempotent outbox**: the same event can never send two alerts, failed deliveries retry, and stuck ones are requeued.
+- Pluggable channels behind one interface: console, in-app, email (SMTP) and **SMS**.
+- SMS only goes to volunteers who opted in (consent is timestamped), with a daily cost cap and provider delivery receipts. A mock provider runs the whole path until a vendor is chosen.
+
+</td>
+</tr>
+</table>
+
+---
+
+## Architecture
+
+**Express owns every business decision and every database write. The FastAPI service only returns scores and extractions.** That boundary keeps AI models swappable and testable in isolation, and keeps safety rules where they can be reviewed.
 
 ```mermaid
 graph TD
-    classDef client fill:#7c3aed,stroke:#6d28d9,stroke-width:2px,color:#fff;
-    classDef server fill:#646cff,stroke:#4d53cc,stroke-width:2px,color:#fff;
-    classDef db fill:#47a248,stroke:#3b853c,stroke-width:2px,color:#fff;
-    classDef ai fill:#ee4c2c,stroke:#c43f24,stroke-width:2px,color:#fff;
-    classDef worker fill:#f59e0b,stroke:#b45309,stroke-width:2px,color:#111;
+    classDef client fill:#FBEEE8,stroke:#B5492F,color:#171612;
+    classDef server fill:#171612,stroke:#171612,color:#FAF9F5;
+    classDef data fill:#E8F3EC,stroke:#2D6B45,color:#171612;
+    classDef ai fill:#EAF1FA,stroke:#2F5E9E,color:#171612;
+    classDef worker fill:#FDF1E2,stroke:#9A4500,color:#171612;
 
-    Public["Public Portal<br/>(Report · Track · NGO Directory)"]:::client
-    NgoApp["NGO Admin App<br/>(Offers · Matching · Roster)"]:::client
-    VolApp["Volunteer App<br/>(Offers · Tasks)"]:::client
-    AdminApp["Super Admin Console<br/>(Verification · Escalations · Audit)"]:::client
+    Citizen["Public site<br/>report · track · NGO directory"]:::client
+    NGO["NGO app<br/>offers · matching · roster · settings"]:::client
+    Vol["Volunteer app<br/>offers · tasks · availability"]:::client
+    Admin["Coordinator console<br/>verification · spam · escalations · health"]:::client
 
-    API["Express API Gateway<br/>(auth, routing, business rules)"]:::server
-    Mongo[("MongoDB<br/>complaints, offers, assignments, logs")]:::db
-    Redis[("Redis<br/>cache + dedupe claims + BullMQ queues")]:::db
-    AI["FastAPI AI Microservice<br/>(spam · embeddings · classification · LLM extraction)"]:::ai
-    Worker["Background Workers<br/>expiry · redispatch · notifications · escalation"]:::worker
+    API["Express 5 API<br/>auth · validation · routing · matching · SSE"]:::server
+    Mongo[("MongoDB<br/>complaints · offers · assignments · audit")]:::data
+    Redis[("Redis<br/>BullMQ queues · AI cache · dedupe claims · event relay")]:::data
+    AI["FastAPI AI service<br/>spam · embeddings · classifier · LLM extraction"]:::ai
+    Workers["BullMQ workers<br/>offer expiry · redispatch · notifications · escalation"]:::worker
 
-    Public -->|Submit / Track| API
-    NgoApp -->|Accept offers, match volunteers| API
-    VolApp -->|Accept offers, log progress| API
-    AdminApp -->|Verify, resolve, audit| API
+    Citizen -->|HTTPS / JSON| API
+    NGO -->|HTTPS / JSON + event stream| API
+    Vol -->|HTTPS / JSON + event stream| API
+    Admin -->|HTTPS / JSON + event stream| API
 
-    API -->|Persist state| Mongo
-    API -->|Internal service key| AI
-    API -->|Cache reads/writes| Redis
-    API -->|Enqueue jobs| Redis
-    Redis -->|Jobs claimed| Worker
-    Worker -->|Status updates| Mongo
+    API -->|all writes| Mongo
+    API -->|X-Service-Key| AI
+    API -->|jobs · cache · pub/sub| Redis
+    Redis -->|jobs| Workers
+    Workers -->|state changes| Mongo
+    Workers -->|events| Redis
 ```
+
+| Component | Responsibility | Runs as |
+| :--- | :--- | :--- |
+| `Frontend/` | React SPA for all four audiences | Static site (Vercel) |
+| `Backend/server.js` | REST API, validation, business rules, event stream | Web service |
+| `Backend/src/workers/reliefBackgroundWorker.js` | Offer expiry, redispatch, notification delivery and requeue, health checks | Background worker |
+| `Backend/src/workers/escalationWorker.js` | Escalation sweeps | Background worker |
+| `AI-Service/` | Spam, embeddings, classification, extraction, summaries | Internal web service |
 
 ---
 
-## 🔄 Complaint Lifecycle
+## Complaint lifecycle
 
-Every complaint is a single document that moves through a strict state machine (`Complaint.status`) — nothing is inferred from side tables, so any admin can look at one record and know exactly where a case stands and why.
+Every complaint is one document moving through a strict state machine (`Complaint.status`). Nothing is inferred from side tables, so anyone can read one record and know exactly where a case stands.
 
 ```mermaid
 stateDiagram-v2
     [*] --> SUBMITTED
     SUBMITTED --> BLOCKED: spam-screened out
-    SUBMITTED --> REVIEW_REQUIRED: borderline spam / policy conflict
+    SUBMITTED --> REVIEW_REQUIRED: borderline spam or policy conflict
     SUBMITTED --> DUPLICATE: matches an existing case
-    SUBMITTED --> PROCESSING: passed spam + duplicate checks
-    PROCESSING --> NEEDS_CLARIFICATION: extractor couldn't fill required fields
-    PROCESSING --> READY_FOR_ROUTING: category + severity resolved
-    READY_FOR_ROUTING --> NGOS_NOTIFIED: wave 1 offers sent to ranked NGOs
-    NGOS_NOTIFIED --> NGOS_NOTIFIED: wave expires, unaccepted → redispatch to next wave
+    SUBMITTED --> PROCESSING: passed spam and duplicate checks
+    PROCESSING --> NEEDS_CLARIFICATION: required facts missing
+    PROCESSING --> READY_FOR_ROUTING: category and severity resolved
+    READY_FOR_ROUTING --> NGOS_NOTIFIED: wave 1 offers sent
+    NGOS_NOTIFIED --> NGOS_NOTIFIED: wave expired, next wave opened
     NGOS_NOTIFIED --> NGO_ACCEPTED: an NGO claims the case
     NGO_ACCEPTED --> VOLUNTEER_MATCHING: ranked volunteer offers sent
-    VOLUNTEER_MATCHING --> PARTIALLY_ASSIGNED: some seats filled
-    VOLUNTEER_MATCHING --> FULLY_ASSIGNED: all seats filled
+    VOLUNTEER_MATCHING --> PARTIALLY_ASSIGNED
+    VOLUNTEER_MATCHING --> FULLY_ASSIGNED
     PARTIALLY_ASSIGNED --> FULLY_ASSIGNED
     FULLY_ASSIGNED --> IN_PROGRESS
     IN_PROGRESS --> RESOLVED
-    NGOS_NOTIFIED --> [*]: no eligible NGO → Escalation(NO_ELIGIBLE_NGO)
-    VOLUNTEER_MATCHING --> [*]: no eligible volunteer → Escalation(NO_ELIGIBLE_VOLUNTEER)
+    NGOS_NOTIFIED --> [*]: no eligible NGO, escalated
+    VOLUNTEER_MATCHING --> [*]: no eligible volunteer, escalated
     SUBMITTED --> REJECTED_AS_SPAM
     PROCESSING --> CANCELLED
 ```
 
-A few mechanics worth calling out, since they're the parts that are easy to get wrong in a dispatch system like this:
+Mechanics that matter in a dispatch system:
 
-- **Offer waves, not a broadcast.** Each `NgoCaseOffer` / `VolunteerOffer` carries a `dispatchWave` number and a `matchScore`. Wave 1 goes only to the top-ranked eligible candidates; if none accept before the SLA, `ngoRedispatchService` / `volunteerMatchingService` opens the next wave against the *next* tier — so a low-capacity NGO ten waves away doesn't get paged before a well-matched one two blocks away has had a chance to respond.
-- **One active escalation per reason.** `Escalation` has a partial unique index on `(complaintId, reason, isActive: true)` — so the redispatch sweep can run repeatedly without ever creating duplicate escalations for the same stuck case.
-- **The classification audit trail is append-only.** `finalCategorySource` / `finalSeveritySource` record whether the *live* category/severity came from `RULE`, `ML`, or a human `MANUAL` override, while the raw `mlPredictedCategory`, `mlCategoryConfidence`, and `classificationPolicyStatus` fields are kept alongside — even when the rule-based value wins — so a reviewer can always see what the model *would have* said.
-- **Guest tracking never stores the raw token.** `guestTrackingTokenHash` is the only thing persisted; the token itself is handed to the citizen once at submission time and never written to the database in plaintext.
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology | Responsibility |
-| :--- | :--- | :--- |
-| **Frontend** | React 19, React Router, TanStack Query, Tailwind CSS v4, Vite | Role-based dashboards (public, NGO, volunteer, super admin) with real URL routing, live data caching, and a warm editorial design system |
-| **Backend API** | Node.js, Express 5, JWT, Mongoose | Auth, business rules, atomic routing/matching logic, all database writes |
-| **AI Microservice** | FastAPI, PyTorch, Hugging Face Transformers, OpenAI API | Spam classification, multilingual duplicate embeddings, zero-shot category/severity classification, LLM-backed field extraction with rule-based fallback |
-| **Data** | MongoDB, Redis | MongoDB for durable state; Redis for model-output caching, atomic exact-duplicate claims, and BullMQ job queues |
-| **Background Jobs** | BullMQ | Offer expiry sweeps, redispatch waves, notification delivery, escalation sweeps |
-| **Notifications** | Nodemailer (SMTP), console/in-app outbox | Idempotent notification log with pluggable channels |
+- **Waves, not broadcasts.** Each offer carries a `dispatchWave` and a `matchScore`. Wave 1 goes only to the best-matched NGOs; the next wave opens only if nobody accepts in time.
+- **Atomic claims.** Accepting an offer is one conditional update. Two simultaneous accepts produce one winner and one clear conflict, and the other NGOs' offers are cancelled.
+- **One active escalation per reason.** A partial unique index on `(complaintId, reason, isActive)` lets sweeps run repeatedly without duplicating escalations.
+- **Append-only classification audit.** The live value records whether it came from a rule, the model or a human, and the model's prediction and confidence are kept even when a rule wins.
 
 ---
 
-## 🎨 Design Language
+## Safety, privacy and security
 
-The UI follows a **warm, editorial design system** — calm and human rather than "emergency-app neon":
-
-- **Three-color discipline**: ivory canvas (`#FAF9F5`), warm ink, and one terracotta accent. Text and buttons use the AA-compliant `accent-600` (`#B5492F`); the brighter `#D97757` is for non-text marks only. Semantic colours (critical, high, medium, success) appear only for severity, status and destructive actions, always with a text label and icon. `node Frontend/scripts/checkContrast.mjs` verifies the pairs.
-- **Typography**: [Fraunces](https://fonts.google.com/specimen/Fraunces) for headings, [IBM Plex Sans](https://www.ibm.com/plex/) (with IBM Plex Sans Devanagari, so Hindi reports render in the same design) for UI and body copy, and IBM Plex Mono for case IDs, tokens and countdowns. All fonts are self-hosted.
-- **Layout**: operational screens are tables and hairline lists with a severity rail, not stacks of cards; one accent action per screen. Navigation is a sidebar on desktop, an icon rail on tablets and a drawer on phones (plus a bottom tab bar for volunteers). Motion is limited to state changes and respects `prefers-reduced-motion`.
-- All tokens live in one place — `Frontend/src/styles/index.css` (`@theme` block) — so the entire palette and type scale can be retuned from a single file.
+| Area | What the platform does |
+| :--- | :--- |
+| **Emergency protection** | A model can never block or downgrade an emergency-sounding report on its own; borderline cases go to human review. |
+| **Anonymous tracking** | Only the SHA-256 hash of the tracking token is stored. The token is sent in a header, never in a URL. |
+| **Location** | Coordinates are opt-in with explicit consent, rounded to about a metre, dropped when the fix is too imprecise, shown only to the accepting NGO and assigned volunteers, and never returned by public tracking. |
+| **Authentication** | 15-minute access tokens, rotated and hashed refresh sessions, single-use password reset links that revoke every session, and no account enumeration. |
+| **Authorization** | Every non-public route checks role and NGO membership; NGO-scoped queries filter by the caller's NGO in the query itself. The event stream applies the same scoping. |
+| **Input** | Every request body, query and parameter is validated with zod: bounded strings and arrays, whitelisted enums, ObjectId checks and no operator injection. |
+| **Abuse limits** | Rate limits on public submission, tracking, login and recovery; daily SMS cap. |
+| **Secrets and logs** | Production refuses to start without distinct JWT secrets. Structured logs redact tokens, passwords and secrets; 5xx responses never leak internals. |
+| **Supply chain** | `npm audit`, `pip-audit`, dependency review and a gitleaks secret scan in CI; Dependabot updates. |
 
 ---
 
-## 📂 Repository Structure
+## Tech stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | React 19, React Router 7, TanStack Query 5, Tailwind CSS 4, Vite, lucide-react, self-hosted Fraunces and IBM Plex fonts |
+| **Backend API** | Node.js 20+ (ESM), Express 5, Mongoose 9, zod 4, jsonwebtoken, bcryptjs, helmet, express-rate-limit, pino, Swagger UI |
+| **Background jobs** | BullMQ 5 on Redis |
+| **AI service** | Python 3.11+, FastAPI, PyTorch, Hugging Face Transformers, sentence-transformers, OpenAI SDK |
+| **Data** | MongoDB (Atlas in production), Redis (Upstash in production) |
+| **Testing** | Vitest, Supertest and mongodb-memory-server (backend); pytest (AI service); Vitest and Testing Library (frontend); Playwright (end to end) |
+| **Tooling** | ESLint, oxlint, ruff, GitHub Actions, Docker and Docker Compose |
+
+---
+
+## Design system
+
+The interface is designed to feel **calm, credible and fast**, like a well-run operations desk rather than an alarm panel.
+
+- **Three-colour discipline:** an ivory canvas, warm ink and one terracotta accent. Severity colours appear only with a text label and an icon, never colour alone.
+- **Accessible by default:** every colour pair meets WCAG AA (`node Frontend/scripts/checkContrast.mjs` verifies 25 pairs), focus is always visible, dialogs trap focus and close on Escape, every input is labelled, and motion respects `prefers-reduced-motion`.
+- **Type with a job:** Fraunces for headings, IBM Plex Sans with IBM Plex Sans Devanagari so Hindi reports render in the same design, and IBM Plex Mono for case IDs, tokens and countdowns.
+- **Ledger, not cards:** operational screens are tables with a severity rail that collapse into stacked lists on phones. Navigation is a sidebar on desktop, an icon rail on tablets and a drawer on phones, plus a bottom tab bar for volunteers.
+- **Every state designed:** loading skeletons that match the final layout, specific empty states, errors with a retry, and toasts that screen readers announce.
+
+All tokens live in one place: the `@theme` block of `Frontend/src/styles/index.css`.
+
+---
+
+## Repository structure
 
 ```
 ReliefSync-AI/
-├── Frontend/                    # React 19 + Vite + Tailwind SPA
-│   └── src/
-│       ├── app/                 # App shell, router, route guards
-│       ├── layouts/             # Public layout + 3 role-based app shells
-│       ├── pages/                # public/ · ngo/ · volunteer/ · admin/
-│       ├── components/ui/       # Design-system primitives (Button, Card, Modal, Toast…)
-│       ├── hooks/api/           # TanStack Query hooks, one file per backend resource
-│       ├── context/             # Auth + Toast providers
-│       └── services/api.js      # Thin fetch client (env-configurable base URL)
-├── Backend/                     # Express REST API
-│   ├── scripts/                 # DB seeders (createDemoData, createSuperAdmin) & diagnostics
-│   └── src/
-│       ├── controllers/ routes/ # HTTP layer
-│       ├── services/            # Business logic (routing, matching, spam policy, escalation…)
-│       ├── repositories/        # Mongoose data access
-│       ├── models/              # Complaint, NGO, Volunteer, Assignment, Escalation…
-│       ├── queues/ workers/     # BullMQ background processing
-│       └── config/              # DB, Redis/BullMQ, offer expiry & redispatch tuning
-├── AI-Service/                  # FastAPI ML microservice
-│   ├── routes/                  # spam_model · embedding_model · complaint_classifier · cache
-│   └── services/                # Model loading, inference, OpenAI extraction/classification, Redis-backed result caching
-└── assets/                      # README media
+├── Frontend/                     React SPA
+│   ├── src/
+│   │   ├── app/                  App, route tree, role guards
+│   │   ├── layouts/              Public layout and the responsive app shell
+│   │   ├── pages/                public/ · ngo/ · volunteer/ · admin/
+│   │   ├── components/ui/        Design-system primitives (DataTable, Sheet, Field, ...)
+│   │   ├── components/domain/    Severity badges, timelines, operations panel, ...
+│   │   ├── hooks/api/            TanStack Query hooks, one file per resource
+│   │   ├── services/api.js       The only HTTP client (refresh single-flight)
+│   │   └── styles/index.css      Design tokens
+│   ├── tests/                    Vitest + Testing Library
+│   └── e2e/                      Playwright smoke tests
+├── Backend/                      Express API and workers
+│   ├── src/
+│   │   ├── routes/ controllers/  HTTP layer
+│   │   ├── validators/           zod request schemas
+│   │   ├── services/             Business rules (routing, matching, events, recovery, ...)
+│   │   ├── repositories/         All database access
+│   │   ├── models/               Mongoose schemas
+│   │   ├── queues/ workers/      BullMQ producers and worker processes
+│   │   └── config/               Environment-driven settings with safe defaults
+│   ├── openapi/                  OpenAPI 3.1 specification (served at /api/docs)
+│   ├── scripts/                  Seeders, backups, load test, diagnostics
+│   └── tests/                    Unit and integration tests
+├── AI-Service/                   FastAPI ML microservice and its tests
+├── docs/                         Runbook, deployment proposal, screenshots
+├── .github/                      CI workflows and Dependabot
+└── docker-compose.yml            Full local stack
 ```
 
 ---
 
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
-`Node.js 20+` · `Python 3.11+` · `MongoDB` · `Redis`
 
-### 1. Environment Variables
+- **Node.js 20+** and **Python 3.11+**
+- **MongoDB** and **Redis**, either local or in Docker
+- Optional: an **OpenAI API key** for LLM extraction (rule-based extraction is used without one) and **SMTP** credentials for real email
 
-<details>
-<summary><b>Backend (<code>Backend/.env</code>)</b></summary>
+### Option A: Docker Compose
 
-```env
-MONGO_URL=mongodb://localhost:27017/reliefsync
-PORT=5000
-NODE_ENV=development
-FRONTEND_URL=http://localhost:5173
-
-JWT_SECRET=your_jwt_secret_key
-# Required in production and must differ from JWT_SECRET (the server refuses to start otherwise)
-JWT_REFRESH_SECRET=your_separate_refresh_token_secret
-
-AI_SERVICE_URL=http://127.0.0.1:8000
-AI_SERVICE_API_KEY=your_internal_fastapi_secret
-AI_SERVICE_TIMEOUT_MS=10000
-
-EMAIL_USER=your_gmail_address@gmail.com
-EMAIL_PASS=your_gmail_app_password
-
-SUPER_ADMIN_NAME=ReliefSync Super Admin
-SUPER_ADMIN_EMAIL=superadmin@example.com
-SUPER_ADMIN_PASSWORD=change_this_before_deployment
-```
-</details>
-
-<details>
-<summary><b>AI Microservice (<code>AI-Service/.env</code>)</b></summary>
-
-```env
-AI_SERVICE_API_KEY=your_internal_fastapi_secret
-SPAM_MODEL_ENABLED=true
-EMBEDDING_MODEL_ENABLED=true
-COMPLAINT_CLASSIFIER_ENABLED=true
-
-# OpenAI-backed extraction + classification (optional — falls back to rule-based extraction if unset/unavailable)
-OPENAI_API_KEY=your_openai_api_key
-OPENAI_MODEL_NAME=gpt-4o-mini
-OPENAI_EXTRACTION_ENABLED=true
-OPENAI_CLASSIFIER_ENABLED=true
-```
-</details>
-
-<details>
-<summary><b>Frontend (<code>Frontend/.env</code>, optional)</b></summary>
-
-```env
-# Only needed when the backend isn't on localhost:5000
-VITE_API_URL=https://your-backend.example.com/api
-```
-</details>
-
-### 2. Install & Seed
+Runs MongoDB, Redis, the AI service, the API and both workers.
 
 ```bash
-# Backend
-cd Backend && npm install
-node scripts/createDemoData.js     # seeds a verified NGO + demo NGO admin + volunteer
-node scripts/createSuperAdmin.js   # seeds the super admin account
-
-# AI microservice
-cd ../AI-Service
-python -m venv .venv && .venv\Scripts\Activate.ps1   # Windows
-# source .venv/bin/activate                            # macOS/Linux
-pip install -r requirements.txt
-
-# Frontend
-cd ../Frontend && npm install
-```
-
-### 3. Run Everything
-
-```bash
-# Terminal 1 — Redis (already running as a service, or via Docker)
-redis-server
-
-# Terminal 2 — AI microservice
-cd AI-Service && uvicorn main:app --reload --port 8000
-
-# Terminal 3 — Backend API
-cd Backend && npm run dev
-
-# Terminal 4 — Frontend
-cd Frontend && npm run dev
-```
-
-Open **http://localhost:5173**. To show one-click demo logins for the NGO admin and volunteer seed accounts, set `VITE_SHOW_DEMO_LOGINS=true` in `Frontend/.env` (they are hidden by default and never include the super admin). Create the super admin with `node scripts/createSuperAdmin.js`.
-
----
-
-## ✅ Testing & CI
-
-```bash
-cd Backend && npm run lint && npm test            # eslint + vitest (in-memory MongoDB, fake Redis/AI)
-cd AI-Service && ruff check . && pytest           # ML libraries are stubbed; no model downloads
-cd Frontend && npm run lint && npm test && npm run build   # oxlint + vitest (jsdom) + production build
-cd Frontend && npm run e2e                        # Playwright smoke tests in system Chrome (needs the API with the demo seed and `npm run dev`)
-```
-
-GitHub Actions (`.github/workflows/`) runs these per project on every push to `main` and every pull request touching that project (`backend.yml`, `ai-service.yml`, `frontend.yml`). `security.yml` adds dependency review (PRs), `npm audit` / `pip-audit` for production dependencies, and a gitleaks secret scan; it also runs weekly. Dependabot (`.github/dependabot.yml`) opens grouped update PRs.
-
-**Branch protection (one-time, in GitHub → Settings → Branches → `main`):** require a pull request, require the status checks `Backend / test`, `AI-Service / test`, `Frontend / build`, `Security / npm-audit`, `Security / gitleaks`, require branches to be up to date, and block force pushes. These settings live in GitHub and cannot be committed to the repository.
-
----
-
-## 🐳 Docker
-
-```bash
-cp .env.compose.example .env            # then fill in the three secrets (openssl rand -hex 32)
-docker compose up --build               # mongo, redis, ai-service, backend (:5000), worker, escalation-worker
+cp .env.compose.example .env        # set JWT_SECRET, JWT_REFRESH_SECRET (different) and AI_SERVICE_API_KEY
+docker compose up --build           # API on http://localhost:5000
 docker compose --profile seed run --rm seed-admin   # create the super admin from SUPER_ADMIN_* in .env
-docker compose --profile seed run --rm seed-demo    # optional demo NGO/volunteer data (local use only)
-cd Frontend && npm run dev              # the SPA runs outside compose on :5173
+docker compose --profile seed run --rm seed-demo    # optional demo NGO, NGO admin and volunteer
+cd Frontend && npm install && npm run dev            # SPA on http://localhost:5173
 ```
 
-- Data lives in the `mongo-data` and `redis-data` volumes, and downloaded model weights in `model-cache`. `docker compose down -v` deletes them.
-- The first AI request downloads the models (several hundred MB); the AI service reports healthy before that, so the first complaint can be slow.
-- The AI service is not published to the host. Check it through the API: `curl localhost:5000/api/health/ai-service`.
-- The stack runs with `NODE_ENV=production`: the server refuses to start unless `JWT_SECRET` and `JWT_REFRESH_SECRET` are set and different. Compose reports a missing variable by name.
-- **Status:** these files were written without Docker available and have not been built or run. Report any build error as a bug.
+- Data persists in the `mongo-data`, `redis-data` and `model-cache` volumes (`docker compose down -v` removes them).
+- The first AI request downloads the models (several hundred MB), so the first report can be slow.
+- The stack runs with `NODE_ENV=production`, so the API refuses to start with missing or identical JWT secrets.
+
+> **Status:** the backend image layout has been reproduced and run outside Docker, but a full `docker compose up --build` has not yet been run in this repository's development environment.
+
+### Option B: run each service yourself
+
+```bash
+# 1. Install
+cd Backend && npm install
+cd ../AI-Service && python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+cd ../Frontend && npm install
+
+# 2. Configure: copy each .env.example to .env and fill it in (see Configuration)
+
+# 3. Seed (needs MongoDB)
+cd Backend && node scripts/createDemoData.js && node scripts/createSuperAdmin.js
+
+# 4. Run, each in its own terminal
+redis-server
+cd AI-Service && uvicorn main:app --reload --port 8000
+cd Backend && npm run dev                  # API on :5000
+cd Backend && npm run worker               # background worker
+cd Backend && npm run escalation-worker    # escalation worker
+cd Frontend && npm run dev                 # SPA on :5173
+```
+
+On Windows, activate the virtual environment with `.venv\Scripts\Activate.ps1`.
+
+### Demo accounts
+
+`createDemoData.js` creates a verified NGO with an NGO admin and a volunteer account; `createSuperAdmin.js` creates the super admin from `SUPER_ADMIN_*`. To show one-click demo logins on the login page during local development, set `VITE_SHOW_DEMO_LOGINS=true` in `Frontend/.env`. They are hidden by default and never include the super admin.
 
 ---
 
-## ☁️ Deployment
+## Configuration
 
-The stack is split into 5 deployable pieces: **Frontend** (Vercel), **Backend API + 2 background workers** (Render), **AI microservice** (Render), **MongoDB** (Atlas), **Redis** (Upstash).
+Every variable is documented, with a safe placeholder, in the matching `.env.example`: [`Backend/.env.example`](Backend/.env.example), [`AI-Service/.env.example`](AI-Service/.env.example) and [`.env.compose.example`](.env.compose.example). The API validates its configuration at startup and prints every problem at once instead of failing on first use.
+
+| Variable | Service | Purpose |
+| :--- | :--- | :--- |
+| `MONGO_URL` | Backend | MongoDB connection string |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | Backend | Token signing; must differ in production |
+| `AI_SERVICE_URL`, `AI_SERVICE_API_KEY` | Backend, AI | Internal AI calls; the key must match on both sides |
+| `FRONTEND_URL` | Backend | CORS allow-list and the base for emailed links (comma-separated) |
+| `BACKEND_REDIS_URL`, `BULLMQ_REDIS_URL` | Backend | Cache, dedupe claims, queues and event relay |
+| `OPENAI_API_KEY` | AI | Optional LLM extraction |
+| `EMAIL_USER`, `EMAIL_PASS` | Backend | SMTP for notifications and recovery links |
+| `NOTIFICATION_SMS_ENABLED`, `NOTIFICATION_SMS_DAILY_CAP` | Backend | Optional SMS channel (off by default) and cost cap |
+| `LOCATION_*` | Backend | Distance weights, radii and the precision threshold for location matching |
+| `DASHBOARD_*` | Backend | Overdue threshold and sample limits for operations metrics |
+| `PUBLIC_SUBMIT_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | Backend | Abuse limits (raise only for load tests) |
+| `API_DOCS_ENABLED` | Backend | Serve `/api/docs` in production |
+| `VITE_API_URL` | Frontend | API base URL when it is not `http://localhost:5000/api` |
+
+---
+
+## Testing and quality
+
+```bash
+cd Backend    && npm run lint && npm test        # ESLint + Vitest (in-memory MongoDB, fake Redis and AI)
+cd AI-Service && ruff check . && pytest          # ML libraries stubbed; no model downloads
+cd Frontend   && npm run lint && npm test && npm run build
+cd Frontend   && npm run e2e                     # Playwright in system Chrome, against a running stack
+```
+
+| Suite | Size | Highlights |
+| :--- | :--- | :--- |
+| Backend | 460+ tests | Refresh rotation and replay, NGO isolation, concurrent offer acceptance, duplicate submissions, redispatch idempotency, emergency-language protection, Redis and AI outages, event-stream scoping, account recovery, location ranking, SMS consent and caps |
+| AI service | 77 tests | Service-key auth, request bounds, cache fail-open, extraction fallback, readiness |
+| Frontend | 68 tests | API client refresh single-flight, route guards, accessible fields, dialogs and tables, report draft recovery, live-event reconnects |
+| End to end | 5 flows × desktop and phone | Report then track, wrong token, NGO login, access control, keyboard and mobile navigation |
+
+GitHub Actions run lint, tests and build for each project on every pull request and push to `main`, plus dependency review, `npm audit`, `pip-audit` and a gitleaks secret scan. An OpenAPI alignment test fails the build if a mounted route is missing from the specification.
+
+---
+
+## Operations
+
+- **Health probes:** `GET /api/health/live` (process up), `GET /api/health/ready` (MongoDB connected) and the AI service's `GET /ready` (no model failed to load). Redis and AI outages deliberately do not take the API out of rotation, because both fail open.
+- **Graceful shutdown:** the API and workers drain in-flight requests and jobs on `SIGTERM`, with a bounded timeout.
+- **Logs:** structured JSON (pino) with a request ID that follows each request into the AI service and background jobs; secrets are redacted.
+- **Backups:** `Backend/scripts/backupMongo.sh` and `restoreMongo.sh` (restoring needs `--confirm`).
+- **Load test:** `Backend/scripts/loadTest.js` measures submission, tracking and readiness throughput.
+
+The [runbook](docs/runbook.md) covers tracing a complaint end to end, probes, backups and load-test baselines.
+
+---
+
+## Deployment
+
+The reference deployment uses five managed pieces: the **frontend** on Vercel, the **API and two workers** on Render, the **AI service** on Render (starter plan or larger, for model memory), **MongoDB Atlas** and **Upstash Redis**.
 
 <details>
 <summary><b>Step-by-step</b></summary>
 
-**1. Data stores (free tier)**
-- [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) → create a free M0 cluster → get the connection string (this is your `MONGO_URL`)
-- [Upstash](https://upstash.com/) → create a free Redis database → get the `rediss://…` connection string (this is your `BACKEND_REDIS_URL` / `REDIS_URL`)
+1. **Data stores.** Create a MongoDB Atlas cluster (your `MONGO_URL`) and an Upstash Redis database (your `BACKEND_REDIS_URL` and `BULLMQ_REDIS_URL`).
+2. **Render services.** From this repository create:
+   - a Web Service for the API (root `Backend/`, `npm install`, `npm start`), with health check path `/api/health/ready`;
+   - two Background Workers (`npm run worker` and `npm run escalation-worker`);
+   - a Web Service for the AI service (root `AI-Service/`, `pip install -r requirements.txt`, `uvicorn main:app --host 0.0.0.0 --port $PORT`), with health check path `/ready`.
 
-**2. Backend + workers + AI service, on Render**
-- Push this repo to GitHub
-- In Render: create 4 services from the repo — a Web Service for `reliefsync-backend` (root `Backend/`, `npm install`, `npm start`), two Background Workers for `reliefsync-worker` (`npm run worker`) and `reliefsync-escalation-worker` (`npm run escalation-worker`), and a Web Service for `reliefsync-ai-service` (root `AI-Service/`, `pip install -r requirements.txt`, `uvicorn main:app --host 0.0.0.0 --port $PORT`)
-- Note: the AI service needs at least the `starter` plan, not free — it loads PyTorch/Transformer models that don't fit in 512MB
-- Fill in each service's env vars from the `.env` templates above: your Atlas `MONGO_URL`, Upstash `BACKEND_REDIS_URL`/`REDIS_URL`, a shared `AI_SERVICE_API_KEY` (make one up, use the same value on both `reliefsync-backend` and `reliefsync-ai-service`), `AI_SERVICE_URL` (the AI service's own `https://reliefsync-ai-service.onrender.com` URL), and SMTP/OpenAI creds if you want real emails and LLM-backed extraction
-- Leave `FRONTEND_URL` blank for now — you'll fill it in after step 3 (until then only localhost origins pass CORS)
-- Set the backend's **Health Check Path** to `/api/health/ready` and the AI service's to `/ready` (see the [runbook](docs/runbook.md#6-health-probes-configure-these-on-the-platform) for probes, backups and load testing)
-
-**3. Frontend, on Vercel**
-- [Vercel](https://vercel.com/new) → Import the same repo
-- Set **Root Directory** to `Frontend`
-- Framework preset: Vite (auto-detected); build command `npm run build`; output `dist`
-- Add an env var `VITE_API_URL` = `https://reliefsync-backend.onrender.com/api` (your actual Render backend URL + `/api`)
-- Deploy — you'll get a `https://your-app.vercel.app` URL
-
-**4. Close the loop**
-- Back in Render, set `reliefsync-backend`'s `FRONTEND_URL` to your Vercel URL (this is what CORS checks against) and redeploy that one service
-- Seed demo data by running `node scripts/createDemoData.js` and `node scripts/createSuperAdmin.js` from a Render Shell on the backend service (or locally, pointed at the Atlas connection string)
+   Set the environment variables from the `.env.example` files, using the same `AI_SERVICE_API_KEY` on the API and the AI service.
+3. **Vercel.** Import the repository with root directory `Frontend`, and set `VITE_API_URL` to your API URL followed by `/api`.
+4. **Close the loop.** Set the API's `FRONTEND_URL` to the Vercel URL and redeploy, then run the seed scripts once against the production database.
 
 </details>
 
+A staged continuous-deployment design, with automatic staging and manually approved production, is proposed in [docs/continuous-deployment.md](docs/continuous-deployment.md).
+
 ---
 
-## 🔌 API Surface
+## API overview
 
-The full, interactive reference (request bounds, roles, error codes and examples) is served by the backend at **`/api/docs`** (raw spec at `/api/docs/openapi.json`). It is on by default outside production; set `API_DOCS_ENABLED=true` to expose it in production. The spec lives in `Backend/openapi/*.yaml` and a test fails if it drifts from the mounted routes, so update it whenever you add or change an endpoint. The table below is a summary.
+The interactive reference is served at **`/api/docs`** (raw specification at `/api/docs/openapi.json`). It is on by default outside production; set `API_DOCS_ENABLED=true` to enable it in production. All routes live under `/api`, and responses use the envelope `{ success, message?, data?, code?, errors? }`.
 
-All routes are mounted under `/api`. Public routes need no auth; everything else requires a JWT bearer token, and `/super-admin/*` additionally requires the `super_admin` role.
-
-| Group | Examples | Notes |
+| Group | Example endpoints | Access |
 | :--- | :--- | :--- |
-| `auth` | `POST /auth/login`, `POST /auth/register-ngo`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email` | NGO self-registration creates the NGO + its first admin in one call. Password reset links are single use, expire in 30 min and sign the account out everywhere; the forgot endpoint never reveals whether an email is registered |
-| `public/complaints` | `POST /public/complaints`, `GET /public/complaints/:id` | Rate-limited, no login; tracking requires the private token |
-| `ngo` | `GET /ngo/case-offers`, `PATCH /ngo/case-offers/:id/respond` | NGO accept/reject drives atomic case claiming |
-| `volunteers` / `volunteer-offers` / `volunteer-assignments` | `PATCH /volunteers/me/availability`, `PATCH /volunteer-offers/:id/respond` | Volunteer self-service + NGO roster management |
-| `matching` / `assignments` | `GET /matching/needs/:id/recommendations` | Skill + location + workload + reliability scored ranking |
-| `super-admin` | `GET /super-admin/spam-queue`, `PATCH /super-admin/escalations/:id/resolve`, `GET /super-admin/system-health`, `GET /super-admin/operations` | Coordinator-only oversight endpoints, queue health and platform-wide operations metrics |
-| `dashboard` | `GET /dashboard/overview`, `GET /dashboard/operations` | NGO-scoped headline counts and response-time, unresolved, overdue and failed-notification metrics (`period`, `severity` filters) |
-| `events` | `GET /events/stream` | Authenticated server-sent events scoped to the caller's NGO, volunteer record or the platform; the SPA refetches on each event |
-| `notifications` | `POST /notifications/sms-status` | SMS delivery receipts, authenticated by a shared secret header; off until configured |
+| `public/complaints` | `POST /public/complaints`, `GET /public/complaints/:id`, `POST /public/complaints/:id/clarify` | Public, rate-limited; tracking needs the private token |
+| `public/ngos` | `GET /public/ngos` | Public |
+| `auth` | `POST /auth/login`, `POST /auth/register-ngo`, `POST /auth/refresh`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email` | Public, rate-limited |
+| `ngo` | `GET /ngo/case-offers`, `PATCH /ngo/case-offers/:id/respond`, `PATCH /ngo/me` | NGO admin and coordinator |
+| `volunteers` | `GET /volunteers`, `PATCH /volunteers/me/availability`, `PATCH /volunteers/me/notification-preferences` | NGO staff and volunteers |
+| `volunteer-offers`, `volunteer-assignments` | `PATCH /volunteer-offers/:id/respond`, `PATCH /volunteer-assignments/:id/progress` | Volunteers |
+| `needs`, `matching`, `assignments`, `reports` | `GET /matching/needs/:id/recommendations`, `PUT /assignments/:id/status`, `POST /reports/text` | NGO staff |
+| `dashboard` | `GET /dashboard/overview`, `GET /dashboard/operations` | NGO staff, own NGO only |
+| `super-admin` | `GET /super-admin/ngos`, `GET /super-admin/spam-queue`, `GET /super-admin/escalations`, `GET /super-admin/operations`, `GET /super-admin/system-health` | Super admin |
+| `events` | `GET /events/stream` | Any signed-in user, scoped to their own NGO, volunteer record or the platform |
+| `health` | `GET /health/live`, `GET /health/ready` | Public |
 
-Optional location: reports may include opt-in coordinates, NGOs a service centre and radius, volunteers a base location. Distance then adds to the ranking; without coordinates the ranking is unchanged. Coordinates never appear on public tracking.
+---
+
+## Roadmap
+
+- [ ] Choose an SMS vendor and connect it behind the existing provider interface (a mock runs today)
+- [ ] Wire the Playwright suite and a Docker Compose stack into CI
+- [ ] Staged continuous deployment with approval gates ([proposal](docs/continuous-deployment.md))
+- [ ] WhatsApp as a further notification channel
+- [ ] Offline-capable public reporting (PWA) for low-connectivity areas
+- [ ] Dedicated vector search (for example pgvector or Qdrant) for duplicate detection at higher volume
+- [ ] Optional mandatory email verification for new NGO administrators
 
 ---
 
-## 🗺️ Roadmap
+## Contributing
 
-- [ ] **Automated test suite** — spam/emergency-protection cases, race conditions on NGO acceptance, redispatch idempotency, concurrent-submission fingerprint claiming, Redis fail-open behavior
-- [ ] **GIS-based matching** — real geospatial distance instead of text-based location matching
-- [ ] **Offline-capable public intake** — PWA support for drafting reports without connectivity
-- [ ] **Vector search engine migration** — move duplicate/similarity search to a dedicated vector store (Qdrant/pgvector) as volume grows
-- [ ] **Additional notification channels** — SMS/WhatsApp providers behind the existing outbox abstraction
+Read [`CLAUDE.md`](CLAUDE.md) before contributing; it is the single source for conventions:
 
----
+- Layering: route → controller → service → repository → model. Controllers never touch models directly.
+- Validate every input, keep tenant isolation in the query, and use atomic conditional updates for state changes.
+- Keep the AI service to scores and extractions only, and never weaken the safety rules above.
+- Small commits in [Conventional Commits](https://www.conventionalcommits.org/) format, for example `fix(routing): skip unverified NGOs in redispatch wave`.
+- Run lint, tests and build for every project you touch, and update the OpenAPI specification for any API change.
+
+No license file has been added to this repository yet.
 
 <div align="center">
-
-Built as a full-stack, AI-assisted systems project — safety-constrained triage, explainable hybrid decisions, and event-driven coordination over a from-scratch relief workflow.
-
+<br/>
+<sub>ReliefSync AI: safety-constrained triage, explainable decisions and event-driven coordination for community and disaster relief.</sub>
 </div>

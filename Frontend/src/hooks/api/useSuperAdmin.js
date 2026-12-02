@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { api } from "../../services/api";
-import { LIVE_QUEUE } from "./queryTiming";
+import { LIVE_QUEUE, SUMMARY } from "./queryTiming";
 
 export function useNgoQueue(status = "PENDING") {
   return useQuery({
@@ -78,6 +78,7 @@ export function useAnalytics() {
   return useQuery({
     queryKey: ["superAdmin", "analytics"],
     queryFn: async () => (await api.superAdmin.getAnalytics()).data,
+    ...SUMMARY,
   });
 }
 

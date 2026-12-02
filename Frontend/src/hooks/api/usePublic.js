@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../../services/api";
+import { REFERENCE } from "./queryTiming";
 
 export function usePublicNgos() {
   return useQuery({
     queryKey: ["public", "ngos"],
     queryFn: async () => (await api.public.getNgos()).data || [],
+    ...REFERENCE,
   });
 }
 

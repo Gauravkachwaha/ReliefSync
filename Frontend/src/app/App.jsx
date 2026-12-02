@@ -9,7 +9,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 15_000,
-      retry: 1,
+      gcTime: 10 * 60_000,
+      // A 4xx will not fix itself on retry; a network blip or 5xx might.
+      retry: (count, error) => count < 1 && !(error?.status >= 400 && error?.status < 500),
       refetchOnWindowFocus: false,
     },
   },

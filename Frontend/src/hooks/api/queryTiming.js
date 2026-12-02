@@ -6,3 +6,16 @@ export const LIVE_QUEUE = {
   staleTime: 10_000,
   refetchIntervalInBackground: false,
 };
+
+// Data that rarely changes (public NGO directory, the signed-in NGO's profile):
+// serve from cache for five minutes. Mutations still invalidate it explicitly.
+export const REFERENCE = {
+  staleTime: 5 * 60_000,
+};
+
+// Dashboard numbers: fresh enough for a glance, refreshed once a minute while visible.
+export const SUMMARY = {
+  staleTime: 30_000,
+  refetchInterval: 60_000,
+  refetchIntervalInBackground: false,
+};

@@ -11,7 +11,7 @@ const isUrl = (value, protocols) => {
 
 // Returns a list of human-readable problems. Values are never included, so the
 // result is safe to log.
-export const validateEnvironment = (env = process.env, { role = "api" } = {}) => {
+export const validateEnvironment = (env = process.env, _options = {}) => {
   const problems = [];
   const production = env.NODE_ENV === "production";
 
@@ -40,10 +40,17 @@ export const validateEnvironment = (env = process.env, { role = "api" } = {}) =>
     }
   }
 
+  // FRONTEND_URL is deliberately optional: the first deploy has no frontend URL
+  // yet (see the README). Without it only localhost origins pass CORS.
+  if (isSet(env.FRONTEND_URL)) {
+    for (const origin of env.FRONTEND_URL.split(",").map((value) => value.trim()).filter(Boolean)) {
+      if (!isUrl(origin, ["http:", "https:"])) problems.push("FRONTEND_URL must be a comma-separated list of http(s) URLs");
+    }
+  }
+
   if (production) {
     if (!isSet(env.AI_SERVICE_URL)) problems.push("AI_SERVICE_URL is required in production");
     if (!isSet(env.AI_SERVICE_API_KEY)) problems.push("AI_SERVICE_API_KEY is required in production");
-    if (role === "api" && !isSet(env.FRONTEND_URL)) problems.push("FRONTEND_URL is required in production (CORS allow-list)");
   }
 
   return problems;

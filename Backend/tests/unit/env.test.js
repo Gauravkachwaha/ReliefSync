@@ -40,14 +40,21 @@ describe("validateEnvironment", () => {
 
     expect(problems.join("\n")).toMatch(/JWT_REFRESH_SECRET must be set/);
     expect(problems).toEqual(
-      expect.arrayContaining(["AI_SERVICE_URL is required in production", "AI_SERVICE_API_KEY is required in production", "FRONTEND_URL is required in production (CORS allow-list)"]),
+      expect.arrayContaining(["AI_SERVICE_URL is required in production", "AI_SERVICE_API_KEY is required in production"],),
     );
   });
 
-  it("does not demand FRONTEND_URL from workers", () => {
-    const { FRONTEND_URL, ...workerEnv } = production;
+  it("allows FRONTEND_URL to be unset so the first deploy can start", () => {
+    const { FRONTEND_URL, ...withoutFrontend } = production;
     void FRONTEND_URL;
-    expect(validateEnvironment(workerEnv, { role: "worker" })).toEqual([]);
+    expect(validateEnvironment(withoutFrontend)).toEqual([]);
+  });
+
+  it("rejects a malformed FRONTEND_URL entry", () => {
+    expect(validateEnvironment({ ...production, FRONTEND_URL: "https://a.example.org, not-a-url" })).toEqual([
+      "FRONTEND_URL must be a comma-separated list of http(s) URLs",
+    ]);
+    expect(validateEnvironment({ ...production, FRONTEND_URL: "https://a.example.org,https://b.example.org" })).toEqual([]);
   });
 
   it("assertEnvironment exits non-zero and logs the problems", () => {

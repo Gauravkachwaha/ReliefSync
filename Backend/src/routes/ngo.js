@@ -8,6 +8,14 @@ import {
   updateMyNgoProfile,
 } from "../controllers/ngoController.js";
 
+import validate from "../middlewares/validate.js";
+import {
+  offerIdParams,
+  offerStatusQuery,
+  respondToOfferBody,
+  updateNgoProfileBody,
+} from "../validators/ngo.js";
+
 const router = express.Router();
 
 router.use(protect);
@@ -16,10 +24,16 @@ router.use(requireRole("admin", "coordinator"));
 
 router.get("/me", getMyNgoProfile);
 
-router.patch("/me", updateMyNgoProfile);
+// Admin-only checks run before validation so other roles always get 403.
+router.patch("/me", requireRole("admin"), validate({ body: updateNgoProfileBody }), updateMyNgoProfile);
 
-router.get("/case-offers", getIncomingCaseOffers);
+router.get("/case-offers", validate({ query: offerStatusQuery }), getIncomingCaseOffers);
 
-router.patch("/case-offers/:offerId/respond", respondToCaseOffer);
+router.patch(
+  "/case-offers/:offerId/respond",
+  requireRole("admin"),
+  validate({ params: offerIdParams, body: respondToOfferBody }),
+  respondToCaseOffer,
+);
 
 export default router;

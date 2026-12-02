@@ -82,6 +82,25 @@ services:
     healthcheck:
       disable: true
 
+  # Seeding is opt-in: `docker compose --profile seed run --rm seed-admin`
+  seed-admin:
+    <<: *backend
+    profiles: ["seed"]
+    restart: "no"
+    command: ["node", "scripts/createSuperAdmin.js"]
+    healthcheck:
+      disable: true
+
+  # Demo NGO, volunteer and sample data. For local evaluation only: it creates
+  # accounts with well-known passwords.
+  seed-demo:
+    <<: *backend
+    profiles: ["seed"]
+    restart: "no"
+    command: ["node", "scripts/createDemoData.js"]
+    healthcheck:
+      disable: true
+
 volumes:
   mongo-data:
   redis-data:

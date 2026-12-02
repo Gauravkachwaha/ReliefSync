@@ -1,8 +1,9 @@
 import React from "react";
 
-export function SegmentedControl({ value, onChange, options, className = "" }) {
+/** Single-choice control (status, mode). Exposed as a radio group for assistive tech. */
+export function SegmentedControl({ value, onChange, options, label, className = "" }) {
   return (
-    <div className={`flex gap-2 ${className}`}>
+    <div role="radiogroup" aria-label={label} className={`flex flex-wrap gap-2 ${className}`}>
       {options.map((opt) => {
         const active = opt.value === value;
         const Icon = opt.icon;
@@ -10,15 +11,15 @@ export function SegmentedControl({ value, onChange, options, className = "" }) {
           <button
             key={opt.value}
             type="button"
+            role="radio"
+            aria-checked={active}
             onClick={() => onChange(opt.value)}
             className={[
-              "flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-pill text-xs font-semibold border transition-all",
-              active
-                ? "bg-text border-transparent text-canvas shadow-sm"
-                : "bg-surface border-border text-text-secondary hover:border-border-hover hover:text-text",
+              "flex-1 min-h-11 sm:min-h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-pill text-sm font-semibold border transition-colors",
+              active ? "bg-ink border-ink text-canvas" : "bg-surface border-border-strong text-ink-secondary hover:text-ink hover:bg-surface-subtle",
             ].join(" ")}
           >
-            {Icon && <Icon size={13} />}
+            {Icon && <Icon size={14} aria-hidden="true" />}
             {opt.label}
           </button>
         );

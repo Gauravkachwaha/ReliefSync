@@ -1,31 +1,26 @@
 import React from "react";
 
-export function Tabs({ value, onChange, options, counts = {} }) {
+/** Filter-style tabs with counts. Rendered as a toolbar of pressed-state buttons. */
+export function Tabs({ value, onChange, options, counts = {}, label = "Filter" }) {
   return (
-    <div className="inline-flex items-center gap-1 p-1 rounded-pill bg-black/5 border border-border">
+    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto items-center gap-1 p-1 rounded-pill bg-surface-subtle border border-border">
       {options.map((opt) => {
         const active = opt.value === value;
         const count = counts[opt.value];
         return (
           <button
             key={opt.value}
+            type="button"
+            aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={[
-              "px-4 py-1.5 rounded-pill text-sm font-semibold transition-colors flex items-center gap-1.5",
-              active
-                ? "bg-text text-canvas shadow-sm"
-                : "text-text-secondary hover:text-text",
+              "min-h-10 px-4 rounded-pill text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5",
+              active ? "bg-ink text-canvas" : "text-ink-secondary hover:text-ink",
             ].join(" ")}
           >
             {opt.label}
             {count !== undefined && (
-              <span
-                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  active ? "bg-white/25" : "bg-black/10 text-text-dim"
-                }`}
-              >
-                {count}
-              </span>
+              <span className={`text-xs px-1.5 rounded-full tabular ${active ? "bg-white/20" : "bg-border text-ink-secondary"}`}>{count}</span>
             )}
           </button>
         );

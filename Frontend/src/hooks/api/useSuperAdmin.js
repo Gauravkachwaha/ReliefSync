@@ -110,6 +110,14 @@ export function useSpamQueuePage(params = {}) {
   return useQuery(pagedQuery(["spam", "page", params], () => api.superAdmin.getSpamReviewQueue(params)));
 }
 
+export function useCorrectClassification() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ complaintId, ...body }) => api.superAdmin.correctClassification(complaintId, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["superAdmin", "escalations"] }),
+  });
+}
+
 export function useEscalationsPage(status = "OPEN", params = {}) {
   return useQuery(pagedQuery(["escalations", "page", status, params], () => api.superAdmin.getEscalations(status, params)));
 }

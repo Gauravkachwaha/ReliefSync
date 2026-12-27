@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { CheckCircle, Siren } from "lucide-react";
 import { Badge, Button, DataTable, EmptyState, ErrorState, FieldGroup, FilterBar, KeyValue, PageHeader, Pagination, Select, Sheet, Tabs, Textarea } from "../../components/ui";
 import { SeverityBadge } from "../../components/domain";
-import { useEscalationsPage, useResolveEscalation } from "../../hooks/api/useSuperAdmin";
+import { useCorrectClassification, useEscalationsPage, useResolveEscalation } from "../../hooks/api/useSuperAdmin";
 import { useToast } from "../../context/toastState";
 import { formatDateTime, relativeTime } from "../../utils/format";
 import { humanizeStatus } from "../../utils/severity";
@@ -13,6 +13,85 @@ const TABS = [
   { value: "RESOLVED", label: "Resolved" },
 ];
 const REASONS = ["NO_ELIGIBLE_NGO", "NO_ELIGIBLE_VOLUNTEER"];
+
+const CATEGORY_OPTIONS = ["MEDICAL_SUPPORT", "FOOD_RELIEF", "SHELTER_SUPPORT", "DISASTER_RELIEF", "WOMEN_CHILD_SAFETY", "CIVIC_GRIEVANCE", "GENERAL_SUPPORT"];
+const SEVERITY_OPTIONS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+const SEVERITY_RANK = { LOW: 1, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+
+// A reviewer can correct the AI's category and severity. Lowering severity needs a
+// written reason, which is stored. The server enforces the same rule.
+function ClassificationCorrection({ complaint }) {
+  const correct = useCorrectClassification();
+  const toast = useToast();
+  const currentCategory = complaint.category || "";
+  const currentSeverity = complaint.severity || "";
+  const [category, setCategory] = useState(currentCategory);
+  const [severity, setSeverity] = useState(currentSeverity);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+
+  const categoryChanged = category !== currentCategory;
+  const severityChanged = severity !== currentSeverity;
+  const lowering = severityChanged && Boolean(currentSeverity) && SEVERITY_RANK[severity] < SEVERITY_RANK[currentSeverity];
+  const canSave = (categoryChanged || severityChanged) && category !== "" && severity !== "";
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!canSave) return;
+
+    if (lowering && !reason.trim()) {
+      setError("Lowering severity needs a written reason.");
+      return;
+    }
+    setError("");
+
+    const body = { complaintId: complaint._id };
+    if (categoryChanged) body.category = category;
+    if (severityChanged) body.severity = severity;
+    if (lowering) body.reason = reason.trim();
+
+    try {
+      const res = await correct.mutateAsync(body);
+      if (res.success) toast.success("Classification updated");
+    } catch (err) {
+      // 409: the classification changed while this was open.
+      toast.error("That did not go through", err.message);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-md border border-border p-4">
+      <h3 className="eyebrow">Correct the classification</h3>
+      <p className="text-xs text-ink-muted">The AI&apos;s suggestion stays on record. Changing it does not re-route the complaint.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FieldGroup label="Category">
+          <Select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">Choose a category</option>
+            {CATEGORY_OPTIONS.map((c) => (
+              <option key={c} value={c}>{humanizeStatus(c)}</option>
+            ))}
+          </Select>
+        </FieldGroup>
+        <FieldGroup label="Severity">
+          <Select value={severity} onChange={(e) => setSeverity(e.target.value)}>
+            <option value="">Choose a severity</option>
+            {SEVERITY_OPTIONS.map((s) => (
+              <option key={s} value={s}>{humanizeStatus(s)}</option>
+            ))}
+          </Select>
+        </FieldGroup>
+      </div>
+      {lowering && (
+        <FieldGroup label="Why is the severity going down?" hint="Stored with the correction." error={error}>
+          <Textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </FieldGroup>
+      )}
+      <div>
+        <Button type="submit" variant="accent" loading={correct.isPending} disabled={!canSave}>Save correction</Button>
+      </div>
+    </form>
+  );
+}
 
 function ResolvePanel({ escalation, onDone }) {
   const resolve = useResolveEscalation();
@@ -54,6 +133,8 @@ function ResolvePanel({ escalation, onDone }) {
         ]}
       />
       {escalation.complaintId?.originalText && <p className="rounded-md border border-border bg-surface-subtle p-3 text-sm text-ink-secondary">{escalation.complaintId.originalText}</p>}
+
+      {escalation.complaintId?._id && <ClassificationCorrection complaint={escalation.complaintId} />}
 
       {escalation.status === "RESOLVED" ? (
         <KeyValue items={[{ label: "Resolution", value: escalation.resolvedNote }, { label: "Resolved", value: formatDateTime(escalation.resolvedAt) }]} />

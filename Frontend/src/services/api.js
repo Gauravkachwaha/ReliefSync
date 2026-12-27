@@ -568,6 +568,14 @@ export const api = {
       });
       return handleResponse(res);
     },
+    correctClassification: async (complaintId, body) => {
+      const res = await apiFetch(`${API_URL}/super-admin/complaints/${complaintId}/classification`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify(body),
+      });
+      return handleResponse(res);
+    },
     getEscalations: async (status = "OPEN", params) => {
       const res = await apiFetch(`${API_URL}/super-admin/escalations${toQuery({ status, ...params })}`, {
         method: "GET",

@@ -180,6 +180,23 @@ class VolunteerRepository {
       },
     );
   }
+
+  // Verified, active volunteers of one NGO. Only the fields the assistant needs; no contact details.
+  async findActiveVerifiedForNgo({ ngoId, availability = null, skill = null, limit }) {
+    const filter = { ngoId, verificationStatus: "VERIFIED", isActive: true };
+    if (availability) {
+      filter.availability = availability;
+    }
+    if (skill) {
+      filter.skills = skill;
+    }
+
+    return await Volunteer.find(filter)
+      .select("skills availability")
+      .sort({ _id: 1 })
+      .limit(limit)
+      .lean();
+  }
 }
 
 export default new VolunteerRepository();

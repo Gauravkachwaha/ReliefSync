@@ -191,6 +191,20 @@ class NgoCaseOfferRepository {
 
     return result;
   }
+
+  // Complaints this NGO was offered. Used to scope assistant reads to the caller's own cases.
+  async complaintIdsForNgo(ngoId) {
+    return await NgoCaseOffer.distinct("complaintId", { ngoId });
+  }
+
+  // The NGO's own pending offers that have not expired. Only ids, status and timing.
+  async findPendingForNgo(ngoId, limit) {
+    return await NgoCaseOffer.find({ ngoId, status: "PENDING", expiresAt: { $gt: new Date() } })
+      .select("complaintId matchScore expiresAt")
+      .sort({ expiresAt: 1 })
+      .limit(limit)
+      .lean();
+  }
 }
 
 export default new NgoCaseOfferRepository();

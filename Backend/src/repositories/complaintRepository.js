@@ -297,6 +297,30 @@ class ComplaintRepository {
       },
     );
   }
+
+  // Cases this NGO accepted or was offered. Never returns citizen text or tracking data.
+  async listForNgo({ ngoId, offeredIds, status = null, limit }) {
+    const filter = { $or: [{ acceptedNgoId: ngoId }, { _id: { $in: offeredIds } }] };
+    if (status) {
+      filter.status = status;
+    }
+
+    return await Complaint.find(filter)
+      .select("category severity status locationHint requiredPeople assignedPeopleCount updatedAt")
+      .sort({ updatedAt: -1, _id: -1 })
+      .limit(limit)
+      .lean();
+  }
+
+  // One case, only if this NGO accepted it or was offered it. Otherwise null.
+  async findForNgo({ ngoId, offeredIds, complaintId }) {
+    return await Complaint.findOne({
+      _id: complaintId,
+      $or: [{ acceptedNgoId: ngoId }, { _id: { $in: offeredIds } }],
+    })
+      .select("category severity status locationHint requiredPeople assignedPeopleCount updatedAt aiExtractedData.summary")
+      .lean();
+  }
 }
 
 export default new ComplaintRepository();

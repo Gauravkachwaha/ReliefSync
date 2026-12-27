@@ -53,6 +53,30 @@ export function disagreementRate(pairs) {
   return rate(disagreements, usable.length);
 }
 
+// Which thresholds a snapshot crosses. Too few samples means no alert at all, so a
+// quiet day cannot page anyone. A metric that is null (nothing to measure) never trips.
+export function findBreaches(snapshot, thresholds, minSamples) {
+  const breaches = [];
+  const judgeable = snapshot.sampleCount >= minSamples;
+  const judgeableCalls = snapshot.aiCalls >= minSamples;
+
+  const check = (metric, value, limit) => {
+    if (value !== null && value !== undefined && value > limit) {
+      breaches.push({ metric, value, threshold: limit });
+    }
+  };
+
+  if (judgeableCalls) check("fallbackRate", snapshot.fallbackRate, thresholds.fallbackRate);
+  if (judgeable) {
+    check("ruleMlCategoryDisagreementRate", snapshot.ruleMlCategoryDisagreementRate, thresholds.disagreementRate);
+    check("correctionRate", snapshot.correctionRate, thresholds.correctionRate);
+    check("psiCategory", snapshot.psiCategory, thresholds.psi);
+    check("psiSeverity", snapshot.psiSeverity, thresholds.psi);
+  }
+
+  return breaches;
+}
+
 export function countBy(items, pick) {
   const counts = {};
 

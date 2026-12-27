@@ -17,6 +17,7 @@ import {
   disconnectWorkerDatabase,
 } from "../config/workerDatabase.js";
 
+import modelHealthService from "../services/modelHealthService.js";
 import ngoOfferExpiryService from "../services/ngoOfferExpiryService.js";
 import notificationService from "../services/notificationService.js";
 import { logger } from "../utils/logger.js";
@@ -60,6 +61,16 @@ async function processBackgroundJob(job) {
     const result = await notificationService.deliverNotification(
       job.data.notificationId,
     );
+
+    await job.updateProgress(100);
+
+    return result;
+  }
+
+  if (job.name === "model-health.daily-check") {
+    await job.updateProgress(10);
+
+    const result = await modelHealthService.runDailyCheck();
 
     await job.updateProgress(100);
 

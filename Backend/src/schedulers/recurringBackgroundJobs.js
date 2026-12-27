@@ -1,5 +1,6 @@
 import { getBullMqConfig } from "../config/bullmqConfig.js";
 import { getNgoOfferExpiryConfig } from "../config/ngoOfferExpiryConfig.js";
+import { getModelHealthConfig } from "../config/modelHealthConfig.js";
 import { getNotificationRequeueConfig } from "../config/notificationRequeueConfig.js";
 import { getReliefBackgroundQueue } from "../queues/reliefBackgroundQueue.js";
 import { logger } from "../utils/logger.js";
@@ -54,6 +55,28 @@ export async function ensureRecurringBackgroundJobs() {
 
   logger.info(`⏰ NGO offer expiry scheduler active ` +
       `(every ${offerExpiryConfig.sweepIntervalMs}ms)`);
+
+  const modelHealthConfig = getModelHealthConfig();
+
+  if (modelHealthConfig.enabled) {
+    await queue.upsertJobScheduler(
+      "model-health-check-v1",
+      {
+        every: modelHealthConfig.sweepIntervalMs,
+      },
+      {
+        name: "model-health.daily-check",
+
+        data: {
+          requestedBy: "recurring-scheduler",
+        },
+
+        opts: defaultJobOpts,
+      },
+    );
+
+    logger.info(`⏰ Model health check active (every ${modelHealthConfig.sweepIntervalMs}ms)`);
+  }
 
   await queue.upsertJobScheduler(
     "notification-requeue-sweep-v1",

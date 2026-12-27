@@ -2,13 +2,18 @@ import aiCallLogRepository from "../repositories/aiCallLogRepository.js";
 import complaintRepository from "../repositories/complaintRepository.js";
 import labelEventRepository from "../repositories/labelEventRepository.js";
 import modelHealthSnapshotRepository from "../repositories/modelHealthSnapshotRepository.js";
+import { getModelHealthConfig } from "../config/modelHealthConfig.js";
+import notificationService from "./notificationService.js";
 import {
   countBy,
   disagreementRate,
+  findBreaches,
   mean,
   populationStabilityIndex,
   rate,
 } from "./modelHealthMetrics.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DEFAULT_SAMPLE_CAP = 5000;
 
@@ -66,6 +71,42 @@ class ModelHealthService {
     };
 
     return await modelHealthSnapshotRepository.createIfAbsent(snapshot);
+  }
+
+  // The daily job. It covers the previous complete UTC day and alerts the super admin
+  // when a threshold is crossed. Running it twice is safe: the snapshot and the alert
+  // each have one key per window.
+  async runDailyCheck({ now = new Date() } = {}) {
+    const config = getModelHealthConfig();
+
+    if (!config.enabled) {
+      return { skipped: true };
+    }
+
+    const windowEnd = new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS);
+    const windowStart = new Date(windowEnd.getTime() - DAY_MS);
+
+    const { snapshot, created } = await this.computeSnapshot({
+      windowStart,
+      windowEnd,
+      sampleCap: config.sampleCap,
+    });
+
+    const breaches = findBreaches(snapshot, config.thresholds, config.minSamples);
+
+    if (breaches.length > 0) {
+      await notificationService.createAndQueueNotification({
+        idempotencyKey: `model-health-${snapshot.windowKey}`,
+        type: "MODEL_DRIFT_ALERT",
+        recipientType: "SUPER_ADMIN",
+        channel: "CONSOLE",
+        subject: `Model health alert for ${snapshot.windowKey}`,
+        message: breaches.map((b) => `${b.metric} is ${b.value}, above ${b.threshold}`).join("; "),
+        payload: { windowKey: snapshot.windowKey, breaches },
+      });
+    }
+
+    return { windowKey: snapshot.windowKey, created, alerted: breaches.length > 0, breaches };
   }
 }
 

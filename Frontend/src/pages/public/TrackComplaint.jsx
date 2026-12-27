@@ -166,7 +166,11 @@ export default function TrackComplaint() {
           {showClarification && (
             <form onSubmit={handleClarify} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
               {tracked.clarificationQuestions?.length > 0 && (
-                <ul className="list-disc space-y-1 pl-5 text-sm text-ink-secondary">
+                <ul
+                  aria-label="Questions about your report"
+                  lang={tracked.clarificationLanguage === "hi" ? "hi" : "en"}
+                  className="list-disc space-y-1 pl-5 text-sm text-ink-secondary"
+                >
                   {tracked.clarificationQuestions.map((question) => (
                     <li key={question}>{question}</li>
                   ))}

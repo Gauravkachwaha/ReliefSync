@@ -321,6 +321,34 @@ class ComplaintRepository {
       .select("category severity status locationHint requiredPeople assignedPeopleCount updatedAt aiExtractedData.summary")
       .lean();
   }
+
+  // Complaints received in a window, counted by status. Bounded by createdAt.
+  async countByStatusBetween({ from, to }) {
+    return await Complaint.aggregate([
+      { $match: { createdAt: { $gte: from, $lt: to } } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]);
+  }
+
+  // Cases waiting in one of the given statuses whose last change is before the cutoff.
+  async countStuckByStatus({ statuses, updatedBefore }) {
+    return await Complaint.aggregate([
+      { $match: { status: { $in: statuses }, updatedAt: { $lt: updatedBefore } } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]);
+  }
+
+  // Category and location pairs that recur in a window. Pairs seen fewer than minCount times are
+  // dropped, so one report cannot be picked out of the summary.
+  async topHotspotsBetween({ from, to, minCount, limit }) {
+    return await Complaint.aggregate([
+      { $match: { createdAt: { $gte: from, $lt: to }, locationHint: { $nin: [null, ""] } } },
+      { $group: { _id: { category: "$category", locationHint: "$locationHint" }, count: { $sum: 1 } } },
+      { $match: { count: { $gte: minCount } } },
+      { $sort: { count: -1, "_id.category": 1, "_id.locationHint": 1 } },
+      { $limit: limit },
+    ]);
+  }
 }
 
 export default new ComplaintRepository();

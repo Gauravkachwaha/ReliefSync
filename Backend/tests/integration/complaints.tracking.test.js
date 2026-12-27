@@ -2,7 +2,9 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { createApp } from "../../src/app.js";
+import complaintService from "../../src/services/complaintService.js";
 import { createComplaint, DEFAULT_TRACKING_TOKEN } from "../support/factories.js";
+import { extractionResult, mockAiService, useRedisUnavailable } from "../support/fakes.js";
 
 describe("GET /api/public/complaints/:complaintId tracking token", () => {
   let app;
@@ -22,12 +24,29 @@ describe("GET /api/public/complaints/:complaintId tracking token", () => {
     expect(res.body.success).toBe(true);
   });
 
-  it("still accepts the deprecated query-string token", async () => {
+  it("refuses the token in the query string so it stays out of URLs and logs", async () => {
     const res = await request(app).get(
       `/api/public/complaints/${complaint.complaintId}?token=${DEFAULT_TRACKING_TOKEN}`,
     );
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  it("does not return a tracking URL on submit", async () => {
+    mockAiService({
+      extractStructuredData: async () => extractionResult({ needsClarification: false }),
+    });
+    useRedisUnavailable();
+
+    const result = await complaintService.createGuestComplaint({
+      text: "Two people are injured near the main market and need first aid",
+      locationHint: "Lucknow",
+      sourceType: "TEXT",
+    });
+
+    expect(result.trackingToken).toHaveLength(64);
+    expect(result).not.toHaveProperty("trackingUrl");
   });
 
   it("rejects a missing token with 400 and a wrong token without leaking data", async () => {

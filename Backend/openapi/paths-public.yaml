@@ -229,11 +229,7 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/ComplaintId" }
         - { $ref: "#/components/parameters/TrackingToken" }
-        - name: token
-          in: query
-          deprecated: true
-          description: Deprecated. Use the `X-Tracking-Token` header so the token stays out of URLs and logs.
-          schema: { type: string }
+      description: The token must be sent in the `X-Tracking-Token` header. A `token` query parameter is refused with 400.
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "400": { $ref: "#/components/responses/ValidationError" }

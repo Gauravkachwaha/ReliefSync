@@ -655,18 +655,9 @@ class ComplaintService {
       complaint = await this.processAllowedComplaint(complaint);
     }
 
-    const trackingBaseUrl = (
-      process.env.PUBLIC_TRACKING_BASE_URL || "http://localhost:5173"
-    ).replace(/\/+$/, "");
-
-    const trackingUrl =
-      `${trackingBaseUrl}/track/${complaint.complaintId}` +
-      `?token=${encodeURIComponent(trackingToken)}`;
-
     return {
       complaintId: complaint.complaintId,
       trackingToken,
-      trackingUrl,
       status: complaint.status,
       spamDecision: complaint.finalSpamDecision,
       message: this.getPublicMessage(complaint.status),

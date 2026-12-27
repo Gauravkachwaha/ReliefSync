@@ -12,7 +12,7 @@ info:
       The refresh token lives in an HttpOnly cookie (`reliefsync_refresh`, path `/api/auth`).
     - NGO and volunteer routes are tenant-scoped: they only ever see data for the caller's own NGO.
     - Anonymous citizens track a complaint with the private token returned once at submission,
-      sent in the `X-Tracking-Token` header (the `?token=` query parameter is deprecated).
+      sent in the `X-Tracking-Token` header. A `?token=` query parameter is refused with 400.
 
     **Example: citizen flow** — `POST /api/public/complaints` returns `complaintId` and `trackingToken`;
     then `GET /api/public/complaints/{complaintId}` with `X-Tracking-Token` shows progress.

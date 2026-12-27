@@ -35,7 +35,6 @@ Object.assign(process.env, {
   EMAIL_USER: "",
   EMAIL_PASS: "",
   NOTIFICATION_DEFAULT_CHANNEL: "CONSOLE",
-  PUBLIC_TRACKING_BASE_URL: "http://localhost:5173",
 });
 
 const assertLocalMongo = (uri) => {

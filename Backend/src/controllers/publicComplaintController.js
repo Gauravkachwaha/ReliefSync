@@ -23,8 +23,7 @@ const submitGuestComplaint = async (req, res) => {
 
 const trackGuestComplaint = async (req, res) => {
   // The header keeps the token out of URLs, access logs and Referer headers.
-  // The query string is still accepted (deprecated) for existing clients.
-  const parsed = trackingToken.safeParse(req.get("x-tracking-token") || req.validatedQuery.token);
+  const parsed = trackingToken.safeParse(req.get("x-tracking-token"));
 
   if (!parsed.success) {
     throw AppError.badRequest("A valid private tracking token is required");

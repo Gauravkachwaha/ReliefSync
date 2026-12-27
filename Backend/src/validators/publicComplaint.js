@@ -81,6 +81,10 @@ export const clarificationBody = z.object({
   locationHint,
 });
 
-// The tracking token travels in the X-Tracking-Token header; the query string
-// is still accepted (deprecated) for existing links and clients.
-export const trackQuery = z.object({ token: z.string().optional().catch(undefined) });
+// The tracking token travels only in the X-Tracking-Token header. A token in the
+// query string would end up in URLs, access logs and Referer headers, so it is refused.
+export const trackQuery = z.object({
+  token: z
+    .undefined({ error: "Send the tracking token in the X-Tracking-Token header, not the URL" })
+    .optional(),
+});

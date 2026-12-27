@@ -152,6 +152,13 @@ class VolunteerOfferService {
       };
     }
 
+    if (volunteer.verificationStatus !== "VERIFIED" || !volunteer.isActive) {
+      throw this.createServiceError(
+        "Only a verified, active volunteer can accept offers",
+        403,
+      );
+    }
+
     const acceptedOffer = await volunteerOfferRepository.markAcceptedIfPending(
       offer._id,
       volunteer._id,

@@ -1,5 +1,6 @@
 import complaintRepository from "../repositories/complaintRepository.js";
 import ngoCaseOfferRepository from "../repositories/ngoCaseOfferRepository.js";
+import ngoRepository from "../repositories/ngoRepository.js";
 import volunteerMatchingService from "./volunteerMatchingService.js";
 import { logger } from "../utils/logger.js";
 
@@ -74,6 +75,18 @@ class NgoCaseOfferService {
 
     if (!acceptedOffer) {
       throw this.createServiceError("This case offer was already updated", 409);
+    }
+
+    // An NGO rejected or suspended after the offer was sent must not claim it.
+    const ngo = await ngoRepository.findById(ngoId);
+
+    if (ngo?.verificationStatus !== "VERIFIED") {
+      await ngoCaseOfferRepository.cancelOfferIfAccepted(offer._id, ngoId);
+
+      throw this.createServiceError(
+        "Only a verified NGO can accept case offers",
+        403,
+      );
     }
 
     try {

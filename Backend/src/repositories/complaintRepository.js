@@ -83,6 +83,16 @@ class ComplaintRepository {
     );
   }
 
+  // Citizen feedback is accepted once: the write only matches a resolved
+  // complaint that has no rating yet.
+  async recordFeedbackOnce(id, feedback) {
+    return await Complaint.findOneAndUpdate(
+      { _id: id, status: "RESOLVED", "feedback.rating": null },
+      { $set: { feedback } },
+      { returnDocument: "after", runValidators: true },
+    );
+  }
+
   async moveExhaustedClarificationToReview(id, maxRounds) {
     return await Complaint.findOneAndUpdate(
       {

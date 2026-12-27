@@ -9,6 +9,7 @@ import complaintSpamScreeningService from "./complaintSpamScreeningService.js";
 import semanticDuplicateService from "./semanticDuplicateService.js";
 import fingerprintClaimService from "./fingerprintClaimService.js";
 import aiService from "./aiService.js";
+import ngoImpactService from "./ngoImpactService.js";
 import ngoRedispatchService from "./ngoRedispatchService.js";
 import agentLogService from "./agentLogService.js";
 import Complaint from "../models/Complaint.js";
@@ -670,6 +671,75 @@ class ComplaintService {
       spamDecision: complaint.finalSpamDecision,
       message: this.getPublicMessage(complaint.status),
       createdAt: complaint.createdAt,
+    };
+  }
+
+  // Citizen feedback on a resolved complaint, accepted once. The tracking token
+  // proves ownership, as it does for every public complaint route.
+  async submitFeedback({ complaintId, trackingToken, rating, comments }) {
+    const complaint =
+      await complaintRepository.findByComplaintIdWithTrackingHash(complaintId);
+
+    if (!complaint) {
+      const error = new Error("Complaint not found");
+
+      error.status = 404;
+
+      throw error;
+    }
+
+    const submittedHashBuffer = Buffer.from(
+      this.hashTrackingToken(trackingToken),
+      "hex",
+    );
+
+    const storedHashBuffer = Buffer.from(complaint.guestTrackingTokenHash || "", "hex");
+
+    if (
+      storedHashBuffer.length !== submittedHashBuffer.length ||
+      !crypto.timingSafeEqual(storedHashBuffer, submittedHashBuffer)
+    ) {
+      const error = new Error("Invalid tracking token");
+
+      error.status = 401;
+
+      throw error;
+    }
+
+    if (complaint.status !== "RESOLVED") {
+      const error = new Error(
+        "Feedback can only be submitted for resolved complaints",
+      );
+
+      error.status = 400;
+
+      throw error;
+    }
+
+    const updatedComplaint = await complaintRepository.recordFeedbackOnce(
+      complaint._id,
+      { rating, comments, submittedAt: new Date() },
+    );
+
+    if (!updatedComplaint) {
+      const error = new Error("Feedback has already been submitted for this complaint");
+
+      error.status = 409;
+
+      throw error;
+    }
+
+    if (updatedComplaint.acceptedNgoId) {
+      ngoImpactService
+        .recalculateNgoImpact(updatedComplaint.acceptedNgoId)
+        .catch((err) => {
+          logger.error({ err: err.message }, "NGO impact recalculation error after feedback");
+        });
+    }
+
+    return {
+      complaintId: updatedComplaint.complaintId,
+      feedback: updatedComplaint.feedback,
     };
   }
 

@@ -1,10 +1,6 @@
 import complaintService from "../services/complaintService.js";
-import Complaint from "../models/Complaint.js";
-import ngoImpactService from "../services/ngoImpactService.js";
-import crypto from "crypto";
 import { AppError } from "../utils/AppError.js";
 import { trackingToken } from "../validators/publicComplaint.js";
-import { logger } from "../utils/logger.js";
 
 const submitGuestComplaint = async (req, res) => {
   const { text, locationHint, sourceType, latitude, longitude, locationAccuracyM } = req.body;
@@ -42,58 +38,20 @@ const trackGuestComplaint = async (req, res) => {
   });
 };
 
-const hashTrackingToken = (token) => {
-  return crypto.createHash("sha256").update(token).digest("hex");
-};
-
 const submitComplaintFeedback = async (req, res) => {
-  const { complaintId } = req.params;
   const { token, rating, comments } = req.body;
 
-  const complaint = await Complaint.findOne({ complaintId }).select("+guestTrackingTokenHash");
-
-  if (!complaint) {
-    throw AppError.notFound("Complaint not found");
-  }
-
-  // Verify token
-  const submittedTokenHash = hashTrackingToken(token);
-  const storedHashBuffer = Buffer.from(complaint.guestTrackingTokenHash, "hex");
-  const submittedHashBuffer = Buffer.from(submittedTokenHash, "hex");
-
-  if (
-    storedHashBuffer.length !== submittedHashBuffer.length ||
-    !crypto.timingSafeEqual(storedHashBuffer, submittedHashBuffer)
-  ) {
-    throw AppError.unauthenticated("Invalid tracking token");
-  }
-
-  if (complaint.status !== "RESOLVED") {
-    throw AppError.badRequest("Feedback can only be submitted for resolved complaints");
-  }
-
-  complaint.feedback = {
+  const data = await complaintService.submitFeedback({
+    complaintId: req.params.complaintId,
+    trackingToken: token,
     rating,
     comments,
-    submittedAt: new Date(),
-  };
-
-  await complaint.save();
-
-  // Trigger NGO impact score recalculation if the complaint has an accepted NGO
-  if (complaint.acceptedNgoId) {
-    ngoImpactService.recalculateNgoImpact(complaint.acceptedNgoId).catch((err) => {
-      logger.error({ err: err.message }, "NGO impact recalculation error after feedback");
-    });
-  }
+  });
 
   res.json({
     success: true,
     message: "Feedback submitted successfully",
-    data: {
-      complaintId: complaint.complaintId,
-      feedback: complaint.feedback,
-    },
+    data,
   });
 };
 

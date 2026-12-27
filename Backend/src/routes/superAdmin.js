@@ -28,6 +28,13 @@ import {
   runEscalationTriageNow,
 } from "../controllers/agentProposalController.js";
 import requireSuperAdmin from "../middlewares/superAdminMiddleware.js";
+import { paginationQuery } from "../utils/pagination.js";
+import { situationReportParams } from "../validators/situationReport.js";
+import {
+  generateSituationReportNow,
+  getSituationReport,
+  listSituationReports,
+} from "../controllers/situationReportController.js";
 import {
   getNgoVerificationQueue,
   updateNgoVerification,
@@ -100,5 +107,9 @@ router.get("/analytics", getSystemAnalytics);
 router.get("/ai-metrics", validate({ query: aiMetricsQuery }), getAiMetrics);
 router.get("/model-health", validate({ query: modelHealthQuery }), getModelHealth);
 router.get("/system-health", getSystemHealth);
+
+router.get("/sitreps", validate({ query: paginationQuery }), listSituationReports);
+router.post("/sitreps", generateSituationReportNow);
+router.get("/sitreps/:id", validate({ params: situationReportParams }), getSituationReport);
 
 export default router;

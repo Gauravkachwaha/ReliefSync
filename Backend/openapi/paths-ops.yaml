@@ -530,6 +530,48 @@ paths:
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/sitreps:
+    get:
+      tags: [Super Admin]
+      summary: List daily situation reports
+      description: Newest first. Each row carries the window, status, generation time and headline. Sections and metrics come from the detail read.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Super Admin]
+      summary: Generate today's situation report now
+      description: |
+        Covers the last complete UTC day. If a report for that day exists it is returned with `status: EXISTS`
+        (200). Otherwise a job is queued and the response is `202` with `status: QUEUED`. Returns `503` with
+        code `DEPENDENCY_UNAVAILABLE` when the agent is disabled or the job cannot be queued.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "202": { description: Queued }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { description: The agent is disabled or the job could not be queued }
+  /api/super-admin/sitreps/{id}:
+    get:
+      tags: [Super Admin]
+      summary: Read one situation report
+      description: Returns the metrics the tools read and the narrative. Each section lists the metric keys it refers to, and the UI shows those values from `metrics`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/super-admin/ai-metrics:
     get:
       tags: [Super Admin]

@@ -23,7 +23,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 6 | Agent platform | ✅ (6.1–6.8 done; Backend 77 files, 600 of 600; Frontend 11 files, 84 of 84, build ok; AI-Service 165 passed, ruff clean; no live OpenAI calls) |
 | 7 | Escalation triage agent | ✅ (7.1–7.7 done; Backend 82 files, 646 of 646; Frontend 12 files, 87 of 87, build ok; AI-Service 175 passed, ruff clean; no live OpenAI calls) |
 | 8 | Citizen clarification agent | ✅ (8.1–8.4 done; Backend 85 files, 664 of 664; Frontend 13 files, 90 of 90, build ok; AI-Service 176 passed, ruff clean; no live OpenAI calls) |
-| 9 | NGO ops assistant | ⏳ |
+| 9 | NGO ops assistant | ✅ (9.1–9.4 done; Backend 88 files, 688 of 688; Frontend 14 files, 95 of 95, build ok; AI-Service 177 passed, ruff clean; no live OpenAI calls) |
 | 10 | Situation report agent | ⏳ |
 | 11 | Agent evals and red-team | ⏳ |
 | 12 | Presentation | ⏳ |
@@ -85,6 +85,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 8.2 | Clarification agent (`clarification-v1`): at most three questions and a language, stored only while the same round is open; status never changes; fallback to extraction questions or a template; one job per round, queued only when the flag is on | ⚠️ | `1c1d8f1` (AI service), `b92530b` (backend) | 8 integration tests (stored, guardrail refusal, fallback, flag, stale status, round change, queue fail-open). Not run against Redis or a live worker |
 | 8.3 | Tracking returns the questions and language only while `NEEDS_CLARIFICATION`; OpenAPI note | ✅ | `de091fe` | 3 tracking tests, plus the existing tracking suite |
 | 8.4 | Questions listed with a `lang` attribute that matches the citizen's language; labelled list; hidden once the case moves on | ✅ | `c2b2d63` | 3 frontend tests |
+| 9.1 | `AssistantConversation` (server-side history, 20-message cap by atomic `$slice`, 7-day TTL, owner-only reads) | ✅ | `ba839dd` | 3 integration tests (cap, ownership, TTL index) |
+| 9.2 | Five read-only tools scoped by `ctx.ngoId`: cases, one case, verified volunteers without names, open offers, impact. Strict arguments refuse `ngoId` | ✅ | `e623c8c`, lint fix `c9abd57` | 8 integration tests: cross-tenant ID returns not found, `ngoId` argument refused, no citizen text or token hash in results |
+| 9.3 | `POST /api/ngo/assistant/messages` and `GET …/conversations/:id`; answers verified against the same run's tool results; 503 `DEPENDENCY_UNAVAILABLE` when off, failed or unverified (nothing stored); per-user rate limit; OpenAPI. AI-service schema in `b900687` | ⚠️ | `b900687` (AI service), `ee3e837` (backend) | 13 endpoint tests: 200, 400, 401, 403 (volunteer), cross-tenant 404, injection (citing another NGO's case → 503), disabled, model failure, follow-up history. Rate limit not tested. Tests were written after the code, not before |
+| 9.4 | Assistant drawer on the NGO layout: scope note, answers with cited IDs in monospace, follow-up in the same conversation, failed questions returned to the box, unavailable and rate-limited messages | ✅ | `2e1e045` | 5 frontend tests. Case IDs are not links yet, because there is no NGO case page to link to |
 
 ### Step 0.1 details
 

@@ -27,6 +27,9 @@ export function getAgentConfig() {
     triageEnabled: enabled && getFlagEnv("AGENT_TRIAGE_ENABLED", false),
     clarificationEnabled: enabled && getFlagEnv("AGENT_CLARIFICATION_ENABLED", false),
     assistantEnabled: enabled && getFlagEnv("AGENT_ASSISTANT_ENABLED", false),
+    sitrepEnabled: enabled && getFlagEnv("AGENT_SITREP_ENABLED", false),
+    // Daily report time in UTC. Defaults to 00:15, after the previous UTC day has closed.
+    sitrepCron: process.env.SITREP_CRON?.trim() || "15 0 * * *",
     assistantRateLimitPerMinute: getPositiveIntegerEnv("AGENT_ASSISTANT_RATE_PER_MINUTE", 10, 60),
 
     // Each step is one model call. Steps and tool calls are bounded per run.

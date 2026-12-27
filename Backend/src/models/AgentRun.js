@@ -86,6 +86,7 @@ const agentRunSchema = new mongoose.Schema(
         "TOKEN_BUDGET",
         "ERROR",
         "GUARDRAIL",
+        "INVALID_OUTPUT",
         null,
       ],
       default: null,

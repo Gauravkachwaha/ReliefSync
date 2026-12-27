@@ -34,6 +34,8 @@ describe("agent config", () => {
       clarificationEnabled: false,
       assistantEnabled: false,
       assistantRateLimitPerMinute: 10,
+      sitrepEnabled: false,
+      sitrepCron: "15 0 * * *",
       maxSteps: 6,
       maxToolCalls: 10,
       timeoutMs: 30000,

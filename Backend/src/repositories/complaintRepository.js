@@ -55,6 +55,16 @@ class ComplaintRepository {
       .limit(maxCandidates);
   }
 
+  // Applies a classification correction only while the category and severity
+  // still match what the reviewer saw. Returns null when they have moved on.
+  async updateClassificationIf(id, expected, fields) {
+    return await Complaint.findOneAndUpdate(
+      { _id: id, category: expected.category, severity: expected.severity },
+      { $set: fields },
+      { returnDocument: "after" },
+    );
+  }
+
   async updateById(id, updateData) {
     return await Complaint.findByIdAndUpdate(id, updateData, {
       returnDocument: "after",

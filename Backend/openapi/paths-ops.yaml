@@ -364,6 +364,48 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/super-admin/complaints/{complaintId}/classification:
+    patch:
+      tags: [Super Admin]
+      summary: Correct the AI-assigned category or severity
+      description: |
+        A reviewer sets the category, the severity, or both. Lowering severity needs a
+        written reason, which is stored; raising it does not. The change is recorded as
+        a label, and the shadow-model audit fields are left as the models said. The
+        update applies only if the classification has not changed since it was read,
+        otherwise the response is 409. Changing the classification does not re-route the complaint.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: complaintId
+          in: path
+          required: true
+          description: The complaint's MongoDB `_id`
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category:
+                  type: string
+                  enum: [MEDICAL_SUPPORT, FOOD_RELIEF, SHELTER_SUPPORT, DISASTER_RELIEF, WOMEN_CHILD_SAFETY, CIVIC_GRIEVANCE, GENERAL_SUPPORT]
+                severity:
+                  type: string
+                  enum: [LOW, MEDIUM, HIGH, CRITICAL]
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Required when severity is lowered.
+              additionalProperties: false
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /api/super-admin/audit-logs:
     get:
       tags: [Super Admin]

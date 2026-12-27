@@ -11,6 +11,7 @@ import ngoVerificationService from "../services/ngoVerificationService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import systemHealthService from "../services/systemHealthService.js";
 import aiMetricsService from "../services/aiMetricsService.js";
+import reviewService from "../services/reviewService.js";
 import operationsMetricsService from "../services/operationsMetricsService.js";
 import { buildPagination, paginate } from "../utils/pagination.js";
 import { AppError } from "../utils/AppError.js";
@@ -100,9 +101,36 @@ const resolveSpamReview = async (req, res) => {
     await fingerprintClaimService.release(complaint.contentFingerprint, complaint.complaintId);
   }
 
+  // The decision is recorded as a label. A failed label write is logged, not
+  // returned as an error: the reviewer's decision has already been applied.
+  try {
+    await reviewService.recordSpamDecision({ complaint, decision, reviewerId: req.user.id });
+  } catch (err) {
+    logger.error({ err: err.message, complaintId: String(complaint._id) }, "Spam decision label was not recorded");
+  }
+
   res.json({
     success: true,
     message: `Complaint marked as ${decision}`,
+    data: complaint,
+  });
+};
+
+const correctClassification = async (req, res) => {
+  const { complaintId } = req.params;
+  const { category, severity, reason } = req.body;
+
+  const complaint = await reviewService.correctClassification({
+    complaintId,
+    reviewerId: req.user.id,
+    category,
+    severity,
+    reason,
+  });
+
+  res.json({
+    success: true,
+    message: "Classification updated",
     data: complaint,
   });
 };
@@ -248,4 +276,5 @@ export {
   getAuditLogs,
   getSystemAnalytics,
   getAiMetrics,
+  correctClassification,
 };

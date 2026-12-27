@@ -1,4 +1,4 @@
-const allowedCategories = [
+export const allowedCategories = [
   "MEDICAL_SUPPORT",
   "FOOD_RELIEF",
   "SHELTER_SUPPORT",
@@ -8,7 +8,7 @@ const allowedCategories = [
   "GENERAL_SUPPORT",
 ];
 
-const allowedSeverities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+export const allowedSeverities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
 const severityRank = {
   LOW: 1,

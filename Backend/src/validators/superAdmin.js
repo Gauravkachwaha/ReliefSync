@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { paginationQuery } from "../utils/pagination.js";
 import { idParams, objectId } from "./common.js";
+import { allowedCategories, allowedSeverities } from "../services/complaintClassificationPolicyService.js";
 
 const upperEnum = (values, message) =>
   z
@@ -36,6 +37,22 @@ export const spamComplaintParams = idParams("complaintId");
 export const spamDecisionBody = z.object({
   decision: upperEnum(["ALLOW", "BLOCK"], "decision must be ALLOW or BLOCK"),
 });
+
+// A reviewer changes the category, the severity, or both. Lowering severity needs a
+// reason; that rule depends on the current value, so the service enforces it.
+export const classificationCorrectionBody = z
+  .object({
+    category: upperEnum(allowedCategories, "category is not a known category").optional(),
+    severity: upperEnum(allowedSeverities, "severity must be LOW, MEDIUM, HIGH or CRITICAL").optional(),
+    reason: z
+      .string({ error: "reason must be text" })
+      .trim()
+      .max(500, { error: "reason cannot exceed 500 characters" })
+      .optional(),
+  })
+  .refine((body) => body.category !== undefined || body.severity !== undefined, {
+    error: "Send a category or a severity to change",
+  });
 
 export const escalationQuery = paginationQuery.extend(
   statusQuery(["OPEN", "RESOLVED"], "OPEN", "status must be OPEN or RESOLVED").shape,

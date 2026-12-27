@@ -4,6 +4,7 @@ import validate from "../middlewares/validate.js";
 import {
   aiMetricsQuery,
   auditLogQuery,
+  classificationCorrectionBody,
   escalationIdParams,
   escalationQuery,
   ngoIdParams,
@@ -28,6 +29,7 @@ import {
   getAiMetrics,
   getSystemHealth,
   getOperations,
+  correctClassification,
 } from "../controllers/superAdminController.js";
 
 const router = express.Router();
@@ -50,6 +52,12 @@ router.patch(
   "/spam-queue/:complaintId/decision",
   validate({ params: spamComplaintParams, body: spamDecisionBody }),
   resolveSpamReview,
+);
+
+router.patch(
+  "/complaints/:complaintId/classification",
+  validate({ params: spamComplaintParams, body: classificationCorrectionBody }),
+  correctClassification,
 );
 
 router.get("/escalations", validate({ query: escalationQuery }), getEscalations);

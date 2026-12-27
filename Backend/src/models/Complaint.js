@@ -253,6 +253,24 @@ const complaintSchema = new mongoose.Schema(
       default: "RULE",
     },
 
+    // Human review of the classification. Audit only: the ML fields above are kept as the models said.
+    severityOverrideReason: {
+      type: String,
+      default: null,
+      maxlength: 500,
+    },
+
+    classificationReviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    classificationReviewedAt: {
+      type: Date,
+      default: null,
+    },
+
     // Shadow-mode multilingual classifier audit fields.
     mlClassificationStatus: {
       type: String,

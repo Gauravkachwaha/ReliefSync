@@ -113,9 +113,9 @@ class ComplaintService {
     };
   }
 
-  async getClassifierAudit(text) {
+  async getClassifierAudit(text, complaintId = null) {
     try {
-      const result = await aiService.classifyComplaintInShadowMode(text);
+      const result = await aiService.classifyComplaintInShadowMode(text, { complaintId });
 
       const category = result?.category || {};
       const severity = result?.severity || {};
@@ -324,12 +324,14 @@ class ComplaintService {
 
     const classifierAuditPromise = this.getClassifierAudit(
       complaint.originalText,
+      complaint._id,
     );
 
     try {
       const extractedData = await aiService.extractStructuredData(
         complaint.originalText,
         complaint.locationHint,
+        { complaintId: complaint._id },
       );
 
       const classifierAudit = await classifierAuditPromise;

@@ -3,6 +3,8 @@ import { getRequestId } from "../utils/requestContext.js";
 import metricsService from "./metricsService.js";
 
 import aiWorkflowCacheService from "./aiWorkflowCacheService.js";
+import aiCallLogRepository from "../repositories/aiCallLogRepository.js";
+import { logger } from "../utils/logger.js";
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://127.0.0.1:8000";
 
@@ -76,7 +78,7 @@ class AiService {
     return serviceError;
   }
 
-  async extractStructuredData(rawText, locationHint = null) {
+  async extractStructuredData(rawText, locationHint = null, { complaintId = null } = {}) {
     const normalizedText = this.normalizeForCache(rawText);
 
     const normalizedLocation = this.normalizeForCache(locationHint);
@@ -99,6 +101,12 @@ class AiService {
           const response = await aiClient.post("/internal/complaints/extract", {
             text: rawText,
             location_hint: locationHint,
+          });
+
+          this.recordAiCallLog({
+            complaintId,
+            operation: "extract",
+            meta: response.data?.meta,
           });
 
           // The AI service wraps its payload as { success, data: {...} } —
@@ -231,7 +239,29 @@ class AiService {
     }
   }
 
-  async classifyComplaintInShadowMode(text) {
+  // Usage metadata is best-effort: the write is not awaited, and a failure is
+  // logged so it can never fail the request that produced the AI result.
+  recordAiCallLog({ complaintId = null, operation, meta }) {
+    if (!meta || typeof meta !== "object") return;
+
+    aiCallLogRepository
+      .create({
+        complaintId,
+        operation,
+        promptVersion: meta.promptVersion ?? null,
+        model: meta.model ?? null,
+        inputTokens: meta.inputTokens ?? null,
+        outputTokens: meta.outputTokens ?? null,
+        latencyMs: meta.latencyMs ?? null,
+        costUsd: meta.costUsd ?? null,
+        fallbackReason: meta.fallbackReason ?? null,
+      })
+      .catch((error) => {
+        logger.warn({ err: error.message, operation }, "ai.call_log_write_failed");
+      });
+  }
+
+  async classifyComplaintInShadowMode(text, { complaintId = null } = {}) {
     try {
       const response = await aiClient.post(
         "/internal/ml/complaint-classifier/predict",
@@ -239,6 +269,12 @@ class AiService {
           text,
         },
       );
+
+      this.recordAiCallLog({
+        complaintId,
+        operation: "classify",
+        meta: response.data?.meta,
+      });
 
       return response.data;
     } catch (error) {

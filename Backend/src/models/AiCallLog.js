@@ -58,6 +58,9 @@ const aiCallLogSchema = new mongoose.Schema(
 aiCallLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: AI_CALL_LOG_TTL_SECONDS });
 aiCallLogSchema.index({ createdAt: 1, operation: 1 });
 
-const AiCallLog = mongoose.model("AiCallLog", aiCallLogSchema);
+// Reuse the compiled model when the module is evaluated again (tests reset the
+// module registry, and aiService now reaches this model), instead of throwing
+// OverwriteModelError.
+const AiCallLog = mongoose.models.AiCallLog || mongoose.model("AiCallLog", aiCallLogSchema);
 
 export default AiCallLog;

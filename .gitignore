@@ -45,3 +45,10 @@ public/uploads/
 
 # Claude Code local config and skills (not shared)
 .claude/
+
+# Internal planning and operations notes (kept locally, not published)
+docs/ai-case-study.md
+docs/ai-implementation-plan.md
+docs/ai-plan-progress.md
+docs/continuous-deployment.md
+docs/runbook.md

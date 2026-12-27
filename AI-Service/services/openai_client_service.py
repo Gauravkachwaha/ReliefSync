@@ -9,6 +9,31 @@ from openai import OpenAI
 
 
 DEFAULT_MODEL_NAME = "gpt-4o-mini"
+DEFAULT_TIMEOUT_SECONDS = 20.0
+DEFAULT_MAX_RETRIES = 1
+MAX_RETRIES_CAP = 3
+
+
+def _read_positive_float(name: str, default: float) -> float:
+    try:
+        value = float(os.getenv(name, ""))
+    except ValueError:
+        return default
+
+    return value if value > 0 else default
+
+
+def _read_retry_count(name: str, default: int) -> int:
+    try:
+        value = int(os.getenv(name, ""))
+    except ValueError:
+        return default
+
+    if value < 0:
+        return default
+
+    # Retries multiply latency, so a typo must not turn one slow call into minutes.
+    return min(value, MAX_RETRIES_CAP)
 
 
 class OpenAiClientService:
@@ -33,7 +58,13 @@ class OpenAiClientService:
             if not api_key:
                 raise RuntimeError("OPENAI_API_KEY is not configured")
 
-            self._client = OpenAI(api_key=api_key)
+            # Explicit bounds: the SDK default timeout is minutes, which would
+            # hold a backend request far past its own timeout.
+            self._client = OpenAI(
+                api_key=api_key,
+                timeout=_read_positive_float("OPENAI_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS),
+                max_retries=_read_retry_count("OPENAI_MAX_RETRIES", DEFAULT_MAX_RETRIES),
+            )
 
             return self._client
 

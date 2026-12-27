@@ -268,3 +268,25 @@ def test_clarification_agent_is_accepted_and_versioned(client, auth_headers, age
 
     assert response.status_code == 200
     assert response.json()["meta"]["promptVersion"] == "clarification-v1"
+
+
+def test_ngo_assistant_is_accepted_and_versioned(client, auth_headers, agents_on, monkeypatch):
+    import json
+
+    stub_model(
+        monkeypatch,
+        fake_message(content=json.dumps({"answer": "You have one open case.", "citedCaseIds": []})),
+    )
+
+    response = client.post(
+        "/internal/agent/step",
+        json={
+            "agent": "ngo_assistant",
+            "messages": [{"role": "user", "content": "How many open cases do we have?"}],
+            "tools": [],
+        },
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["meta"]["promptVersion"] == "ngo-assistant-v1"

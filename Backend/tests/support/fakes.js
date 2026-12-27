@@ -100,3 +100,25 @@ export const extractionResult = (overrides = {}) => ({
   processingMode: "test",
   ...overrides,
 });
+
+// Scripted stand-in for aiService.agentStep. Each entry is the step response to return
+// (or an Error to throw). CI never calls OpenAI, so agent tests use this client.
+export function createScriptedAgentClient(responses) {
+  const queue = [...responses];
+  const calls = [];
+
+  async function client(request) {
+    calls.push(request);
+    const next = queue.shift();
+    if (next === undefined) {
+      throw new Error("scripted agent client has no response left");
+    }
+    if (next instanceof Error) {
+      throw next;
+    }
+    return { meta: { model: "scripted", inputTokens: 0, outputTokens: 0 }, ...next };
+  }
+
+  client.calls = calls;
+  return client;
+}

@@ -285,6 +285,21 @@ class AiService {
     }
   }
 
+  // One stateless model turn for an agent. The loop and tool execution stay in Express.
+  async agentStep({ agent, messages, tools }) {
+    try {
+      const response = await aiClient.post("/internal/agent/step", {
+        agent,
+        messages,
+        tools,
+      });
+
+      return response.data;
+    } catch (error) {
+      throw this.getServiceError(error, "run agent step");
+    }
+  }
+
   async pingFastApiService() {
     try {
       const response = await aiClient.get("/internal/ping");

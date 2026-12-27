@@ -11,6 +11,7 @@ const ADMIN = { role: "super_admin", ngoId: null };
 const NGO = { role: "ngo_admin", ngoId: "65a000000000000000000001" };
 const VERIFIED_NGO = "65b000000000000000000002";
 const UNVERIFIED_NGO = "65b000000000000000000003";
+const DUPLICATE_CASE = "65c000000000000000000004";
 const INPUT = { briefing: "Triage escalation 65a000000000000000000009. Reason: NO_ELIGIBLE_NGO." };
 
 function registry(handler = async () => ({ found: true })) {
@@ -29,9 +30,10 @@ function registry(handler = async () => ({ found: true })) {
 const finalOutput = (overrides = {}) => ({
   type: "final",
   final: {
-    action: "NEEDS_HUMAN",
+    action: "NO_ACTION",
     target_id: null,
-    rationale: "No eligible NGO has capacity.",
+    severity: null,
+    rationale: "Not enough context to act.",
     citations: ["escalation:65a000000000000000000009"],
     confidence: 0.4,
     ...overrides,
@@ -42,6 +44,9 @@ const toolTurn = (calls) => ({
   type: "tool_calls",
   toolCalls: calls.map((call, i) => ({ id: call.id ?? `call_${i}`, name: call.name ?? "get_case", arguments: call.arguments ?? '{"id":"a"}' })),
 });
+
+// A tool result that contains the given ids, so a later proposal may cite them.
+const toolReturning = (ids) => registry(async () => ({ ids }));
 
 function run(overrides = {}) {
   return runAgent({
@@ -61,7 +66,7 @@ describe("runAgent stop reasons", () => {
     const result = await run();
 
     expect(result.stopReason).toBe("FINAL");
-    expect(result.proposal).toMatchObject({ action: "NEEDS_HUMAN", targetId: null, confidence: 0.4 });
+    expect(result.proposal).toMatchObject({ action: "NO_ACTION", targetId: null, confidence: 0.4 });
     expect(result.usage.modelCalls).toBe(1);
   });
 
@@ -148,26 +153,91 @@ describe("runAgent guardrails", () => {
     expect(toolMessage.content).toBe(JSON.stringify({ error: "FORBIDDEN_TOOL" }));
   });
 
-  it("downgrades ASSIGN_NGO to NEEDS_HUMAN when the NGO is not VERIFIED", async () => {
+  it("downgrades ASSIGN_NGO to NO_ACTION when the NGO was seen in a tool result but is not VERIFIED", async () => {
     const verifyNgo = vi.fn(async () => false);
     const result = await run({
-      stepClient: createScriptedAgentClient([finalOutput({ action: "ASSIGN_NGO", target_id: UNVERIFIED_NGO })]),
+      registry: toolReturning([UNVERIFIED_NGO]),
+      stepClient: createScriptedAgentClient([
+        toolTurn([{}]),
+        finalOutput({ action: "ASSIGN_NGO", target_id: UNVERIFIED_NGO }),
+      ]),
       verifyNgo,
     });
 
     expect(verifyNgo).toHaveBeenCalledWith(UNVERIFIED_NGO);
-    expect(result.proposal).toMatchObject({ action: "NEEDS_HUMAN", targetId: null });
+    expect(result.proposal).toMatchObject({ action: "NO_ACTION", targetId: null });
     expect(result.guardrailEvents).toContainEqual({ rule: "unverified_target", action: "CLAMPED" });
   });
 
-  it("keeps ASSIGN_NGO when the NGO is VERIFIED", async () => {
+  it("keeps ASSIGN_NGO when the NGO is VERIFIED and came from a tool result", async () => {
     const result = await run({
-      stepClient: createScriptedAgentClient([finalOutput({ action: "ASSIGN_NGO", target_id: VERIFIED_NGO })]),
+      registry: toolReturning([VERIFIED_NGO]),
+      stepClient: createScriptedAgentClient([toolTurn([{}]), finalOutput({ action: "ASSIGN_NGO", target_id: VERIFIED_NGO })]),
       verifyNgo: async (id) => id === VERIFIED_NGO,
     });
 
     expect(result.proposal).toMatchObject({ action: "ASSIGN_NGO", targetId: VERIFIED_NGO });
     expect(result.guardrailEvents).toEqual([]);
+  });
+
+  it("refuses a target the model invented, even if it would verify", async () => {
+    const result = await run({
+      stepClient: createScriptedAgentClient([finalOutput({ action: "ASSIGN_NGO", target_id: VERIFIED_NGO })]),
+      verifyNgo: async () => true,
+    });
+
+    expect(result.proposal).toMatchObject({ action: "NO_ACTION", targetId: null });
+    expect(result.guardrailEvents).toContainEqual({ rule: "ungrounded_target", action: "CLAMPED" });
+  });
+
+  it("refuses a severity that is not higher than the current one", async () => {
+    const verdict = await validateTriageProposal(
+      { action: "RAISE_SEVERITY", target_id: null, severity: "MEDIUM", rationale: "x", citations: [], confidence: 0.6 },
+      { verifyNgo: async () => true, currentSeverity: "HIGH" },
+    );
+
+    expect(verdict.proposal).toMatchObject({ action: "NO_ACTION", severity: null });
+    expect(verdict.events).toContainEqual({ rule: "severity_not_raised", action: "CLAMPED" });
+  });
+
+  it("keeps a severity raise to a higher level", async () => {
+    const verdict = await validateTriageProposal(
+      { action: "RAISE_SEVERITY", target_id: null, severity: "CRITICAL", rationale: "x", citations: [], confidence: 0.6 },
+      { verifyNgo: async () => true, currentSeverity: "HIGH" },
+    );
+
+    expect(verdict.proposal).toMatchObject({ action: "RAISE_SEVERITY", severity: "CRITICAL" });
+    expect(verdict.events).toEqual([]);
+  });
+
+  it("refuses MARK_SPAM_REVIEW for HIGH and CRITICAL cases", async () => {
+    for (const currentSeverity of ["HIGH", "CRITICAL"]) {
+      const verdict = await validateTriageProposal(
+        { action: "MARK_SPAM_REVIEW", target_id: null, severity: null, rationale: "x", citations: [], confidence: 0.9 },
+        { verifyNgo: async () => true, currentSeverity },
+      );
+
+      expect(verdict.proposal.action).toBe("NO_ACTION");
+      expect(verdict.events).toContainEqual({ rule: "emergency_spam_refused", action: "CLAMPED" });
+    }
+  });
+
+  it("keeps MARK_SPAM_REVIEW for a LOW case", async () => {
+    const verdict = await validateTriageProposal(
+      { action: "MARK_SPAM_REVIEW", target_id: null, severity: null, rationale: "x", citations: [], confidence: 0.9 },
+      { verifyNgo: async () => true, currentSeverity: "LOW" },
+    );
+
+    expect(verdict.proposal.action).toBe("MARK_SPAM_REVIEW");
+  });
+
+  it("grounds MERGE_DUPLICATE targets the same way", async () => {
+    const verdict = await validateTriageProposal(
+      { action: "MERGE_DUPLICATE", target_id: DUPLICATE_CASE, severity: null, rationale: "x", citations: [], confidence: 0.8 },
+      { verifyNgo: async () => true, groundedIds: new Set([DUPLICATE_CASE]) },
+    );
+
+    expect(verdict.proposal).toMatchObject({ action: "MERGE_DUPLICATE", targetId: DUPLICATE_CASE });
   });
 
   it("rejects a final answer that is outside the schema and proposes nothing", async () => {
@@ -180,9 +250,9 @@ describe("runAgent guardrails", () => {
     expect(result.guardrailEvents).toEqual([{ rule: "output_schema", action: "REJECTED_PROPOSAL" }]);
   });
 
-  it("never proposes a severity change or spam decision, because the triage schema has no such action", async () => {
+  it("never proposes an action outside the seven triage actions", async () => {
     const verdict = await validateTriageProposal(
-      { action: "LOWER_SEVERITY", target_id: null, rationale: "x", citations: [], confidence: 0.5 },
+      { action: "LOWER_SEVERITY", target_id: null, severity: null, rationale: "x", citations: [], confidence: 0.5 },
       { verifyNgo: async () => true },
     );
 
@@ -191,7 +261,7 @@ describe("runAgent guardrails", () => {
 
   it("clamps out-of-range confidence and records it", async () => {
     const verdict = await validateTriageProposal(
-      { action: "NO_ACTION", target_id: null, rationale: "x", citations: [], confidence: 1.7 },
+      { action: "NO_ACTION", target_id: null, severity: null, rationale: "x", citations: [], confidence: 1.7 },
       { verifyNgo: async () => false },
     );
 

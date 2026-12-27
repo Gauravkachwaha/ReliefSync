@@ -13,7 +13,7 @@ function proposalData(overrides = {}) {
     agentRunId: new mongoose.Types.ObjectId(),
     agentName: "escalation_triage",
     escalationId: new mongoose.Types.ObjectId(),
-    action: "NEEDS_HUMAN",
+    action: "NO_ACTION",
     targetId: null,
     rationale: "No eligible NGO has capacity.",
     citations: ["escalation:1"],

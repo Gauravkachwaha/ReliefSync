@@ -5,6 +5,8 @@ import VolunteerOffer from "../models/VolunteerOffer.js";
 
 import notificationService from "./notificationService.js";
 import agentLogService from "./agentLogService.js";
+import { getAgentConfig } from "../config/agentConfig.js";
+import { enqueueEscalationTriage } from "../queues/reliefBackgroundQueue.js";
 import { logger } from "../utils/logger.js";
 
 class EscalationService {
@@ -36,6 +38,19 @@ class EscalationService {
       2,
       60,
     );
+  }
+
+  // Triage is advisory and off by default. A queueing failure never changes the escalation.
+  async queueTriageIfEnabled(escalation) {
+    if (!getAgentConfig().triageEnabled) {
+      return;
+    }
+
+    try {
+      await enqueueEscalationTriage({ escalationId: String(escalation._id) });
+    } catch (error) {
+      logger.warn(`⚠️ Triage agent could not be queued: ${error.message}`);
+    }
   }
 
   getPriority(severity) {
@@ -112,6 +127,8 @@ class EscalationService {
         created: false,
       };
     }
+
+    await this.queueTriageIfEnabled(escalation);
 
     try {
       const notification = await notificationService.createAndQueueNotification(

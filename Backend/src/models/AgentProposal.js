@@ -36,6 +36,11 @@ const agentProposalSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       default: null,
     },
+    severity: {
+      type: String,
+      enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+      default: null,
+    },
     rationale: { type: String, maxlength: 1000, default: "" },
     citations: { type: [String], default: [] },
     confidence: { type: Number, min: 0, max: 1, required: true },

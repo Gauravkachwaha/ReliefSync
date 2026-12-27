@@ -5,6 +5,9 @@ import { validateTriageProposal } from "./safetyGuards.js";
 // The model-facing conversation stays under the AI service's 30-message limit.
 const MAX_CONVERSATION_MESSAGES = 30;
 
+// IDs that a tool result actually contained. A proposal may only target one of these.
+const OBJECT_ID_IN_TEXT = /\b[a-f\d]{24}\b/gi;
+
 export async function runAgent({
   agent,
   input,
@@ -23,6 +26,7 @@ export async function runAgent({
   const guardrailEvents = [];
   const usage = { inputTokens: 0, outputTokens: 0, modelCalls: 0 };
   let toolCallCount = 0;
+  const groundedIds = new Set();
 
   function finish(stopReason, proposal = null) {
     return { stopReason, proposal, steps, usage, guardrailEvents };
@@ -64,7 +68,12 @@ export async function runAgent({
     }
 
     if (step.type === "final") {
-      const verdict = await validateTriageProposal(step.final, { verifyNgo });
+      const verdict = await validateTriageProposal(step.final, {
+        verifyNgo,
+        groundedIds,
+        currentSeverity: ctx.currentSeverity ?? null,
+        isEmergency: ctx.isEmergency === true,
+      });
       guardrailEvents.push(...verdict.events);
 
       if (!verdict.proposal) {
@@ -91,6 +100,12 @@ export async function runAgent({
         rawArguments: call.arguments,
         ctx,
       });
+
+      if (outcome.ok) {
+        for (const match of outcome.content.matchAll(OBJECT_ID_IN_TEXT)) {
+          groundedIds.add(match[0].toLowerCase());
+        }
+      }
 
       if (outcome.code === "FORBIDDEN_TOOL" || outcome.code === "UNKNOWN_TOOL") {
         guardrailEvents.push({ rule: "tool_allowlist", action: "BLOCKED_TOOL" });

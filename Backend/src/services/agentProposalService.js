@@ -2,7 +2,7 @@ import agentProposalRepository from "../repositories/agentProposalRepository.js"
 import ngoRepository from "../repositories/ngoRepository.js";
 import { AppError } from "../utils/AppError.js";
 
-const ROUTING_ACTIONS = new Set(["ASSIGN_NGO", "RESEND_OFFERS"]);
+const ROUTING_ACTIONS = new Set(["ASSIGN_NGO"]);
 
 class AgentProposalService {
   // Re-checks routing targets at approval time, because an NGO can lose VERIFIED status after the run.

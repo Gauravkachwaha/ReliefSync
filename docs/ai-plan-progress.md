@@ -98,7 +98,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 11.2 | Synthetic scenarios under `Backend/evals/agents/data/`: triage 30, clarification 20, assistant 20, red-team 25 | ⚠️ | `17adb0a` | Shape and content checked by `agentEvalData.test.js` (8). Labels are written by hand and have not been reviewed by a second person |
 | 11.3 | Pure metrics (`metrics.js`) and a runner that validates data (`--validate`) and refuses a live run unless `--live` and both AI env vars are set | ⚠️ | `0169df3` | 7 metric tests. The live path is not wired and exits 3, so no agent eval has been run |
 | 11.4 | Record real live results with date, scenario version and model | ⛔ | — | Blocked: needs a live run against the AI service with a key. Costs money, so not run without a request |
-| 12.1–12.3 | AI pipeline diagram, case study with real numbers, README update | ⬜ | — | Not started |
+| 12.1–12.3 | AI pipeline and agent diagram, case study with real numbers, README update (diagram, counts, config, routes, evaluation section) | ⚠️ | `38df215` | Case study cites only committed reports. The Mermaid diagram was not rendered here. The three plan steps share one commit because they change one file |
 
 ### Step 0.1 details
 
@@ -251,4 +251,5 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
   - Backend: `npx eslint .` exit 0. `npx vitest run`: 95 of 95 files, 740 of 740 tests. The first full run failed on every file with "Vitest failed to find the runner" before any test executed. A rerun with no change passed, the same first-run flake seen earlier.
   - AI-Service: `ruff check .` passes. `pytest` exit 0, 178 passing tests.
   - Frontend: `npm run lint` exit 0. `npm test`: 15 of 15 files, 101 of 101 tests. `npm run build` succeeds.
-- Phase 12 remains: the AI pipeline diagram, `docs/ai-case-study.md` with real numbers, and the README update. Step 11.4 is blocked, as described above.
+- **Phase 12 scope notes:** the case study uses only the rules numbers in `AI-Service/evals/reports/`. It has no agent or LLM figures, and it says so.
+- **Open:** step 11.4 (live agent eval results) is blocked. It needs a live run against the AI service with a key, which costs money, and nothing was called here. The plan's remaining steps are done. Nothing has been pushed.

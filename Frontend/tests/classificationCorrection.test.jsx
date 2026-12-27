@@ -46,6 +46,10 @@ describe("classification correction on the escalation sheet", () => {
       if (init?.method === "PATCH") {
         return json(200, { success: true, message: "Classification updated", data: {} });
       }
+      // The proposal card on the same sheet asks for proposals; none exist in this test.
+      if (String(url).includes("/agent-proposals")) {
+        return json(200, { success: true, data: { agentEnabled: false, proposals: [] } });
+      }
       return json(200, { success: true, data: [ESCALATION], pagination: PAGINATION });
     });
     vi.stubGlobal("fetch", fetchMock);

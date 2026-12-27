@@ -5,6 +5,14 @@ import ngoRepository from "../repositories/ngoRepository.js";
 import crypto from "crypto";
 import { getJwtSecrets } from "../config/jwtConfig.js";
 
+// Computed on first use, at the same cost factor as registered passwords.
+let dummyPasswordHash = null;
+
+function getDummyPasswordHash() {
+  dummyPasswordHash ??= bcrypt.hashSync("timing-placeholder", 10);
+  return dummyPasswordHash;
+}
+
 const { accessSecret: JWT_SECRET, refreshSecret: JWT_REFRESH_SECRET } = getJwtSecrets();
 const MAX_REFRESH_SESSIONS = 5;
 
@@ -104,6 +112,10 @@ class AuthService {
     const user = await userRepository.findByEmail(email);
 
     if (!user || !user.isActive) {
+      // Spend the same bcrypt time as a real check so response timing does not
+      // reveal which emails have accounts.
+      await bcrypt.compare(password, getDummyPasswordHash());
+
       const error = new Error("Invalid credentials");
       error.status = 401;
       throw error;

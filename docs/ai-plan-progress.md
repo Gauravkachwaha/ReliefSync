@@ -17,7 +17,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 0 | Security and state-machine fixes (Backend) | ✅ (0.1–0.9 done; phase-end suite 57 files, 477 of 477) |
 | 1 | AI safety fixes | ✅ (1.1–1.6 done; phase-end Backend suite 59 files, 486 of 486; AI-Service 105 of 105) |
 | 2 | Evaluation harness and CI gate | ✅ (2.1–2.5 done; AI-Service suite 123 of 123; llm and zeroshot not run, need --live) |
-| 3 | LLMOps | ⏳ |
+| 3 | LLMOps | ✅ (3.1–3.5 done; Backend 63 files, 509 of 509; Frontend 9 files, 75 of 75, build ok; AI-Service 141 passed; live OpenAI not run) |
 | 4 | Human review feedback | ⏳ |
 | 5 | Drift monitoring | ⏳ |
 | 6 | Agent platform | ⏳ |
@@ -54,6 +54,12 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 2.3 | Eval runner with --live gate | ✅ | `527dbdb` | 4 of 4; live gate verified (llm refused without --live) |
 | 2.4 | CI gate on rules baseline | ✅ | `34beb72` | Gate passes; deliberately weakened rules make it fail (critical recall 0.444, 36 downgrades) |
 | 2.5 | Publish baseline results (before and after Phase 1) | ✅ | `49d3541` | Rules measured; LLM and zero-shot not run |
+| 3.1 | Strict JSON-schema structured outputs; `complete_json` returns usage | ✅ | `863ec7e` | Targeted: structured outputs, PII, prompt, client tests (schema is strict-compatible; enums match sanitizer whitelists) |
+| 3.2 | `meta` on LLM responses: promptVersion, model, tokens, latency, cost, fallbackReason | ✅ | `39bc482` | Targeted: meta, fallback and route tests; no text in meta; cost null until prices set |
+| 3.3 | `AiCallLog` model (TTL 90 days), repository, fire-and-forget write from `aiService` | ⚠️ | `91df59f` | Targeted: 4 of 4 (unit recording, model indexes, TTL). Commit message wrongly says cache hits write no row; see open items |
+| 3.4 | `GET /api/super-admin/ai-metrics` (totals, cost per day, p50/p95, fallback rate, per version) | ✅ | `e4fe964`, `20008a3` | 21 of 21 (200, 400, 401, 403, range rules, percentile index) |
+| 3.5 | AI Quality dashboard under super admin | ✅ | `809ce48` | 7 of 7 page tests; full Frontend lint, suite and build |
+| 3 fix | `AiCallLog` model reused when its module reloads (surfaced by phase-end run) | ✅ | `c645fb0` | requestIdPropagation test passes again |
 
 ### Step 0.1 details
 
@@ -131,6 +137,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 
 - The Backend needed `npm ci` before the first test run. The npm output warned that some postinstall scripts were not allowed to run (including `mongodb-memory-server`). The integration tests still ran against the in-memory MongoDB.
 - A full `npm test` in `Backend` takes a few minutes, so it is run in the background and its result read when it finishes.
+- **Frontend Vitest and build on this Windows machine:** the installed `node_modules` had only the Linux native binding for `rolldown` (1.3.4), so Vitest failed to start. The fix was `npm install --no-save @rolldown/binding-win32-x64-msvc@1.3.4`. `package.json` and `package-lock.json` were not changed.
 
 ## Open items
 
@@ -142,4 +149,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 - `docs/ai-implementation-plan.md` is still untracked. It is the owner's document, so it has not been committed.
 - `.claude/CLAUDE.md` has the §12 and §3 edits from the plan redesign, and they are not committed.
 - The clarification path does not store the ML audit fields yet (from step 0.1).
-- Phases 1–12 remain. They include the Python eval harness, the agent platform and the Frontend work, and are not started.
+- **Commit `91df59f` has a wrong statement in its body.** It says cache hits write no `AiCallLog` row. That holds for extraction, whose cache sits in the Backend. Classifier results are cached inside the AI service, so a classifier cache hit does reach the Backend, and it is logged with zero tokens and zero latency. Correcting the message means rewriting history, which needs owner approval. The code behaves as described here.
+- **Scope of `meta` (step 3.2):** it is returned only by the LLM-backed routes, extraction and classifier predict. Spam, embedding, priority and need-summary responses have no LLM usage and carry no `meta`. The Backend records `calculatePriority` and `generateNeedSummary` nowhere, since they have no usage metadata to record.
+- **Cost is null until prices are set.** `OPENAI_INPUT_PRICE_PER_1M_USD` and `OPENAI_OUTPUT_PRICE_PER_1M_USD` are blank in `.env.example`. No price table is baked in, so cost is never guessed. Set these before the dashboard can show dollars.
+- **No live numbers yet.** No OpenAI calls were made in Phase 3, and nothing was published as measured performance. The strict-schema and fallback behaviour are covered by mocked tests only.
+- **Percentile cost (step 3.4):** p50 and p95 each run a range query that sorts latency and skips to the rank. No index covers latency, only `{ createdAt, operation }`. That is acceptable for the 90-day cap. A `{ createdAt, latencyMs }` index would be needed if volume grows.
+- **Step 1.3 deferred part is still open:** the `promptVersion` is now in `meta`, but the Backend cache key does not read it yet.
+- Phases 4–12 remain. They include human feedback, drift monitoring, the agent platform and the agents, and are not started.

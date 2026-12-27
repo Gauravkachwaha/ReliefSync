@@ -284,7 +284,16 @@ export const api = {
         body: JSON.stringify({ decision }),
       });
       return handleResponse(res);
-    }
+    },
+    sendAssistantMessage: async (message, conversationId) => {
+      const body = conversationId ? { message, conversationId } : { message };
+      const res = await apiFetch(`${API_URL}/ngo/assistant/messages`, {
+        method: "POST",
+        headers: getHeaders(),
+        body: JSON.stringify(body),
+      });
+      return handleResponse(res);
+    },
   },
 
   // Volunteers Management (NGO Admin)

@@ -1,6 +1,8 @@
-import React from "react";
-import { LayoutDashboard, Inbox, Compass, Users, ClipboardCheck, FileText, Settings } from "lucide-react";
+import React, { useState } from "react";
+import { LayoutDashboard, Inbox, Compass, Users, ClipboardCheck, FileText, MessageSquare, Settings } from "lucide-react";
 import AppShell from "./AppShell";
+import { Button } from "../components/ui";
+import { AssistantDrawer } from "../components/domain/AssistantDrawer";
 import { useAuth } from "../context/authState";
 import { useCaseOffers } from "../hooks/api/useCaseOffers";
 
@@ -18,5 +20,15 @@ export default function NgoAppLayout() {
     { to: "/ngo/settings", label: "Settings", icon: Settings },
   ];
 
-  return <AppShell roleLabel="NGO" eyebrow="NGO control panel" title={user?.name || "Your NGO"} items={items} />;
+  const [assistantOpen, setAssistantOpen] = useState(false);
+
+  return (
+    <>
+      <AppShell roleLabel="NGO" eyebrow="NGO control panel" title={user?.name || "Your NGO"} items={items} />
+      <Button variant="primary" className="fixed bottom-4 right-4 z-40 shadow-md" onClick={() => setAssistantOpen(true)}>
+        <MessageSquare size={16} aria-hidden="true" /> Assistant
+      </Button>
+      <AssistantDrawer isOpen={assistantOpen} onClose={() => setAssistantOpen(false)} />
+    </>
+  );
 }

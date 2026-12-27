@@ -18,6 +18,8 @@ from routes.complaint_classifier import (
 )
 from routes.cache import router as cache_router
 from routes.agent import router as agent_router
+from routes.rag import router as rag_router
+from services.rag_service import rag_service
 from services.cache_service import cache_service
 from services.logging_setup import request_logging_middleware
 from services.llm_meta import build_meta, fallback_reason_for
@@ -47,6 +49,7 @@ app.include_router(embedding_model_router)
 app.include_router(complaint_classifier_router)
 app.include_router(cache_router)
 app.include_router(agent_router)
+app.include_router(rag_router)
 # -----------------------------
 # Request and response models
 # -----------------------------
@@ -744,6 +747,20 @@ def internal_ping(
     }
 
 #The caching event
+
+@app.on_event("startup")
+def warm_guideline_index() -> None:
+    # Fail open: a missing embedding model leaves retrieval unavailable
+    # (503) but never stops the service from starting.
+    if not rag_service.enabled:
+        return
+
+    try:
+        count = rag_service.build_index()
+        print(f"Guideline index ready: {count} chunks")
+    except Exception as error:
+        print(f"Guideline index not built: {error}")
+
 
 @app.on_event("shutdown")
 def close_cache_connection() -> None:

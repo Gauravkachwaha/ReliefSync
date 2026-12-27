@@ -39,3 +39,9 @@ Thumbs.db
 # User Uploads
 uploads/
 public/uploads/
+
+# Claude Code personal settings (shared settings live in .claude/settings.json)
+.claude/settings.local.json
+
+# Claude Code local config and skills (not shared)
+.claude/

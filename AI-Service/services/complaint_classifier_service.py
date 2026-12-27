@@ -55,6 +55,42 @@ SEVERITY_TEMPLATE = (
 )
 
 
+def _prediction_schema(labels: list[str]) -> dict[str, Any]:
+    ranked_item = {
+        "type": "object",
+        "properties": {
+            "label": {"type": "string", "enum": labels},
+            "score": {"type": "number"},
+        },
+        "required": ["label", "score"],
+        "additionalProperties": False,
+    }
+
+    return {
+        "type": "object",
+        "properties": {
+            "label": {"type": "string", "enum": labels},
+            "confidence": {"type": "number"},
+            "ranked": {"type": "array", "items": ranked_item},
+        },
+        "required": ["label", "confidence", "ranked"],
+        "additionalProperties": False,
+    }
+
+
+def _classification_schema() -> dict[str, Any]:
+    # Strict-mode schema: every property is required and no extra keys are allowed.
+    return {
+        "type": "object",
+        "properties": {
+            "category": _prediction_schema(list(CATEGORY_LABELS.keys())),
+            "severity": _prediction_schema(list(SEVERITY_LABELS.keys())),
+        },
+        "required": ["category", "severity"],
+        "additionalProperties": False,
+    }
+
+
 class ComplaintClassifierService:
     def __init__(self) -> None:
         self.model_name = os.getenv(
@@ -321,9 +357,11 @@ class ComplaintClassifierService:
             " " + DATA_ONLY_RULE
         )
 
-        raw = openai_client_service.complete_json(
+        raw, _usage = openai_client_service.complete_json(
             system_prompt=system_prompt,
             user_prompt=wrap_complaint_text(redact_pii(clean_text)),
+            schema_name="complaint_classification",
+            schema=_classification_schema(),
         )
 
         category_result = self.sanitize_openai_prediction(

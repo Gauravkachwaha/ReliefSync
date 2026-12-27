@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
+from dataclasses import dataclass
 from typing import Any
 
 from openai import OpenAI
@@ -34,6 +36,19 @@ def _read_retry_count(name: str, default: int) -> int:
 
     # Retries multiply latency, so a typo must not turn one slow call into minutes.
     return min(value, MAX_RETRIES_CAP)
+
+
+@dataclass(frozen=True)
+class LlmUsage:
+    model: str
+    input_tokens: int
+    output_tokens: int
+    latency_ms: int
+
+
+def _token_count(usage: Any, field: str) -> int:
+    value = getattr(usage, field, 0) if usage is not None else 0
+    return value if isinstance(value, int) and value >= 0 else 0
 
 
 class OpenAiClientService:
@@ -73,23 +88,45 @@ class OpenAiClientService:
         *,
         system_prompt: str,
         user_prompt: str,
+        schema_name: str,
+        schema: dict[str, Any],
         temperature: float = 0.0,
-    ) -> dict[str, Any]:
+    ) -> tuple[dict[str, Any], LlmUsage]:
+        """Call the model with a strict JSON schema.
+
+        Returns the parsed object and token usage. The schema constrains the
+        shape, but callers still sanitize the result as a second line of defence.
+        """
         client = self.get_client()
 
+        started = time.perf_counter()
         response = client.chat.completions.create(
             model=self.model_name,
             temperature=temperature,
-            response_format={"type": "json_object"},
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema_name,
+                    "strict": True,
+                    "schema": schema,
+                },
+            },
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
         )
+        latency_ms = round((time.perf_counter() - started) * 1000)
 
         content = response.choices[0].message.content or "{}"
+        usage = LlmUsage(
+            model=self.model_name,
+            input_tokens=_token_count(getattr(response, "usage", None), "prompt_tokens"),
+            output_tokens=_token_count(getattr(response, "usage", None), "completion_tokens"),
+            latency_ms=latency_ms,
+        )
 
-        return json.loads(content)
+        return json.loads(content), usage
 
 
 openai_client_service = OpenAiClientService()

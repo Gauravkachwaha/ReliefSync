@@ -4,12 +4,15 @@ from services import complaint_classifier_service as classifier_module
 from services import openai_extraction_service as extraction_module
 from services.complaint_classifier_service import complaint_classifier_service
 from services.openai_extraction_service import openai_extraction_service
+from services.openai_client_service import LlmUsage
+
+FAKE_USAGE = LlmUsage(model="test", input_tokens=0, output_tokens=0, latency_ms=0)
 
 
 def captured_extraction_prompt(text):
     with patch(
         "services.openai_extraction_service.openai_client_service.complete_json",
-        return_value={"category": "GENERAL_SUPPORT", "severity": "MEDIUM"},
+        return_value=({"category": "GENERAL_SUPPORT", "severity": "MEDIUM"}, FAKE_USAGE),
     ) as complete:
         openai_extraction_service.extract(text, None)
 
@@ -55,7 +58,7 @@ def test_classifier_wraps_complaint_text_and_mentions_the_tags():
 
     with patch.object(complaint_classifier_service, "openai_enabled", True), patch(
         "services.complaint_classifier_service.openai_client_service.complete_json",
-        return_value=raw,
+        return_value=(raw, FAKE_USAGE),
     ) as complete:
         complaint_classifier_service.classify_with_openai("Road is broken near the market")
 

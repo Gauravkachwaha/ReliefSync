@@ -59,6 +59,34 @@ SYSTEM_PROMPT = (
 )
 
 
+# Strict-mode schema: every property is required and no extra keys are allowed.
+EXTRACTION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "category": {"type": "string", "enum": VALID_CATEGORIES},
+        "severity": {"type": "string", "enum": VALID_SEVERITIES},
+        "required_people": {"type": "integer"},
+        "required_skills": {
+            "type": "array",
+            "items": {"type": "string", "enum": VALID_SKILLS},
+        },
+        "needs_clarification": {"type": "boolean"},
+        "clarification_questions": {"type": "array", "items": {"type": "string"}},
+        "summary": {"type": "string"},
+    },
+    "required": [
+        "category",
+        "severity",
+        "required_people",
+        "required_skills",
+        "needs_clarification",
+        "clarification_questions",
+        "summary",
+    ],
+    "additionalProperties": False,
+}
+
+
 class OpenAiExtractionService:
     def __init__(self) -> None:
         self.enabled = (
@@ -156,9 +184,11 @@ class OpenAiExtractionService:
         if not self.enabled:
             raise RuntimeError("OpenAI extraction is disabled")
 
-        raw = openai_client_service.complete_json(
+        raw, _usage = openai_client_service.complete_json(
             system_prompt=SYSTEM_PROMPT,
             user_prompt=self.build_user_prompt(text, location_hint),
+            schema_name="complaint_extraction",
+            schema=EXTRACTION_SCHEMA,
         )
 
         return self.sanitize(raw, location_hint)

@@ -10,6 +10,10 @@ from transformers import pipeline
 from services.cache_service import cache_service
 from services.openai_client_service import openai_client_service
 from services.pii_redaction import redact_pii
+from services.prompt_safety import DATA_ONLY_RULE, wrap_complaint_text
+
+# Bump when the prompt wording changes, so results can be traced to a prompt.
+PROMPT_VERSION = "classifier-v1"
 
 
 DEFAULT_MODEL_NAME = (
@@ -314,11 +318,12 @@ class ComplaintClassifierService:
             '"ranked": [{"label": "...", "score": 0.0}, ...]}, '
             '"severity": {"label": "...", "confidence": 0.0, '
             '"ranked": [{"label": "...", "score": 0.0}, ...]}}'
+            " " + DATA_ONLY_RULE
         )
 
         raw = openai_client_service.complete_json(
             system_prompt=system_prompt,
-            user_prompt=redact_pii(clean_text),
+            user_prompt=wrap_complaint_text(redact_pii(clean_text)),
         )
 
         category_result = self.sanitize_openai_prediction(

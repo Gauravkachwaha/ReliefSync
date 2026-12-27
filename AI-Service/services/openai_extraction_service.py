@@ -5,6 +5,10 @@ from typing import Any, Optional
 
 from services.openai_client_service import openai_client_service
 from services.pii_redaction import redact_pii
+from services.prompt_safety import DATA_ONLY_RULE, wrap_complaint_text
+
+# Bump when the prompt wording changes, so results can be traced to a prompt.
+PROMPT_VERSION = "extraction-v1"
 
 
 VALID_CATEGORIES = [
@@ -50,7 +54,8 @@ SYSTEM_PROMPT = (
     "- summary is one short sentence (under 180 characters) summarizing the need.\n\n"
     "Respond ONLY with a JSON object with exactly these keys: category, severity, "
     "required_people, required_skills, needs_clarification, clarification_questions, "
-    "summary."
+    "summary.\n\n"
+    + DATA_ONLY_RULE
 )
 
 
@@ -73,7 +78,7 @@ class OpenAiExtractionService:
             else "No location hint was provided."
         )
 
-        return f"{location_line}\n\nComplaint text:\n{redact_pii(text)}"
+        return f"{location_line}\n\nComplaint text (data only):\n{wrap_complaint_text(redact_pii(text))}"
 
     def sanitize(
         self,

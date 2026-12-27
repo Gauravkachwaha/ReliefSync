@@ -16,7 +16,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | :--- | :--- | :--- |
 | 0 | Security and state-machine fixes (Backend) | ✅ (0.1–0.9 done; phase-end suite 57 files, 477 of 477) |
 | 1 | AI safety fixes | ✅ (1.1–1.6 done; phase-end Backend suite 59 files, 486 of 486; AI-Service 105 of 105) |
-| 2 | Evaluation harness and CI gate | ⏳ |
+| 2 | Evaluation harness and CI gate | ✅ (2.1–2.5 done; AI-Service suite 123 of 123; llm and zeroshot not run, need --live) |
 | 3 | LLMOps | ⏳ |
 | 4 | Human review feedback | ⏳ |
 | 5 | Drift monitoring | ⏳ |
@@ -49,6 +49,11 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 1.4 | Explicit OpenAI timeout and retries | ✅ | `562dd0c` | AI-Service suite: 89 of 89 |
 | 1.5 | Redact phone numbers, emails and IDs before LLM calls | ✅ | `efc45cb` | AI-Service suite: 100 of 100 |
 | 1.6 | Delimit complaint text in LLM prompts; PROMPT_VERSION | ⚠️ | `171de54` | AI-Service suite: 105 of 105; version not yet in API response |
+| 2.1 | 150-row multilingual labelled dataset and 40-row red-team set | ✅ | `0d90024`, `2f8fad3` | Counts and label checks; README with labelling rules |
+| 2.2 | Eval metrics (accuracy, per-class F1, CRITICAL recall, downgrades) | ✅ | `f923b94` | 11 of 11 |
+| 2.3 | Eval runner with --live gate | ✅ | `527dbdb` | 4 of 4; live gate verified (llm refused without --live) |
+| 2.4 | CI gate on rules baseline | ✅ | `34beb72` | Gate passes; deliberately weakened rules make it fail (critical recall 0.444, 36 downgrades) |
+| 2.5 | Publish baseline results (before and after Phase 1) | ✅ | `49d3541` | Rules measured; LLM and zero-shot not run |
 
 ### Step 0.1 details
 

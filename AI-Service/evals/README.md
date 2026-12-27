@@ -51,9 +51,14 @@ so these rows measure whether severity is inflated by emergency words.
 
 ## Running
 
-The metrics and runner are described in `metrics.py` and `run_eval.py` (added
-in later steps). The rules system runs offline. The `llm` and `zeroshot`
-systems call OpenAI or the local model and need `--live`.
+    python -m evals.run_eval --system rules                 # offline
+    python -m evals.run_eval --system rules --dataset redteam
+    python -m evals.run_eval --system llm --live            # calls OpenAI; costs money
+
+Metrics are in `metrics.py` and the runner in `run_eval.py`. Each run writes a
+JSON file with every prediction and a Markdown table into `reports/`. The CI
+gate in `tests/test_eval_regression.py` reruns the rules system and compares it
+with `baseline.json`.
 
 ## Model evaluation
 

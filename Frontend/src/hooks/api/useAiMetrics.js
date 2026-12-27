@@ -17,3 +17,12 @@ export function useAiMetrics(days) {
     ...SUMMARY,
   });
 }
+
+// Daily drift windows, newest first, with the thresholds they were judged against.
+export function useModelHealth(limit = 14) {
+  return useQuery({
+    queryKey: ["superAdmin", "modelHealth", limit],
+    queryFn: async () => (await api.superAdmin.getModelHealth(limit)).data,
+    ...SUMMARY,
+  });
+}

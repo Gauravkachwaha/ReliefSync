@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { BarChart3, Clock } from "lucide-react";
+import { AlertTriangle, BarChart3, Clock } from "lucide-react";
 import { BarChart, DataTable, EmptyState, ErrorState, InlineAlert, KeyValue, PageHeader, SegmentedControl, Sparkline } from "../../components/ui";
 import { StatStrip } from "../../components/domain";
-import { useAiMetrics } from "../../hooks/api/useAiMetrics";
+import { useAiMetrics, useModelHealth } from "../../hooks/api/useAiMetrics";
 
 const RANGE_OPTIONS = [
   { value: 7, label: "7 days" },
@@ -16,6 +16,111 @@ const usd = (value, digits = 4) => (Number.isFinite(value) ? `$${value.toFixed(d
 const millis = (value) => (Number.isFinite(value) ? `${Math.round(value)} ms` : "—");
 
 const versionLabel = (version) => version || "Rule-based or local model";
+
+// A figure is judged only when its window had enough samples. Above the limit it is
+// marked with an icon and a screen-reader note, so colour is not the only signal.
+function Judged({ value, limit, format, judgeable }) {
+  if (!judgeable) return <span className="text-ink-muted">too few samples</span>;
+  if (!Number.isFinite(value)) return <span className="text-ink-muted">—</span>;
+
+  const above = Number.isFinite(limit) && value > limit;
+
+  return (
+    <span className={`tabular ${above ? "font-semibold text-critical" : ""}`}>
+      {format(value)}
+      {above && (
+        <>
+          <AlertTriangle size={12} aria-hidden="true" className="ml-1 inline" />
+          <span className="sr-only"> above limit</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+const driftColumns = (thresholds = {}, minSamples = 0) => [
+  { key: "day", header: "Day (UTC)", cell: (s) => <span className="font-medium tabular">{s.windowKey}</span> },
+  {
+    key: "samples",
+    header: "Scored",
+    align: "right",
+    cell: (s) => <span className="tabular">{count(s.sampleCount)}{s.sampleCapped ? " (capped)" : ""}</span>,
+  },
+  {
+    key: "fallback",
+    header: "Fallback rate",
+    align: "right",
+    cell: (s) => (
+      <Judged value={s.fallbackRate} limit={thresholds.fallbackRate} format={percent} judgeable={s.aiCalls >= minSamples} />
+    ),
+  },
+  {
+    key: "disagree",
+    header: "Rule vs model",
+    align: "right",
+    priority: 2,
+    cell: (s) => (
+      <Judged
+        value={s.ruleMlCategoryDisagreementRate}
+        limit={thresholds.disagreementRate}
+        format={percent}
+        judgeable={s.sampleCount >= minSamples}
+      />
+    ),
+  },
+  {
+    key: "corrections",
+    header: "Corrections",
+    align: "right",
+    priority: 2,
+    cell: (s) => (
+      <Judged value={s.correctionRate} limit={thresholds.correctionRate} format={percent} judgeable={s.sampleCount >= minSamples} />
+    ),
+  },
+  {
+    key: "psi",
+    header: "Category shift (PSI)",
+    align: "right",
+    cell: (s) => (
+      <Judged
+        value={s.psiCategory}
+        limit={thresholds.psi}
+        format={(v) => v.toFixed(3)}
+        judgeable={s.sampleCount >= minSamples}
+      />
+    ),
+  },
+];
+
+function DriftPanel() {
+  const { data, isLoading, isError, error, refetch } = useModelHealth();
+  const snapshots = data?.snapshots ?? [];
+
+  return (
+    <section aria-labelledby="drift-heading" className="flex flex-col gap-3">
+      <h2 id="drift-heading" className="text-xl">
+        Model drift, by day
+      </h2>
+      <p className="text-sm text-ink-muted">
+        Each UTC day is checked against the day before. Figures above their limit are marked. Days with fewer than {data?.minSamples ?? "—"} samples are not judged.
+      </p>
+
+      {isError ? (
+        <ErrorState title="Drift figures are unavailable" message={error?.message} onRetry={refetch} />
+      ) : !isLoading && snapshots.length === 0 ? (
+        <EmptyState title="No drift checks yet" message="The first check runs once a full UTC day has passed." />
+      ) : (
+        <DataTable
+          caption="Model drift by day"
+          columns={driftColumns(data?.thresholds, data?.minSamples)}
+          rows={snapshots}
+          loading={isLoading}
+          getRowKey={(s) => s.windowKey}
+        />
+      )}
+    </section>
+  );
+}
 
 function Latency({ latency }) {
   if (!latency || latency.samples === 0) {
@@ -149,6 +254,8 @@ export default function AiQuality() {
               </section>
             </>
           )}
+
+          <DriftPanel />
         </>
       )}
     </div>

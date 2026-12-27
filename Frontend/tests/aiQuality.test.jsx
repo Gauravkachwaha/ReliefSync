@@ -34,6 +34,37 @@ const EMPTY = {
   byPromptVersion: [],
 };
 
+const THRESHOLDS = { fallbackRate: 0.3, disagreementRate: 0.4, correctionRate: 0.3, psi: 0.25 };
+
+const DRIFT = {
+  snapshots: [
+    {
+      windowKey: "2026-12-27",
+      sampleCount: 40,
+      sampleCapped: false,
+      aiCalls: 100,
+      fallbackRate: 0.1,
+      ruleMlCategoryDisagreementRate: 0.2,
+      correctionRate: 0.1,
+      psiCategory: 0.4,
+      psiSeverity: 0.05,
+    },
+    {
+      windowKey: "2026-12-26",
+      sampleCount: 10,
+      sampleCapped: false,
+      aiCalls: 10,
+      fallbackRate: 0.9,
+      ruleMlCategoryDisagreementRate: 0.9,
+      correctionRate: null,
+      psiCategory: null,
+      psiSeverity: null,
+    },
+  ],
+  thresholds: THRESHOLDS,
+  minSamples: 30,
+};
+
 const renderPage = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -41,19 +72,26 @@ const renderPage = () =>
     </QueryClientProvider>,
   );
 
+// The page calls two endpoints. Each test sets what they return; the metrics reply can fail on demand.
+const serve = ({ metrics = METRICS, metricsStatus = 200, drift = DRIFT } = {}) =>
+  vi.fn(async (url) => {
+    if (url.includes("/model-health")) return json(200, { success: true, data: drift });
+    return json(metricsStatus, metricsStatus === 200 ? { success: true, data: metrics } : { success: false, message: "boom" });
+  });
+
+const metricsCalls = (fetchMock) => fetchMock.mock.calls.filter(([url]) => url.includes("/ai-metrics"));
+
 describe("AI quality page", () => {
   let fetchMock;
 
   beforeEach(() => {
-    fetchMock = vi.fn();
+    fetchMock = serve();
     vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows totals, fallback rate and latency from the metrics endpoint", async () => {
-    fetchMock.mockResolvedValue(json(200, { success: true, data: METRICS }));
-
     renderPage();
 
     expect(await screen.findByText("33.3%")).toBeInTheDocument();
@@ -66,8 +104,6 @@ describe("AI quality page", () => {
   });
 
   it("labels calls without a prompt version as rule-based or local", async () => {
-    fetchMock.mockResolvedValue(json(200, { success: true, data: METRICS }));
-
     renderPage();
 
     // Each row is rendered for both table and card layouts, so match all of them.
@@ -76,8 +112,6 @@ describe("AI quality page", () => {
   });
 
   it("says cost is partly unknown when some calls had no price", async () => {
-    fetchMock.mockResolvedValue(json(200, { success: true, data: METRICS }));
-
     renderPage();
 
     expect(await screen.findByText(/cost is partly unknown/i)).toBeInTheDocument();
@@ -85,7 +119,8 @@ describe("AI quality page", () => {
   });
 
   it("shows an empty state when the range has no calls", async () => {
-    fetchMock.mockResolvedValue(json(200, { success: true, data: EMPTY }));
+    fetchMock = serve({ metrics: EMPTY });
+    vi.stubGlobal("fetch", fetchMock);
 
     renderPage();
 
@@ -93,26 +128,27 @@ describe("AI quality page", () => {
     expect(screen.queryByRole("heading", { name: /latency/i })).not.toBeInTheDocument();
   });
 
-  it("shows an error state with retry when the request fails", async () => {
+  it("shows an error state with retry when the metrics request fails", async () => {
     const user = userEvent.setup();
-    fetchMock.mockResolvedValueOnce(json(500, { success: false, message: "boom" }));
-    fetchMock.mockResolvedValueOnce(json(200, { success: true, data: METRICS }));
+    fetchMock = serve({ metricsStatus: 500 });
+    vi.stubGlobal("fetch", fetchMock);
 
     renderPage();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/ai metrics are unavailable/i);
+    expect(await screen.findByText(/ai metrics are unavailable/i)).toBeInTheDocument();
+
+    fetchMock = serve();
+    vi.stubGlobal("fetch", fetchMock);
     await user.click(screen.getByRole("button", { name: /try again|retry/i }));
 
     await waitFor(() => expect(screen.getByText("33.3%")).toBeInTheDocument());
   });
 
   it("requests a bounded range ending now when the page loads", async () => {
-    fetchMock.mockResolvedValue(json(200, { success: true, data: METRICS }));
-
     renderPage();
     await screen.findByText("33.3%");
 
-    const url = new URL(fetchMock.mock.calls[0][0]);
+    const url = new URL(metricsCalls(fetchMock)[0][0]);
     expect(url.pathname).toMatch(/\/super-admin\/ai-metrics$/);
     const span = new Date(url.searchParams.get("to")) - new Date(url.searchParams.get("from"));
     expect(span).toBe(7 * 24 * 60 * 60 * 1000);
@@ -120,16 +156,35 @@ describe("AI quality page", () => {
 
   it("refetches with a 30-day window when the range changes", async () => {
     const user = userEvent.setup();
-    fetchMock.mockResolvedValue(json(200, { success: true, data: METRICS }));
-
     renderPage();
     await screen.findByText("33.3%");
 
     await user.click(screen.getByRole("radio", { name: "30 days" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const url = new URL(fetchMock.mock.calls[1][0]);
+    await waitFor(() => expect(metricsCalls(fetchMock)).toHaveLength(2));
+    const url = new URL(metricsCalls(fetchMock)[1][0]);
     const span = new Date(url.searchParams.get("to")) - new Date(url.searchParams.get("from"));
     expect(span).toBe(30 * 24 * 60 * 60 * 1000);
+  });
+
+  it("marks drift figures above their limit and says when a day had too few samples", async () => {
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: /model drift, by day/i })).toBeInTheDocument();
+    // The table fills in once the drift request resolves, so wait for a row value.
+    // PSI 0.4 is above the 0.25 limit on the first day.
+    expect((await screen.findAllByText("0.400")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/above limit/).length).toBeGreaterThan(0);
+    // The second day has 10 samples against a minimum of 30, so it is not judged.
+    expect(screen.getAllByText("too few samples").length).toBeGreaterThan(0);
+  });
+
+  it("explains that no drift checks have run yet", async () => {
+    fetchMock = serve({ drift: { snapshots: [], thresholds: THRESHOLDS, minSamples: 30 } });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPage();
+
+    expect(await screen.findByText("No drift checks yet")).toBeInTheDocument();
   });
 });

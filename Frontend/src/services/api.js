@@ -612,6 +612,13 @@ export const api = {
       });
       return handleResponse(res);
     },
+    getModelHealth: async (limit) => {
+      const res = await apiFetch(`${API_URL}/super-admin/model-health${toQuery({ limit })}`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
     getAiMetrics: async (params) => {
       const res = await apiFetch(`${API_URL}/super-admin/ai-metrics${toQuery(params)}`, {
         method: "GET",

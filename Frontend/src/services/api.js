@@ -650,6 +650,27 @@ export const api = {
       });
       return handleResponse(res);
     },
+    getSituationReports: async (page = 1) => {
+      const res = await apiFetch(`${API_URL}/super-admin/sitreps${toQuery({ page })}`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
+    getSituationReport: async (id) => {
+      const res = await apiFetch(`${API_URL}/super-admin/sitreps/${encodeURIComponent(id)}`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
+    generateSituationReport: async () => {
+      const res = await apiFetch(`${API_URL}/super-admin/sitreps`, {
+        method: "POST",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
     getAiMetrics: async (params) => {
       const res = await apiFetch(`${API_URL}/super-admin/ai-metrics${toQuery(params)}`, {
         method: "GET",

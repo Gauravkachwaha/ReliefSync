@@ -89,6 +89,16 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 9.2 | Five read-only tools scoped by `ctx.ngoId`: cases, one case, verified volunteers without names, open offers, impact. Strict arguments refuse `ngoId` | ✅ | `e623c8c`, lint fix `c9abd57` | 8 integration tests: cross-tenant ID returns not found, `ngoId` argument refused, no citizen text or token hash in results |
 | 9.3 | `POST /api/ngo/assistant/messages` and `GET …/conversations/:id`; answers verified against the same run's tool results; 503 `DEPENDENCY_UNAVAILABLE` when off, failed or unverified (nothing stored); per-user rate limit; OpenAPI. AI-service schema in `b900687` | ⚠️ | `b900687` (AI service), `ee3e837` (backend) | 13 endpoint tests: 200, 400, 401, 403 (volunteer), cross-tenant 404, injection (citing another NGO's case → 503), disabled, model failure, follow-up history. Rate limit not tested. Tests were written after the code, not before |
 | 9.4 | Assistant drawer on the NGO layout: scope note, answers with cited IDs in monospace, follow-up in the same conversation, failed questions returned to the box, unavailable and rate-limited messages | ✅ | `2e1e045` | 5 frontend tests. Case IDs are not links yet, because there is no NGO case page to link to |
+| 10.1 | Five read-only sitrep tools (status counts, stuck cases with a 12-hour cutoff, hotspots with a minimum count of 3, escalation summary, AI health). The window comes from the server context | ✅ | `05665f4` | 7 integration tests |
+| 10.2 | Situation report schema (`sitrep-v1`) and agent. Narrative may cite only metric keys the tools returned; no digits or spelled-out English numbers in text; unique `windowStart` | ⚠️ | `8aca650` (AI service), `5ee7d31` (backend) | 10 integration tests. Hindi number words are not guarded |
+| 10.3 | Daily BullMQ scheduler (`SITREP_CRON`, UTC), idempotent per window; retry on failure through the worker | ⚠️ | `adc5e8e` | 2 unit tests. Not run against live Redis or a worker |
+| 10.4 | Super-admin routes: list (paginated), get, generate now (200 EXISTS, 202 QUEUED, 503 when off or no queue); OpenAPI | ✅ | `04d4d1d` | 9 integration tests: 200, 400, 401, 403, 503 |
+| 10.5 | Situation report page at `/admin/sitreps`: headline, sections, metric values from `metrics` (missing shown as "No data"), generate button, nav item | ✅ | `4772a97` | 6 frontend tests |
+| 11.1 | Scripted trajectory tests for each agent: tool order, tenancy refusal, budget stops, clarification status unchanged, report refusal of unknown keys, triage get then NO_ACTION | ✅ | `b7d7fa4` | 9 integration tests, scripted client only |
+| 11.2 | Synthetic scenarios under `Backend/evals/agents/data/`: triage 30, clarification 20, assistant 20, red-team 25 | ⚠️ | `17adb0a` | Shape and content checked by `agentEvalData.test.js` (8). Labels are written by hand and have not been reviewed by a second person |
+| 11.3 | Pure metrics (`metrics.js`) and a runner that validates data (`--validate`) and refuses a live run unless `--live` and both AI env vars are set | ⚠️ | `0169df3` | 7 metric tests. The live path is not wired and exits 3, so no agent eval has been run |
+| 11.4 | Record real live results with date, scenario version and model | ⛔ | — | Blocked: needs a live run against the AI service with a key. Costs money, so not run without a request |
+| 12.1–12.3 | AI pipeline diagram, case study with real numbers, README update | ⬜ | — | Not started |
 
 ### Step 0.1 details
 
@@ -227,4 +237,18 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
   - A manual re-run is queued under its own job id, so an earlier job for the same escalation does not block it.
   - The proposal card shows citations as copyable values, not links. Citation IDs (complaint, guideline and NGO IDs) have no page to link to yet.
   - No live OpenAI call has been made. CI uses the scripted client, so the agent has not run end to end against the AI service.
-- Phases 8–12 remain. They include the escalation triage agent, the citizen clarification agent, the NGO ops assistant, the situation report agent, the red-team evals and the write-up, and are not started.
+- **Phase 10 scope notes:**
+  - The report covers the previous UTC day. A second generate for the same day returns the stored report (EXISTS), because `windowStart` is unique.
+  - The narrative validator refuses digits and spelled-out English numbers. Hindi number words are not guarded, so a Hindi narrative could state a figure in words.
+  - Scheduler and worker branches were not run against live Redis or a worker. Tests call the service and the job builder directly.
+  - No live OpenAI call has been made, so the narrative quality of real reports is unknown.
+- **Phase 11 scope notes:**
+  - Trajectory tests (11.1) use the scripted step client. They check the loop and guards, not model behaviour.
+  - The scenario labels (11.2) were written by hand as synthetic cases. They are a regression set for the guards, not a measure of model accuracy.
+  - No agent accuracy, safety or latency number has been measured. Metrics exist but have not been run on a live output.
+  - Step 11.4 is blocked. It needs a live run against the AI service with a key, and that costs money. It has not been run.
+- **Verification at the end of Phases 10–11** (exact results, run in this session):
+  - Backend: `npx eslint .` exit 0. `npx vitest run`: 95 of 95 files, 740 of 740 tests. The first full run failed on every file with "Vitest failed to find the runner" before any test executed. A rerun with no change passed, the same first-run flake seen earlier.
+  - AI-Service: `ruff check .` passes. `pytest` exit 0, 178 passing tests.
+  - Frontend: `npm run lint` exit 0. `npm test`: 15 of 15 files, 101 of 101 tests. `npm run build` succeeds.
+- Phase 12 remains: the AI pipeline diagram, `docs/ai-case-study.md` with real numbers, and the README update. Step 11.4 is blocked, as described above.

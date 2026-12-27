@@ -346,6 +346,82 @@ class NgoRedispatchService {
     }
   }
 
+  // Offers a case to one NGO that the normal ranking would consider right now. An approved triage
+  // proposal uses this. The NGO still has to pass the same VERIFIED, category, capacity and
+  // previous-offer rules as a wave, because it comes from findRankedEligibleNgos.
+  async offerToEligibleNgo({ complaintId, ngoId, trigger = "AGENT_APPROVED" }) {
+    const complaint = await Complaint.findOne({
+      _id: complaintId,
+      acceptedNgoId: null,
+      status: { $in: ROUTABLE_COMPLAINT_STATUSES },
+    }).lean();
+
+    if (!complaint) {
+      return { offered: false, reason: "COMPLAINT_NOT_ROUTEABLE" };
+    }
+
+    const previousOffers = await NgoCaseOffer.find({ complaintId: complaint._id })
+      .select("ngoId dispatchWave")
+      .lean();
+
+    const ranked = await this.findRankedEligibleNgos(
+      complaint,
+      previousOffers.map((offer) => offer.ngoId),
+    );
+    const match = ranked.find(({ ngo }) => String(ngo._id) === String(ngoId));
+
+    if (!match) {
+      return { offered: false, reason: "NGO_NOT_ELIGIBLE" };
+    }
+
+    const dispatchWave =
+      previousOffers.reduce((maximum, offer) => Math.max(maximum, Number(offer.dispatchWave || 1)), 0) + 1;
+    const { offerExpiryMinutes } = getNgoOfferExpiryConfig();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + offerExpiryMinutes * 60 * 1000);
+
+    await NgoCaseOffer.bulkWrite([
+      {
+        updateOne: {
+          filter: { complaintId: complaint._id, ngoId: match.ngo._id },
+          update: {
+            $setOnInsert: {
+              complaintId: complaint._id,
+              ngoId: match.ngo._id,
+              status: "PENDING",
+              expiresAt,
+              expiredAt: null,
+              dispatchWave,
+              matchScore: match.finalScore,
+            },
+          },
+          upsert: true,
+        },
+      },
+    ]);
+
+    const offer = await NgoCaseOffer.findOne({ complaintId: complaint._id, ngoId: match.ngo._id }).lean();
+
+    void announceOffersCreated([match.ngo._id], complaint._id);
+
+    await Complaint.updateOne(
+      { _id: complaint._id, acceptedNgoId: null, status: { $in: ROUTABLE_COMPLAINT_STATUSES } },
+      {
+        $set: { status: "NGOS_NOTIFIED", lastNgoRedispatchAt: now },
+        $addToSet: { candidateNgoIds: match.ngo._id },
+      },
+    );
+
+    await this.queueNgoOfferNotifications({
+      complaint,
+      dispatchWave,
+      trigger,
+      offers: [{ ngo: match.ngo, offer }],
+    });
+
+    return { offered: true, dispatchWave };
+  }
+
   async dispatchNextNgoWave({ complaintId, trigger = "OFFER_EXPIRY" }) {
     const now = new Date();
 

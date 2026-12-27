@@ -1,3 +1,4 @@
+import { applyTriageAction } from "../agents/actions/triageActions.js";
 import agentProposalRepository from "../repositories/agentProposalRepository.js";
 import ngoRepository from "../repositories/ngoRepository.js";
 import { AppError } from "../utils/AppError.js";
@@ -24,7 +25,12 @@ class AgentProposalService {
       }
     }
 
-    return this.decide(proposalId, "APPROVED", { reviewerId, reviewNote, now });
+    const decided = await this.decide(proposalId, "APPROVED", { reviewerId, reviewNote, now });
+
+    // The decision is recorded before anything changes. The action runs only after approval,
+    // and its outcome is stored on the proposal.
+    const outcome = await applyTriageAction(decided, { reviewerId, now });
+    return agentProposalRepository.recordActionOutcome(proposalId, outcome);
   }
 
   async reject({ proposalId, reviewerId, reviewNote = "", now = new Date() }) {

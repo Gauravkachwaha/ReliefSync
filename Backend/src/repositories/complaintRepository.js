@@ -73,6 +73,16 @@ class ComplaintRepository {
       .lean();
   }
 
+  // Conditional status change: moves the case only from one of the allowed states.
+  // Returns null when the case has already moved on.
+  async transitionIf(id, fromStatuses, toStatus, { extraFilter = {}, extraSet = {} } = {}) {
+    return await Complaint.findOneAndUpdate(
+      { _id: id, status: { $in: fromStatuses }, ...extraFilter },
+      { $set: { ...extraSet, status: toStatus } },
+      { returnDocument: "after" },
+    );
+  }
+
   // Applies a classification correction only while the category and severity
   // still match what the reviewer saw. Returns null when they have moved on.
   async updateClassificationIf(id, expected, fields) {

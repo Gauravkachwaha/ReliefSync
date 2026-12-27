@@ -55,6 +55,8 @@ const agentProposalSchema = new mongoose.Schema(
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     reviewedAt: { type: Date, default: null },
     reviewNote: { type: String, maxlength: 500, default: "" },
+    actionOutcome: { type: String, enum: ["APPLIED", "NOT_APPLIED"], default: null },
+    actionReason: { type: String, maxlength: 64, default: null },
   },
   { timestamps: true }
 );

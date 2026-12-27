@@ -17,6 +17,15 @@ class AgentProposalRepository {
     }
   }
 
+  // Records what happened when an approved proposal was applied, for the audit trail.
+  async recordActionOutcome(id, { applied, reason }) {
+    return await AgentProposal.findByIdAndUpdate(
+      id,
+      { $set: { actionOutcome: applied ? "APPLIED" : "NOT_APPLIED", actionReason: reason } },
+      { returnDocument: "after" },
+    );
+  }
+
   // Conditional transition: only a PENDING proposal that has not expired can be decided.
   async decideIfPending(id, status, { reviewerId, reviewNote, now }) {
     return await AgentProposal.findOneAndUpdate(

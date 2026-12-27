@@ -4,13 +4,17 @@ import { redactPii } from "../utils/piiRedaction.js";
 export const MAX_TOOL_RESULT_CHARS = 4000;
 const MAX_DEPTH = 6;
 
+// Exact ObjectId strings are identifiers, not personal data. Redacting their digit runs would
+// stop the model from quoting an ID that the server then needs for grounding.
+const OBJECT_ID = /^[a-f\d]{24}$/i;
+
 function redactDeep(value, depth = 0) {
   if (depth > MAX_DEPTH) {
     return null;
   }
 
   if (typeof value === "string") {
-    return redactPii(value);
+    return OBJECT_ID.test(value) ? value : redactPii(value);
   }
 
   if (Array.isArray(value)) {

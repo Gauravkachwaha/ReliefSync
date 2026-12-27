@@ -129,4 +129,42 @@ class OpenAiClientService:
         return json.loads(content), usage
 
 
+    def complete_step(
+        self,
+        *,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        schema_name: str,
+        schema: dict[str, Any],
+        temperature: float = 0.0,
+    ) -> tuple[Any, LlmUsage]:
+        """One agent turn: the model either calls tools or answers with the strict schema.
+
+        Returns the raw assistant message (with tool_calls or content) and usage.
+        """
+        client = self.get_client()
+
+        started = time.perf_counter()
+        response = client.chat.completions.create(
+            model=self.model_name,
+            temperature=temperature,
+            messages=messages,
+            tools=tools,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {"name": schema_name, "strict": True, "schema": schema},
+            },
+        )
+        latency_ms = round((time.perf_counter() - started) * 1000)
+
+        usage = LlmUsage(
+            model=self.model_name,
+            input_tokens=_token_count(getattr(response, "usage", None), "prompt_tokens"),
+            output_tokens=_token_count(getattr(response, "usage", None), "completion_tokens"),
+            latency_ms=latency_ms,
+        )
+
+        return response.choices[0].message, usage
+
+
 openai_client_service = OpenAiClientService()

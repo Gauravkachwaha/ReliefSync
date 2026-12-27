@@ -22,3 +22,15 @@ def wrap_complaint_text(text: str) -> str:
     cleaned = _DELIMITER_TAG.sub("", text or "")
 
     return f"{COMPLAINT_OPEN}\n{cleaned}\n{COMPLAINT_CLOSE}"
+
+
+def wrap_untrusted(tag: str, text: str) -> str:
+    """Wrap any untrusted text (citizen messages, tool results) in a named block.
+
+    Closing or opening tags of the same name typed inside the text are stripped,
+    so the text cannot end its own block early.
+    """
+    pattern = re.compile(rf"</?\s*{re.escape(tag)}\s*>", re.IGNORECASE)
+    cleaned = pattern.sub("", text or "")
+
+    return f"<{tag}>\n{cleaned}\n</{tag}>"

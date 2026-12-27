@@ -17,6 +17,7 @@ from routes.complaint_classifier import (
     router as complaint_classifier_router,
 )
 from routes.cache import router as cache_router
+from routes.agent import router as agent_router
 from services.cache_service import cache_service
 from services.logging_setup import request_logging_middleware
 from services.llm_meta import build_meta, fallback_reason_for
@@ -45,6 +46,7 @@ app.include_router(spam_model_router)
 app.include_router(embedding_model_router)
 app.include_router(complaint_classifier_router)
 app.include_router(cache_router)
+app.include_router(agent_router)
 # -----------------------------
 # Request and response models
 # -----------------------------

@@ -13,6 +13,7 @@ INTERNAL_ENDPOINTS = [
     ("get", "/internal/ml/complaint-classifier/health", None),
     ("post", "/internal/ml/complaint-classifier/predict", {"text": "flood in the old city"}),
     ("get", "/internal/cache/health", None),
+    ("post", "/internal/agent/step", {"agent": "escalation_triage", "messages": [{"role": "user", "content": "Case 1"}]}),
 ]
 
 

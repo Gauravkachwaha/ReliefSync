@@ -73,3 +73,37 @@ export const auditLogQuery = paginationQuery
       ),
     { error: "status is not valid for this source", path: ["status"] },
   );
+
+// AI usage metrics: dates are ISO strings. The range defaults to the last 7 days
+// and is capped at 90 days, the same retention as the AiCallLog TTL.
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const AI_METRICS_DEFAULT_RANGE_DAYS = 7;
+export const AI_METRICS_MAX_RANGE_DAYS = 90;
+
+const isoDate = z
+  .string({ error: "from and to must be ISO dates" })
+  .trim()
+  .refine((value) => !Number.isNaN(Date.parse(value)), { error: "from and to must be ISO dates" })
+  .transform((value) => new Date(value));
+
+export const aiMetricsQuery = z
+  .object({
+    from: isoDate.optional(),
+    to: isoDate.optional(),
+  })
+  .transform(({ from, to }) => {
+    const end = to ?? new Date();
+    const start = from ?? new Date(end.getTime() - AI_METRICS_DEFAULT_RANGE_DAYS * DAY_MS);
+    return { from: start, to: end };
+  })
+  .superRefine(({ from, to }, ctx) => {
+    if (from >= to) {
+      ctx.addIssue({ code: "custom", path: ["from"], message: "from must be before to" });
+    } else if (to - from > AI_METRICS_MAX_RANGE_DAYS * DAY_MS) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["from"],
+        message: `the range cannot exceed ${AI_METRICS_MAX_RANGE_DAYS} days`,
+      });
+    }
+  });

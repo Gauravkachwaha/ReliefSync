@@ -10,6 +10,7 @@ import ngoRedispatchService from "../services/ngoRedispatchService.js";
 import ngoVerificationService from "../services/ngoVerificationService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import systemHealthService from "../services/systemHealthService.js";
+import aiMetricsService from "../services/aiMetricsService.js";
 import operationsMetricsService from "../services/operationsMetricsService.js";
 import { buildPagination, paginate } from "../utils/pagination.js";
 import { AppError } from "../utils/AppError.js";
@@ -220,6 +221,10 @@ const getSystemAnalytics = async (req, res) => {
   });
 };
 
+const getAiMetrics = async (req, res) => {
+  res.json({ success: true, data: await aiMetricsService.getSummary(req.validatedQuery) });
+};
+
 const getSystemHealth = async (req, res) => {
   res.json({ success: true, data: await systemHealthService.getSystemHealth() });
 };
@@ -242,4 +247,5 @@ export {
   resolveEscalation,
   getAuditLogs,
   getSystemAnalytics,
+  getAiMetrics,
 };

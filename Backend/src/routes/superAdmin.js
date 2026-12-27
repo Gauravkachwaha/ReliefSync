@@ -2,6 +2,7 @@ import express from "express";
 import protect from "../middlewares/authMiddleware.js";
 import validate from "../middlewares/validate.js";
 import {
+  aiMetricsQuery,
   auditLogQuery,
   escalationIdParams,
   escalationQuery,
@@ -24,6 +25,7 @@ import {
   resolveEscalation,
   getAuditLogs,
   getSystemAnalytics,
+  getAiMetrics,
   getSystemHealth,
   getOperations,
 } from "../controllers/superAdminController.js";
@@ -59,6 +61,7 @@ router.patch(
 
 router.get("/audit-logs", validate({ query: auditLogQuery }), getAuditLogs);
 router.get("/analytics", getSystemAnalytics);
+router.get("/ai-metrics", validate({ query: aiMetricsQuery }), getAiMetrics);
 router.get("/system-health", getSystemHealth);
 
 export default router;

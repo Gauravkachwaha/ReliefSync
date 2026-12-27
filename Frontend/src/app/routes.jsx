@@ -30,6 +30,7 @@ const VolunteerTasks = lazy(() => import("../pages/volunteer/Tasks"));
 
 const SuperAdminAppLayout = lazy(() => import("../layouts/SuperAdminAppLayout"));
 const Analytics = lazy(() => import("../pages/admin/Analytics"));
+const AiQuality = lazy(() => import("../pages/admin/AiQuality"));
 const NgoVerification = lazy(() => import("../pages/admin/NgoVerification"));
 const SpamQueue = lazy(() => import("../pages/admin/SpamQueue"));
 const Escalations = lazy(() => import("../pages/admin/Escalations"));
@@ -78,6 +79,7 @@ export default function AppRoutes() {
           <Route path="/admin/spam" element={<SpamQueue />} />
           <Route path="/admin/escalations" element={<Escalations />} />
           <Route path="/admin/audit" element={<AuditLogs />} />
+          <Route path="/admin/ai-quality" element={<AiQuality />} />
         </Route>
       </Route>
 

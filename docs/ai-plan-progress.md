@@ -21,7 +21,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 4 | Human review feedback | ✅ (4.1–4.2 done; Backend 65 files, 526 of 526; Frontend 10 files, 80 of 80, build ok) |
 | 5 | Drift monitoring | ✅ (5.1–5.3 done; Backend 70 files, 555 of 555; Frontend 10 files, 82 of 82, build ok; job not run against a live worker) |
 | 6 | Agent platform | ✅ (6.1–6.8 done; Backend 77 files, 600 of 600; Frontend 11 files, 84 of 84, build ok; AI-Service 165 passed, ruff clean; no live OpenAI calls) |
-| 7 | Escalation triage agent | ⏳ |
+| 7 | Escalation triage agent | ✅ (7.1–7.7 done; Backend 82 files, 646 of 646; Frontend 12 files, 87 of 87, build ok; AI-Service 175 passed, ruff clean; no live OpenAI calls) |
 | 8 | Citizen clarification agent | ⏳ |
 | 9 | NGO ops assistant | ⏳ |
 | 10 | Situation report agent | ⏳ |
@@ -74,6 +74,13 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 6.6 | Guarded runner (bounded loop, stop reasons) and triage safety checks; `aiService.agentStep`; scripted fake client | ✅ | `c878419` | 13 runner unit tests, lint clean |
 | 6.7 | `AgentProposal` with conditional approval, one pending per escalation, re-check of VERIFIED targets | ✅ | `d80e3cb` | 8 integration tests, including a concurrent double-approve (one 200, one 409) |
 | 6.8 | LLM traces on the audit logs page | ✅ | `7c22406` | 2 page tests (LLM and rule rows) |
+| 7.1 | About 15 relief guides (flood, fire, medical, shelter, child safety and others), each naming the public organisation it draws on | ⚠️ | `3c21ab5` | Docs only. Titles and details are from general knowledge; see Phase 7 scope notes |
+| 7.2 | Guideline retrieval: chunks embedded with the e5 passage prefix, in-memory index, top-k above a similarity floor, `POST /internal/rag/retrieve` | ✅ | `574a4d4`, fix `60f0450` | 10 tests (auth, top-k, floor, disabled, bad top_k). `574a4d4` landed with one failing assertion; `60f0450` fixed it |
+| 7.3 | Six read-only triage tools; the case comes from the server context; masked excerpts; duplicate check never matches itself. Also fixes ObjectIds being redacted inside tool results (`61e832e`) | ✅ | `61e832e` (fix), `e09398c` (tools) | 9 tool tests, 3 serializer tests; the ObjectId bug was found by a failing test |
+| 7.4 | Seven-action triage contract (AI service, `triage-v2`); Express guards with grounding, raise-only severity and the HIGH/CRITICAL spam refusal; job on escalation create, idempotent by escalation id; one pending proposal per escalation | ✅ | `13faf32` (AI service), `5145ff8` (backend) | 22 agent-step tests; 41 across runner, triage integration, proposal and tool tests |
+| 7.5 | Approved actions go through existing paths: wave dispatch, a one-NGO offer from the same ranking, duplicate, clarification, review, and raise-only severity with a label | ✅ | `0aac511` | 11 integration tests, including refusals at approval time |
+| 7.6 | Super-admin routes: list, manual re-run (202, 409 while pending, 503 when disabled or no queue), approve or reject (404 on another escalation); OpenAPI | ✅ | `56b8a01` (routes), `91d00a2` (tests) | 12 integration tests: 200, 400, 401, 403, 404, 409, 503; OpenAPI alignment passes |
+| 7.7 | Proposal card on the escalation sheet: action, rationale, copyable citations, collapsible trace, Approve and Reject behind ConfirmDialog, loading, error and empty states | ✅ | `751e38b`, test fix `3aceaf0` | 3 frontend tests; the classification test mock was updated for the new endpoint |
 
 ### Step 0.1 details
 
@@ -190,4 +197,17 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
   - The `AgentRun` TTL index applies to existing rows as well. Legacy agent logs now expire 90 days after they were created.
   - CI uses the scripted agent client only. No live OpenAI call has been made, and no agent cost or quality figure has been published.
   - The AI-service step endpoint is stateless. The Backend loop has no live run against the AI service in this environment, so the HTTP path is covered by mocked `aiService` tests, not by an end-to-end run.
-- Phases 7–12 remain. They include the escalation triage agent, the citizen clarification agent, the NGO ops assistant, the situation report agent, the red-team evals and the write-up, and are not started.
+- **Phase 7 scope notes:**
+  - **Knowledge base sources (7.1) are not verified.** The guides name the organisations they draw on (NDMA India, WHO, Indian Red Cross, Sphere, UNICEF and others) from general knowledge. The document titles and the advice have not been checked against the current issued advisories, and this environment cannot browse. Each guide says so. Check them before any of this is shown as sourced.
+  - The retrieval index is built at startup when `RAG_ENABLED` is on. Embedding failures are logged and retrieval returns 503, so the service still starts.
+  - The triage agent has its own tool allowlist of six tools. The two Phase 6 tools (`get_escalation_case`, `list_verified_ngos`) remain in the default registry but are not given to this agent.
+  - Triage tools take the case from the server context (`complaintId`, set by the job), never from the model. The model cannot point a tool at another case.
+  - A proposal target must appear in a tool result from the same run (grounding). A target the model invents is refused, even if it would be VERIFIED.
+  - The complaint has no stored emergency flag. The spam guard uses HIGH and CRITICAL severity as its emergency test. Add a flag if the emergency signals should count as well.
+  - `REQUEST_CLARIFICATION` changes the status only. It does not attach questions, because the questions belong to Phase 8.
+  - `ASSIGN_NGO` uses `offerToEligibleNgo`, a new method. It takes its NGO only from the same ranking as a wave, so VERIFIED, category, capacity and previous-offer rules still apply. It does not reuse the wave code itself.
+  - Approval records the decision first, then runs the action. If the action throws, the proposal stays APPROVED with no `actionOutcome`, and the request returns an error. Recovering from that needs a step of its own.
+  - A manual re-run is queued under its own job id, so an earlier job for the same escalation does not block it.
+  - The proposal card shows citations as copyable values, not links. Citation IDs (complaint, guideline and NGO IDs) have no page to link to yet.
+  - No live OpenAI call has been made. CI uses the scripted client, so the agent has not run end to end against the AI service.
+- Phases 8–12 remain. They include the escalation triage agent, the citizen clarification agent, the NGO ops assistant, the situation report agent, the red-team evals and the write-up, and are not started.

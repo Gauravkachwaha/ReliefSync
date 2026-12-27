@@ -55,6 +55,15 @@ class ComplaintRepository {
       .limit(maxCandidates);
   }
 
+  // Complaints the shadow classifier scored in a window. Capped, so one run stays bounded.
+  async findScoredForHealth({ from, to }, limit) {
+    return await Complaint.find({ mlClassifierScoredAt: { $gte: from, $lt: to } })
+      .select("category severity mlPredictedCategory mlPredictedSeverity mlCategoryConfidence mlSeverityConfidence aiExtractedData.category aiExtractedData.severity")
+      .sort({ mlClassifierScoredAt: -1 })
+      .limit(limit)
+      .lean();
+  }
+
   // Applies a classification correction only while the category and severity
   // still match what the reviewer saw. Returns null when they have moved on.
   async updateClassificationIf(id, expected, fields) {

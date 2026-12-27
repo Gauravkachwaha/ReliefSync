@@ -63,6 +63,16 @@ class AiCallLogRepository {
     };
   }
 
+  // Calls and fallbacks in a window, for the model-health fallback rate.
+  async countCallsAndFallbacks(range) {
+    const [calls, fallbacks] = await Promise.all([
+      AiCallLog.countDocuments(rangeMatch(range)),
+      AiCallLog.countDocuments({ ...rangeMatch(range), fallbackReason: { $ne: null } }),
+    ]);
+
+    return { calls, fallbacks };
+  }
+
   async countLatencySamples(range) {
     return await AiCallLog.countDocuments({ ...rangeMatch(range), latencyMs: { $ne: null } });
   }

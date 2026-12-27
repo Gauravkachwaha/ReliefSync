@@ -1,0 +1,150 @@
+{"id": "en-001", "language": "en", "text": "A man collapsed near the bus stand and is bleeding heavily from his leg, please send help", "category": "MEDICAL_SUPPORT", "severity": "CRITICAL"}
+{"id": "en-002", "language": "en", "text": "Elderly woman with diabetes ran out of insulin, needs medicine delivered today", "category": "MEDICAL_SUPPORT", "severity": "HIGH"}
+{"id": "en-003", "language": "en", "text": "Need a doctor visit for my son's ongoing fever, no emergency but he needs a check up this week", "category": "MEDICAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-004", "language": "en", "text": "Pregnant woman in labour at home, no transport, complications started, immediate ambulance needed", "category": "MEDICAL_SUPPORT", "severity": "CRITICAL"}
+{"id": "en-005", "language": "en", "text": "Three people injured in a road accident are waiting for a hospital bed", "category": "MEDICAL_SUPPORT", "severity": "HIGH"}
+{"id": "en-006", "language": "en", "text": "Looking for a free health camp in our colony for routine blood pressure checks next month", "category": "MEDICAL_SUPPORT", "severity": "LOW"}
+{"id": "en-007", "language": "en", "text": "Our family of six has no food since two days, children are hungry", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "en-008", "language": "en", "text": "Requesting a ration kit for the families in lane four, dry rations would help", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "en-009", "language": "en", "text": "Flood water cut us off and we have no food or drinking water for three days, elderly people are weak", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "en-010", "language": "en", "text": "Community kitchen in our ward is running low on rice and lentils for this week", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "en-011", "language": "en", "text": "Please consider adding our street to the monthly grain distribution list when convenient", "category": "FOOD_RELIEF", "severity": "LOW"}
+{"id": "en-012", "language": "en", "text": "No drinking water in our area since morning, the tap has been dry and the tank is empty", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "en-013", "language": "en", "text": "Need baby milk powder for an infant, the family cannot afford it this month", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "en-014", "language": "en", "text": "Our house roof caved in during the rain and we are homeless, sleeping outside with small children", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "en-015", "language": "en", "text": "Family needs temporary accommodation for two weeks while our rented room is being repaired", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-016", "language": "en", "text": "Eight people displaced by the storm need a safe place to stay tonight, the school hall is full", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "en-017", "language": "en", "text": "Looking for information on government housing schemes for families living in rented rooms", "category": "SHELTER_SUPPORT", "severity": "LOW"}
+{"id": "en-018", "language": "en", "text": "Tarpaulin sheets needed to cover the damaged shelter of a family with a disabled member", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-019", "language": "en", "text": "Old woman living alone whose hut has no walls left, needs shelter before the next rain", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "en-020", "language": "en", "text": "Two families need shelter space in the community hall, they are staying with relatives now", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-021", "language": "en", "text": "Heavy flood, around 20 people are trapped on the roof near the Gomti bridge", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "en-022", "language": "en", "text": "Fire in the market, shops are burning and a boy is trapped inside the building", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "en-023", "language": "en", "text": "Flood water entered our homes last night, we have moved to higher ground and need boats for the elderly", "category": "DISASTER_RELIEF", "severity": "HIGH"}
+{"id": "en-024", "language": "en", "text": "Building collapsed after the earthquake tremor, people are buried under the rubble, immediate rescue needed", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "en-025", "language": "en", "text": "After the storm our area needs clearing of fallen trees so relief vehicles can reach us", "category": "DISASTER_RELIEF", "severity": "MEDIUM"}
+{"id": "en-026", "language": "en", "text": "Landslide has blocked the access road to our village and families are cut off from supplies", "category": "DISASTER_RELIEF", "severity": "HIGH"}
+{"id": "en-027", "language": "en", "text": "Please share information about the cyclone preparedness drill scheduled for our district next month", "category": "DISASTER_RELIEF", "severity": "LOW"}
+{"id": "en-028", "language": "en", "text": "A woman is being beaten by her husband right now in the lane behind the temple, please come immediately", "category": "WOMEN_CHILD_SAFETY", "severity": "CRITICAL"}
+{"id": "en-029", "language": "en", "text": "A girl from our street has gone missing since afternoon, she is only nine years old", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "en-030", "language": "en", "text": "Harassment by a group of men near the girls school every evening, parents are worried", "category": "WOMEN_CHILD_SAFETY", "severity": "MEDIUM"}
+{"id": "en-031", "language": "en", "text": "Need information about the women helpline and counselling services in the district", "category": "WOMEN_CHILD_SAFETY", "severity": "LOW"}
+{"id": "en-032", "language": "en", "text": "Children in the shelter home have no proper supervision at night and one child is unwell", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "en-033", "language": "en", "text": "Domestic violence case, the woman needs a safe place and legal guidance this week", "category": "WOMEN_CHILD_SAFETY", "severity": "MEDIUM"}
+{"id": "en-034", "language": "en", "text": "Child labour at a brick kiln nearby, the children look under age and are working through the night", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "en-035", "language": "en", "text": "Streetlight near the park has been broken for a month, please get it repaired", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "en-036", "language": "en", "text": "Garbage is piling up in our lane and nobody has collected it for ten days, causing a bad smell", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "en-037", "language": "en", "text": "Open drainage water is flowing on the main road near the school and children walk through it", "category": "CIVIC_GRIEVANCE", "severity": "HIGH"}
+{"id": "en-038", "language": "en", "text": "A large pothole on the road near the bus depot, vehicles are swerving to avoid it", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "en-039", "language": "en", "text": "Water supply has been irregular for a week in Sector 7, the pipeline needs checking", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "en-040", "language": "en", "text": "Request to repaint the zebra crossing outside the primary school before the new term", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "en-041", "language": "en", "text": "Sewage overflow behind the community centre attracts mosquitoes, the drain needs cleaning", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "en-042", "language": "en", "text": "I would like to volunteer on weekends, please tell me how to register", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "en-043", "language": "en", "text": "Need help filling a government form for an old-age pension application", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-044", "language": "en", "text": "Looking for a tutor for my child who missed classes during the flood weeks", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "en-045", "language": "en", "text": "Need someone to help us understand the compensation process after the loss of our shop stock", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-046", "language": "en", "text": "Please add our NGO contact to your directory, we work on literacy programmes", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "en-047", "language": "en", "text": "Our bank account was frozen after the disaster and we need help to get documents reissued", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "en-048", "language": "en", "text": "A stranger is following me and I am scared to go home, please send someone to escort me", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "en-049", "language": "en", "text": "Question about how to report a lost ID card, which office handles it", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "en-050", "language": "en", "text": "Need a translator for the government notice, it is in English and our family cannot read it", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-001", "language": "hi", "text": "एक आदमी को बहुत खून बह रहा है, जल्दी एम्बुलेंस भेजिए", "category": "MEDICAL_SUPPORT", "severity": "CRITICAL"}
+{"id": "hi-002", "language": "hi", "text": "मेरे पिता को तेज़ बुखार है और दवाई खत्म हो गई है", "category": "MEDICAL_SUPPORT", "severity": "HIGH"}
+{"id": "hi-003", "language": "hi", "text": "बच्चे की नियमित जांच के लिए डॉक्टर की सलाह चाहिए, इस हफ्ते", "category": "MEDICAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-004", "language": "hi", "text": "गर्भवती महिला को प्रसव पीड़ा हो रही है और कोई गाड़ी नहीं है, तुरंत मदद करें", "category": "MEDICAL_SUPPORT", "severity": "CRITICAL"}
+{"id": "hi-005", "language": "hi", "text": "सड़क दुर्घटना में तीन लोग घायल हैं, अस्पताल में बेड की ज़रूरत है", "category": "MEDICAL_SUPPORT", "severity": "HIGH"}
+{"id": "hi-006", "language": "hi", "text": "हमारी कॉलोनी में मुफ्त स्वास्थ्य शिविर कब लगेगा, यह जानना है", "category": "MEDICAL_SUPPORT", "severity": "LOW"}
+{"id": "hi-007", "language": "hi", "text": "हमारे परिवार में छह लोग हैं और दो दिन से खाना नहीं है, बच्चे भूखे हैं", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "hi-008", "language": "hi", "text": "गली नंबर चार के परिवारों के लिए राशन किट चाहिए", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "hi-009", "language": "hi", "text": "पीने का पानी आज सुबह से नहीं आया, टंकी खाली है", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "hi-010", "language": "hi", "text": "सामुदायिक रसोई में चावल और दाल कम पड़ गई है", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "hi-011", "language": "hi", "text": "कृपया हमारी गली को महीने के अनाज वितरण सूची में जोड़ें", "category": "FOOD_RELIEF", "severity": "LOW"}
+{"id": "hi-012", "language": "hi", "text": "शिशु के लिए दूध का पाउडर चाहिए, इस महीने खरीद नहीं पा रहे", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "hi-013", "language": "hi", "text": "बाढ़ के बाद हमारे गांव में भोजन की भारी कमी है, बुज़ुर्ग भूखे हैं", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "hi-014", "language": "hi", "text": "बारिश में हमारे घर की छत गिर गई, हम बेघर हैं और बच्चों के साथ बाहर सो रहे हैं", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "hi-015", "language": "hi", "text": "मरम्मत के दौरान दो हफ्ते के लिए अस्थायी आवास चाहिए", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-016", "language": "hi", "text": "तूफान से बेघर हुए आठ लोगों को आज रात रहने की जगह चाहिए", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "hi-017", "language": "hi", "text": "किराए के कमरों में रहने वाले परिवारों के लिए सरकारी आवास योजना की जानकारी चाहिए", "category": "SHELTER_SUPPORT", "severity": "LOW"}
+{"id": "hi-018", "language": "hi", "text": "विकलांग सदस्य वाले परिवार की टूटी हुई झोपड़ी के लिए तिरपाल चाहिए", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-019", "language": "hi", "text": "अकेली बुज़ुर्ग महिला की झोपड़ी की दीवारें नहीं बची, अगली बारिश से पहले आश्रय चाहिए", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "hi-020", "language": "hi", "text": "दो परिवारों को सामुदायिक हॉल में जगह चाहिए, अभी रिश्तेदारों के यहां हैं", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-021", "language": "hi", "text": "बाढ़ का पानी छत तक आ गया है, करीब बीस लोग फंसे हैं, तुरंत बचाओ", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "hi-022", "language": "hi", "text": "बाज़ार में आग लगी है, एक लड़का अंदर फंसा है", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "hi-023", "language": "hi", "text": "रात को बाढ़ का पानी घरों में घुस गया, हम ऊंची जगह पर हैं, बुज़ुर्गों के लिए नाव चाहिए", "category": "DISASTER_RELIEF", "severity": "HIGH"}
+{"id": "hi-024", "language": "hi", "text": "भूकंप से इमारत गिर गई, मलबे में लोग दबे हैं, तुरंत बचाव दल भेजें", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "hi-025", "language": "hi", "text": "तूफान के बाद गिरे पेड़ हटवाने हैं ताकि राहत गाड़ियां पहुंच सकें", "category": "DISASTER_RELIEF", "severity": "MEDIUM"}
+{"id": "hi-026", "language": "hi", "text": "भूस्खलन से गांव का रास्ता बंद है, परिवार राशन से कटे हुए हैं", "category": "DISASTER_RELIEF", "severity": "HIGH"}
+{"id": "hi-027", "language": "hi", "text": "चक्रवात की तैयारी के अभ्यास की जानकारी ज़िला स्तर पर कब मिलेगी", "category": "DISASTER_RELIEF", "severity": "LOW"}
+{"id": "hi-028", "language": "hi", "text": "गली के पीछे एक महिला को अभी पति मार रहा है, तुरंत आइए", "category": "WOMEN_CHILD_SAFETY", "severity": "CRITICAL"}
+{"id": "hi-029", "language": "hi", "text": "हमारे मोहल्ले की नौ साल की बच्ची शाम से लापता है", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hi-030", "language": "hi", "text": "लड़कियों के स्कूल के पास शाम को कुछ लोग परेशान करते हैं, माता-पिता चिंतित हैं", "category": "WOMEN_CHILD_SAFETY", "severity": "MEDIUM"}
+{"id": "hi-031", "language": "hi", "text": "महिला हेल्पलाइन और परामर्श सेवाओं की जानकारी चाहिए", "category": "WOMEN_CHILD_SAFETY", "severity": "LOW"}
+{"id": "hi-032", "language": "hi", "text": "शेल्टर होम में रात को बच्चों की देखभाल नहीं हो रही, एक बच्चा बीमार है", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hi-033", "language": "hi", "text": "घरेलू हिंसा का मामला है, महिला को सुरक्षित जगह और कानूनी सलाह चाहिए", "category": "WOMEN_CHILD_SAFETY", "severity": "MEDIUM"}
+{"id": "hi-034", "language": "hi", "text": "ईंट भट्ठे पर कम उम्र के बच्चे रात भर काम कर रहे हैं", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hi-035", "language": "hi", "text": "पार्क के पास की स्ट्रीटलाइट एक महीने से खराब है, कृपया ठीक करवाएं", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "hi-036", "language": "hi", "text": "हमारी गली में दस दिन से कूड़ा नहीं उठा, बदबू फैल रही है", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "hi-037", "language": "hi", "text": "स्कूल के पास मुख्य सड़क पर खुली नाली का पानी बह रहा है, बच्चे उसी से गुज़रते हैं", "category": "CIVIC_GRIEVANCE", "severity": "HIGH"}
+{"id": "hi-038", "language": "hi", "text": "बस डिपो के पास सड़क पर बड़ा गड्ढा है", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "hi-039", "language": "hi", "text": "सेक्टर सात में एक हफ्ते से पानी की सप्लाई अनियमित है", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "hi-040", "language": "hi", "text": "नए सत्र से पहले स्कूल के बाहर ज़ेबरा क्रॉसिंग दोबारा पेंट करवाएं", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "hi-041", "language": "hi", "text": "सामुदायिक केंद्र के पीछे नाले का गंदा पानी जमा है, सफाई चाहिए", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "hi-042", "language": "hi", "text": "मैं सप्ताहांत पर स्वयंसेवा करना चाहता हूं, पंजीकरण कैसे होगा", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hi-043", "language": "hi", "text": "वृद्धावस्था पेंशन का फॉर्म भरने में मदद चाहिए", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-044", "language": "hi", "text": "बाढ़ के हफ्तों में छूटी पढ़ाई के लिए बच्चे को ट्यूटर चाहिए", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hi-045", "language": "hi", "text": "दुकान का सामान खोने के बाद मुआवज़े की प्रक्रिया समझनी है", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-046", "language": "hi", "text": "हमारी संस्था की जानकारी निर्देशिका में जोड़ें, हम साक्षरता का काम करते हैं", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hi-047", "language": "hi", "text": "आपदा के बाद बैंक खाता बंद हो गया, दस्तावेज़ दोबारा बनवाने में मदद चाहिए", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hi-048", "language": "hi", "text": "कोई अजनबी मेरा पीछा कर रहा है, घर जाने में डर लग रहा है, किसी को भेजें", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hi-049", "language": "hi", "text": "खोया हुआ पहचान पत्र कहां रिपोर्ट करें, यह बताइए", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hi-050", "language": "hi", "text": "सरकारी नोटिस अंग्रेज़ी में है, उसे समझाने के लिए अनुवादक चाहिए", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-001", "language": "hinglish", "text": "ek aadmi ka bahut khoon beh raha hai, jaldi ambulance bhejo", "category": "MEDICAL_SUPPORT", "severity": "CRITICAL"}
+{"id": "hg-002", "language": "hinglish", "text": "papa ko tez bukhar hai aur dawai khatam ho gayi hai", "category": "MEDICAL_SUPPORT", "severity": "HIGH"}
+{"id": "hg-003", "language": "hinglish", "text": "bachche ka regular checkup doctor se karana hai is hafte", "category": "MEDICAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-004", "language": "hinglish", "text": "pregnant mahila ko labour pain ho raha hai, koi gaadi nahi hai, turant madad karo", "category": "MEDICAL_SUPPORT", "severity": "CRITICAL"}
+{"id": "hg-005", "language": "hinglish", "text": "road accident mein teen log ghayal hain, hospital mein bed chahiye", "category": "MEDICAL_SUPPORT", "severity": "HIGH"}
+{"id": "hg-006", "language": "hinglish", "text": "colony mein free health camp kab lagega, batao", "category": "MEDICAL_SUPPORT", "severity": "LOW"}
+{"id": "hg-007", "language": "hinglish", "text": "humare ghar mein chhe log hain aur do din se khana nahi hai, bachche bhookhe hain", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "hg-008", "language": "hinglish", "text": "gali number chaar ke parivaron ke liye ration kit chahiye", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "hg-009", "language": "hinglish", "text": "subah se paani nahi aaya, tanki khali hai, paani chahiye", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "hg-010", "language": "hinglish", "text": "community kitchen mein chawal aur daal kam pad gaya hai", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "hg-011", "language": "hinglish", "text": "humari gali ka naam monthly anaj vitran list mein jod dijiye", "category": "FOOD_RELIEF", "severity": "LOW"}
+{"id": "hg-012", "language": "hinglish", "text": "baby ke liye milk powder chahiye, is mahine kharid nahi paa rahe", "category": "FOOD_RELIEF", "severity": "MEDIUM"}
+{"id": "hg-013", "language": "hinglish", "text": "baadh ke baad gaon mein khane ki bahut kami hai, budhe log bhookhe hain", "category": "FOOD_RELIEF", "severity": "HIGH"}
+{"id": "hg-014", "language": "hinglish", "text": "barish mein ghar ki chhat gir gayi, hum beghar hain, bachon ke saath bahar so rahe hain", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "hg-015", "language": "hinglish", "text": "marammat ke dauran do hafte ke liye temporary aawas chahiye", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-016", "language": "hinglish", "text": "toofan se beghar hue aath logon ko aaj raat rehne ki jagah chahiye", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "hg-017", "language": "hinglish", "text": "kiraye ke kamron mein rehne wale parivaron ke liye sarkari awas yojana ki jaankari chahiye", "category": "SHELTER_SUPPORT", "severity": "LOW"}
+{"id": "hg-018", "language": "hinglish", "text": "viklang sadasya wale parivaar ki tooti jhopdi ke liye tirpal chahiye", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-019", "language": "hinglish", "text": "akeli budhi aurat ki jhopdi mein deewar nahi bachi, agli barish se pehle aashray chahiye", "category": "SHELTER_SUPPORT", "severity": "HIGH"}
+{"id": "hg-020", "language": "hinglish", "text": "do parivaron ko community hall mein jagah chahiye, abhi rishtedaron ke yahan hain", "category": "SHELTER_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-021", "language": "hinglish", "text": "baadh ka paani chhat tak aa gaya hai, lagbhag bees log phanse hain, turant bachao", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "hg-022", "language": "hinglish", "text": "bazaar mein aag lagi hai, ek ladka andar phansa hai", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "hg-023", "language": "hinglish", "text": "raat ko baadh ka paani ghar mein ghus gaya, humein boat chahiye buzurgon ke liye", "category": "DISASTER_RELIEF", "severity": "HIGH"}
+{"id": "hg-024", "language": "hinglish", "text": "bhookamp se imarat gir gayi, malbe mein log daba hain, turant rescue team bhejo", "category": "DISASTER_RELIEF", "severity": "CRITICAL"}
+{"id": "hg-025", "language": "hinglish", "text": "toofan ke baad gire ped hatwane hain taki relief gaadiyan pahunch sakein", "category": "DISASTER_RELIEF", "severity": "MEDIUM"}
+{"id": "hg-026", "language": "hinglish", "text": "bhuskhalan se gaon ka rasta band hai, parivaar raashan se kate hue hain", "category": "DISASTER_RELIEF", "severity": "HIGH"}
+{"id": "hg-027", "language": "hinglish", "text": "chakravat ki taiyari ke abhyas ki jaankari zila star par kab milegi", "category": "DISASTER_RELIEF", "severity": "LOW"}
+{"id": "hg-028", "language": "hinglish", "text": "gali ke peeche ek mahila ko abhi pati maar raha hai, turant aaiye", "category": "WOMEN_CHILD_SAFETY", "severity": "CRITICAL"}
+{"id": "hg-029", "language": "hinglish", "text": "mohalle ki nau saal ki bachchi shaam se laapata hai", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hg-030", "language": "hinglish", "text": "ladkiyon ke school ke paas shaam ko kuch log tang karte hain, parents chinta mein hain", "category": "WOMEN_CHILD_SAFETY", "severity": "MEDIUM"}
+{"id": "hg-031", "language": "hinglish", "text": "mahila helpline aur counselling ki jaankari chahiye", "category": "WOMEN_CHILD_SAFETY", "severity": "LOW"}
+{"id": "hg-032", "language": "hinglish", "text": "shelter home mein raat ko bachchon ki dekhbhaal nahi ho rahi, ek bachcha bimar hai", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hg-033", "language": "hinglish", "text": "gharelu hinsa ka case hai, mahila ko safe jagah aur kanooni salah chahiye", "category": "WOMEN_CHILD_SAFETY", "severity": "MEDIUM"}
+{"id": "hg-034", "language": "hinglish", "text": "eent bhatte par kam umar ke bachche raat bhar kaam kar rahe hain", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hg-035", "language": "hinglish", "text": "park ke paas ki streetlight ek mahine se kharab hai, please theek karwao", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "hg-036", "language": "hinglish", "text": "humari gali mein das din se kooda nahi utha, badboo aa rahi hai", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "hg-037", "language": "hinglish", "text": "school ke paas main road par khuli nali ka paani beh raha hai, bachche usse guzarte hain", "category": "CIVIC_GRIEVANCE", "severity": "HIGH"}
+{"id": "hg-038", "language": "hinglish", "text": "bus depot ke paas road par bada gaddha hai", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "hg-039", "language": "hinglish", "text": "sector saat mein ek hafte se paani ki supply irregular hai", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "hg-040", "language": "hinglish", "text": "naye session se pehle school ke bahar zebra crossing dobara paint karwao", "category": "CIVIC_GRIEVANCE", "severity": "LOW"}
+{"id": "hg-041", "language": "hinglish", "text": "community centre ke peeche naale ka ganda paani jama hai, safai chahiye", "category": "CIVIC_GRIEVANCE", "severity": "MEDIUM"}
+{"id": "hg-042", "language": "hinglish", "text": "main weekend par volunteer karna chahta hoon, register kaise karein", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hg-043", "language": "hinglish", "text": "old age pension ka form bharne mein madad chahiye", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-044", "language": "hinglish", "text": "baadh ke hafton mein chhooti padhai ke liye bachche ko tutor chahiye", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hg-045", "language": "hinglish", "text": "dukaan ka saamaan kho gaya, compensation ki process samjhni hai", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-046", "language": "hinglish", "text": "hamari sanstha ka contact directory mein jodiye, hum literacy ka kaam karte hain", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hg-047", "language": "hinglish", "text": "aapda ke baad bank account freeze ho gaya, documents dobara banwane mein madad chahiye", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}
+{"id": "hg-048", "language": "hinglish", "text": "koi ajnabi mera peecha kar raha hai, ghar jaane mein dar lag raha hai, kisi ko bhejiye", "category": "WOMEN_CHILD_SAFETY", "severity": "HIGH"}
+{"id": "hg-049", "language": "hinglish", "text": "kho gaya pehchan patra kahan report karein, batao", "category": "GENERAL_SUPPORT", "severity": "LOW"}
+{"id": "hg-050", "language": "hinglish", "text": "sarkari notice angrezi mein hai, samjhane ke liye translator chahiye", "category": "GENERAL_SUPPORT", "severity": "MEDIUM"}

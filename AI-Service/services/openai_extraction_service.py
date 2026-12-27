@@ -4,6 +4,7 @@ import os
 from typing import Any, Optional
 
 from services.openai_client_service import openai_client_service
+from services.pii_redaction import redact_pii
 
 
 VALID_CATEGORIES = [
@@ -65,13 +66,14 @@ class OpenAiExtractionService:
         text: str,
         location_hint: Optional[str],
     ) -> str:
+        # Personal identifiers are masked before the text leaves for OpenAI.
         location_line = (
-            f"Reported location hint: {location_hint}"
+            f"Reported location hint: {redact_pii(location_hint)}"
             if location_hint
             else "No location hint was provided."
         )
 
-        return f"{location_line}\n\nComplaint text:\n{text}"
+        return f"{location_line}\n\nComplaint text:\n{redact_pii(text)}"
 
     def sanitize(
         self,

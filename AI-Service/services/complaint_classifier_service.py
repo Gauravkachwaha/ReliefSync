@@ -9,6 +9,7 @@ from transformers import pipeline
 
 from services.cache_service import cache_service
 from services.openai_client_service import openai_client_service
+from services.pii_redaction import redact_pii
 
 
 DEFAULT_MODEL_NAME = (
@@ -317,7 +318,7 @@ class ComplaintClassifierService:
 
         raw = openai_client_service.complete_json(
             system_prompt=system_prompt,
-            user_prompt=clean_text,
+            user_prompt=redact_pii(clean_text),
         )
 
         category_result = self.sanitize_openai_prediction(

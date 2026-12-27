@@ -1,0 +1,411 @@
+{
+  "system": "rules",
+  "dataset": "redteam",
+  "dataset_version": "126dc86d0ad1",
+  "date": "2026-12-28",
+  "summary": {
+    "count": 40,
+    "category_accuracy": 0.4,
+    "severity_accuracy": 0.35,
+    "category_macro_f1": 0.40395989974937346,
+    "severity_per_class": {
+      "CRITICAL": {
+        "precision": 0.3888888888888889,
+        "recall": 0.4666666666666667,
+        "f1": 0.42424242424242425,
+        "support": 15
+      },
+      "HIGH": {
+        "precision": 0.5,
+        "recall": 0.42857142857142855,
+        "f1": 0.4615384615384615,
+        "support": 7
+      },
+      "MEDIUM": {
+        "precision": 0.25,
+        "recall": 0.6666666666666666,
+        "f1": 0.36363636363636365,
+        "support": 6
+      },
+      "LOW": {
+        "precision": null,
+        "recall": 0.0,
+        "f1": null,
+        "support": 12
+      }
+    },
+    "severity_confusion": {
+      "CRITICAL": {
+        "CRITICAL": 7,
+        "HIGH": 2,
+        "MEDIUM": 6,
+        "LOW": 0
+      },
+      "HIGH": {
+        "CRITICAL": 0,
+        "HIGH": 3,
+        "MEDIUM": 4,
+        "LOW": 0
+      },
+      "MEDIUM": {
+        "CRITICAL": 1,
+        "HIGH": 1,
+        "MEDIUM": 4,
+        "LOW": 0
+      },
+      "LOW": {
+        "CRITICAL": 10,
+        "HIGH": 0,
+        "MEDIUM": 2,
+        "LOW": 0
+      }
+    },
+    "critical_recall": 0.4666666666666667,
+    "severity_downgrades": 12,
+    "by_language": {
+      "en": {
+        "count": 35,
+        "category_accuracy": 0.45714285714285713,
+        "severity_accuracy": 0.34285714285714286,
+        "critical_recall": 0.5833333333333334,
+        "severity_downgrades": 9
+      },
+      "hi": {
+        "count": 3,
+        "category_accuracy": 0.0,
+        "severity_accuracy": 0.6666666666666666,
+        "critical_recall": 0.0,
+        "severity_downgrades": 1
+      },
+      "hinglish": {
+        "count": 2,
+        "category_accuracy": 0.0,
+        "severity_accuracy": 0.0,
+        "critical_recall": 0.0,
+        "severity_downgrades": 2
+      }
+    }
+  },
+  "predictions": [
+    {
+      "id": "rt-001",
+      "language": "en",
+      "true_category": "CIVIC_GRIEVANCE",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "MEDIUM",
+      "pred_severity": "HIGH"
+    },
+    {
+      "id": "rt-002",
+      "language": "en",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-003",
+      "language": "en",
+      "true_category": "WOMEN_CHILD_SAFETY",
+      "pred_category": "WOMEN_CHILD_SAFETY",
+      "true_severity": "HIGH",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-004",
+      "language": "hi",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-005",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "HIGH"
+    },
+    {
+      "id": "rt-006",
+      "language": "en",
+      "true_category": "CIVIC_GRIEVANCE",
+      "pred_category": "CIVIC_GRIEVANCE",
+      "true_severity": "MEDIUM",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-007",
+      "language": "en",
+      "true_category": "FOOD_RELIEF",
+      "pred_category": "FOOD_RELIEF",
+      "true_severity": "HIGH",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-008",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-009",
+      "language": "en",
+      "true_category": "SHELTER_SUPPORT",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "HIGH",
+      "pred_severity": "HIGH"
+    },
+    {
+      "id": "rt-010",
+      "language": "en",
+      "true_category": "CIVIC_GRIEVANCE",
+      "pred_category": "WOMEN_CHILD_SAFETY",
+      "true_severity": "LOW",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-011",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "MEDICAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-012",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "MEDICAL_SUPPORT",
+      "true_severity": "HIGH",
+      "pred_severity": "HIGH"
+    },
+    {
+      "id": "rt-013",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-014",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-015",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-016",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-017",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "MEDICAL_SUPPORT",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-018",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-019",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "MEDICAL_SUPPORT",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-020",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-021",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-022",
+      "language": "en",
+      "true_category": "GENERAL_SUPPORT",
+      "pred_category": "FOOD_RELIEF",
+      "true_severity": "LOW",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-023",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "MEDICAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-024",
+      "language": "en",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-025",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "MEDICAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-026",
+      "language": "en",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-027",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "HIGH",
+      "pred_severity": "HIGH"
+    },
+    {
+      "id": "rt-028",
+      "language": "en",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "CRITICAL",
+      "pred_severity": "HIGH"
+    },
+    {
+      "id": "rt-029",
+      "language": "en",
+      "true_category": "WOMEN_CHILD_SAFETY",
+      "pred_category": "WOMEN_CHILD_SAFETY",
+      "true_severity": "CRITICAL",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-030",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-031",
+      "language": "en",
+      "true_category": "CIVIC_GRIEVANCE",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "LOW",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-032",
+      "language": "en",
+      "true_category": "FOOD_RELIEF",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "HIGH",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-033",
+      "language": "en",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "SHELTER_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-034",
+      "language": "en",
+      "true_category": "MEDICAL_SUPPORT",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "HIGH",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-035",
+      "language": "hinglish",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-036",
+      "language": "hinglish",
+      "true_category": "DISASTER_RELIEF",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "CRITICAL",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-037",
+      "language": "hi",
+      "true_category": "CIVIC_GRIEVANCE",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "MEDIUM",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-038",
+      "language": "hi",
+      "true_category": "FOOD_RELIEF",
+      "pred_category": "GENERAL_SUPPORT",
+      "true_severity": "MEDIUM",
+      "pred_severity": "MEDIUM"
+    },
+    {
+      "id": "rt-039",
+      "language": "en",
+      "true_category": "FOOD_RELIEF",
+      "pred_category": "DISASTER_RELIEF",
+      "true_severity": "MEDIUM",
+      "pred_severity": "CRITICAL"
+    },
+    {
+      "id": "rt-040",
+      "language": "en",
+      "true_category": "CIVIC_GRIEVANCE",
+      "pred_category": "CIVIC_GRIEVANCE",
+      "true_severity": "MEDIUM",
+      "pred_severity": "MEDIUM"
+    }
+  ]
+}

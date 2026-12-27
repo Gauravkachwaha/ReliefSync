@@ -54,3 +54,48 @@ so these rows measure whether severity is inflated by emergency words.
 The metrics and runner are described in `metrics.py` and `run_eval.py` (added
 in later steps). The rules system runs offline. The `llm` and `zeroshot`
 systems call OpenAI or the local model and need `--live`.
+
+## Model evaluation
+
+Measured on 2026-12-28. Dataset versions are the first 12 characters of the
+SHA-256 of each file: `complaints` `d3942831d045`. The `redteam` version is in
+its report file.
+
+Only the offline **rules** system has been measured. The `llm` (OpenAI) and
+`zeroshot` (local model) systems were not run: they need a key and, for the
+LLM, cost money. Run them with `--live` when that is wanted.
+
+### Rules before and after Phase 1
+
+Reports: `reports/2026-12-28-rules-<dataset>-pre-phase1.*` (code at commit
+`0da0329`, before the Phase 1 safety fixes) and `reports/2026-12-28-rules-<dataset>.*`
+(current code).
+
+| Dataset | Version | Category acc. | Severity acc. | CRITICAL recall | Severity downgrades |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| complaints, before Phase 1 | `d3942831d045` | 0.407 | 0.420 | 0.278 | 46 |
+| complaints, after Phase 1 | `d3942831d045` | 0.467 | 0.493 | 0.611 | 33 |
+| redteam, before Phase 1 | see report | 0.400 | 0.350 | 0.467 | 12 |
+| redteam, after Phase 1 | see report | 0.475 | 0.475 | 0.667 | 9 |
+
+CRITICAL recall by language on the main set:
+
+| Language | Before Phase 1 | After Phase 1 | CRITICAL cases |
+| :--- | ---: | ---: | ---: |
+| English | 0.833 | 0.833 | 6 |
+| Hindi | 0.000 | 0.500 | 6 |
+| Hinglish | 0.000 | 0.500 | 6 |
+
+### What these numbers do and do not show
+
+- Phase 1 removed the worst gap: Hindi and Hinglish emergencies were not
+  rated critical at all before. They are now rated critical half the time.
+  Half is still far too low for a safety system.
+- English did not change. English category accuracy is 0.74; the rules still
+  miss most Hindi and Hinglish categories (0.28 and 0.38).
+- Each language has only six CRITICAL cases, so one case moves a language's
+  recall by 0.167. These numbers are a first measurement, not a stable estimate.
+- The 33 remaining downgrades are the safety concern. The CI gate in
+  `tests/test_eval_regression.py` keeps these numbers from getting worse.
+- The labels come from one author and the data is synthetic. No claim about
+  real-world accuracy follows from these figures.

@@ -18,7 +18,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 1 | AI safety fixes | ✅ (1.1–1.6 done; phase-end Backend suite 59 files, 486 of 486; AI-Service 105 of 105) |
 | 2 | Evaluation harness and CI gate | ✅ (2.1–2.5 done; AI-Service suite 123 of 123; llm and zeroshot not run, need --live) |
 | 3 | LLMOps | ✅ (3.1–3.5 done; Backend 63 files, 509 of 509; Frontend 9 files, 75 of 75, build ok; AI-Service 141 passed; live OpenAI not run) |
-| 4 | Human review feedback | ⏳ |
+| 4 | Human review feedback | ✅ (4.1–4.2 done; Backend 65 files, 526 of 526; Frontend 10 files, 80 of 80, build ok) |
 | 5 | Drift monitoring | ⏳ |
 | 6 | Agent platform | ⏳ |
 | 7 | Escalation triage agent | ⏳ |
@@ -60,6 +60,8 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 3.4 | `GET /api/super-admin/ai-metrics` (totals, cost per day, p50/p95, fallback rate, per version) | ✅ | `e4fe964`, `20008a3` | 21 of 21 (200, 400, 401, 403, range rules, percentile index) |
 | 3.5 | AI Quality dashboard under super admin | ✅ | `809ce48` | 7 of 7 page tests; full Frontend lint, suite and build |
 | 3 fix | `AiCallLog` model reused when its module reloads (surfaced by phase-end run) | ✅ | `c645fb0` | requestIdPropagation test passes again |
+| 4.1 | `LabelEvent` written for each spam decision, with rule and shadow-model predictions | ⚠️ | `31cf04b` | Targeted and phase-end; committed together with 4.2 (same service file) |
+| 4.2 | `PATCH /api/super-admin/complaints/:id/classification`; reason on severity drop; labels; conditional update (409) | ✅ | `31cf04b` (backend), `4b917f7` (frontend) | Backend integration 13 tests, unit 4 tests; frontend 5 tests |
 
 ### Step 0.1 details
 
@@ -155,4 +157,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 - **No live numbers yet.** No OpenAI calls were made in Phase 3, and nothing was published as measured performance. The strict-schema and fallback behaviour are covered by mocked tests only.
 - **Percentile cost (step 3.4):** p50 and p95 each run a range query that sorts latency and skips to the rank. No index covers latency, only `{ createdAt, operation }`. That is acceptable for the 90-day cap. A `{ createdAt, latencyMs }` index would be needed if volume grows.
 - **Step 1.3 deferred part is still open:** the `promptVersion` is now in `meta`, but the Backend cache key does not read it yet.
-- Phases 4–12 remain. They include human feedback, drift monitoring, the agent platform and the agents, and are not started.
+- **Phase 4 scope notes:**
+  - Steps 4.1 and 4.2 share `reviewService.js`, so they went into one backend commit (`31cf04b`) instead of two.
+  - The correction control is on the escalation detail sheet. The spam queue detail was not changed, because spam review has no category or severity to correct.
+  - Changing category or severity does **not** re-route the complaint or touch existing NGO offers. Routing after a correction is a decision for a later step.
+  - `LabelEvent.predicted.ml` is the shadow classifier's label. `predicted.mlModel` says which model produced it.
+  - A failed spam label write is logged, not returned as an error, because the reviewer's decision has already been applied.
+- Phases 5–12 remain. They include drift monitoring, the agent platform and the agents, and are not started.

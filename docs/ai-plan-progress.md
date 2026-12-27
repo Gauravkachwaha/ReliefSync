@@ -14,7 +14,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| 0 | Security and state-machine fixes (Backend) | 🔄 (0.1 done) |
+| 0 | Security and state-machine fixes (Backend) | ✅ (0.1–0.9 done; phase-end suite 57 files, 477 of 477) |
 | 1 | AI safety fixes | ⏳ |
 | 2 | Evaluation harness and CI gate | ⏳ |
 | 3 | LLMOps | ⏳ |
@@ -34,31 +34,94 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 
 | Step | Change | Status | Commit | Validation |
 | :--- | :--- | :--- | :--- | :--- |
-| 0.1 | Screen clarification answers (spam and duplicate) before reprocessing | ✅ | see git log: `fix(complaints): screen clarification text before reprocessing` | See below |
+| 0.1 | Screen clarification answers (spam and duplicate) before reprocessing | ⚠️ | `17b0307` | Full Backend suite, see step details |
+| 0.2 | Cap clarification rounds and claim them atomically | ✅ | `180b8a9` | Full Backend suite: 465 of 465 |
+| 0.3 | Require a verified NGO and an active, verified volunteer when accepting | ✅ | `3030c35` | Full Backend suite: 468 of 468 |
+| 0.4 | Cancel open offers when an NGO or volunteer loses standing | ✅ | `ad50f4e` | Full Backend suite: 470 of 470 |
+| 0.5 | Compare a dummy hash for unknown and inactive accounts | ✅ | `d6218ff` | Full Backend suite: 472 of 472 |
+| 0.6 | Revoke all sessions on refresh token reuse | ✅ | `08a3691` | Full Backend suite: 473 of 473 |
+| 0.7 | Accept citizen feedback only once | ✅ | `2fdfe58` | Full Backend suite: 475 of 475 |
+| 0.8 | Stop returning tracking tokens in URLs | ✅ | `25244fb` | Full Backend suite: 476 of 476 |
+| 0.9 | Verify the `%PDF-` signature on report upload | ✅ | see git log: `fix(backend): verify pdf signature on report upload` | Phase-end full suite: 57 files, 477 of 477 |
 
 ### Step 0.1 details
 
 - **Reproduction first.** `Backend/tests/integration/publicComplaint.clarify.test.js` was written before the fix. It failed with `screenComplaintText` called 0 times, which confirmed that a clarification skipped spam screening.
 - **Fix.** `submitClarification` in `Backend/src/services/complaintService.js` now screens the merged text and runs the semantic duplicate check. The complaint is re-processed only when the spam decision is ALLOW and no duplicate is found. Otherwise the status comes from `getStatusFromSpamDecision` (BLOCK → `BLOCKED`, HOLD → `REVIEW_REQUIRED`), or `REVIEW_REQUIRED` for a possible duplicate.
-- **Spam fields.** The clarification update stores the spam and duplicate status fields. The embedding and ML audit fields are not stored on this path, which is a known gap to close in step 0.2 or later.
+- **Spam fields.** The clarification update stores the spam and duplicate status fields. The embedding and ML audit fields are not stored on this path, which is a known gap to close in a later step.
 - **Deviation from the plan.** The plan lists a separate `test(...)` commit for the failing test. CLAUDE.md §1 requires every commit to build and run on its own, so the test and fix are in one commit.
+- **Validation (2026-12-28):** `npx vitest run` on the two clarification files: 8 of 8 pass. `npm run lint`: exit 0. `npm test`: 52 files, 462 of 462 pass.
 
-#### Validation (Backend, 2026-12-28)
-- `npx vitest run tests/integration/publicComplaint.clarify.test.js tests/integration/complaints.pipeline.test.js`: 8 of 8 pass.
-- `npm run lint`: exit 0.
-- `npm test`: 52 files, 462 of 462 tests pass. Before the fix the new test failed (1 failing), and the other 461 passed.
-- Not run: AI-Service tests (no changes there), Frontend (no changes there), and any live AI service or Redis.
+### Step 0.2 details
+
+- **Reproduction first.** `Backend/tests/integration/concurrency.clarification.test.js` failed before the change. A concurrent answer ran the pipeline a second time (the request hung), and the 4th round was not sent to review.
+- **Fix.** `complaintRepository.claimForClarification` is one conditional `findOneAndUpdate` on `status: NEEDS_CLARIFICATION` and `clarificationCount < max`. It sets `PROCESSING`, stores the merged text and spam fields, and increments the count. `moveExhaustedClarificationToReview` handles a case at the cap. `finishProcessing` moves a `PROCESSING` case to BLOCKED or REVIEW_REQUIRED. A request that finds the case already `PROCESSING` gets 409 at the early status check.
+- **Config.** `Backend/src/config/clarificationConfig.js` reads `CLARIFICATION_MAX_ROUNDS` (default 3, max 10). It is documented in `Backend/.env.example`.
+- **Deviation from the plan.** The plan lists two commits (`feat` and `fix`). The cap and the atomic claim are one conditional write, so they are one commit.
+- **Validation:** new file 3 of 3 pass; `publicComplaint.clarify` and `complaints.pipeline` pass. Full suite: 53 files, 465 of 465 pass. Lint exit 0.
+
+### Step 0.3 details
+
+- **Reproduction first.** `Backend/tests/integration/offers.verification.test.js`. Before the fix, an NGO with status `REJECTED` got 200, and a suspended volunteer got 409 (accepted, then blocked by an unrelated conflict).
+- **Fix.** NGO accept loads the NGO after the offer is marked `ACCEPTED` and refuses unless `VERIFIED`. The offer is cancelled and the response is 403. Volunteer accept refuses unless `verificationStatus` is `VERIFIED` and `isActive` is true, before any write. The response is 403.
+- **Inactive volunteers.** The profile lookup already filters on `isActive`, so an inactive volunteer gets 404 today. That case is a guard test, not a regression reproduction.
+- **Validation:** new file and the existing offer suites: 15 of 15 pass. Full suite: 54 files, 468 of 468 pass. Lint exit 0.
+
+### Step 0.4 details
+
+- **Reproduction first.** `Backend/tests/integration/offers.suspension.test.js`. Both tests failed: the NGO's pending offer stayed `PENDING`, and the volunteer's pending offer stayed `PENDING`.
+- **Fix.** `services/ngoVerificationService.js` (new) holds the logic that was in the super admin controller. Any status other than `VERIFIED` cancels the NGO's pending offers and redispatches each affected complaint. Volunteer suspension or deactivation cancels that volunteer's pending offers and calls `reDispatchForExpiredOffers`.
+- **Deviation from the plan.** The plan says "enqueues a redispatch". No queue job exists for redispatch, so the code calls `ngoRedispatchService.dispatchNextNgoWave` in-process, the same way the expiry sweep does. A failed redispatch is logged after the status change is saved. Adding a dedicated BullMQ job is a possible follow-up.
+- **Validation:** new file 2 of 2 pass. Full suite: 55 files, 470 of 470 pass. Lint exit 0.
+
+### Step 0.5 details
+
+- **Reproduction first.** `Backend/tests/unit/authService.timing.test.js`. `bcrypt.compare` was called 0 times for unknown and inactive accounts.
+- **Fix.** Unknown and inactive accounts run `bcrypt.compare` against a placeholder hash at cost 10, the same cost used when registering. The hash is computed on first use so startup is not slowed.
+- **Validation:** full suite: 56 files, 472 of 472 pass. Lint exit 0.
+
+### Step 0.6 details
+
+- **Reproduction first.** A new test in `Backend/tests/integration/auth.refresh.test.js` logs in twice, rotates one session, replays the old cookie, and checks that the other session is refused. Before the fix, the other session still got 200.
+- **Fix.** When rotation fails for a valid JWT, `userRepository.clearRefreshTokenHashes` clears every session of that user. A `security.refresh_reuse` warning is logged with the user ID only; the token is never logged.
+- **Trade-off.** Two simultaneous refreshes with the same cookie now end all sessions. This is the intended response to a possible theft, and the commit body records it.
+- **Validation:** full suite: 56 files, 473 of 473 pass. Lint exit 0.
+
+### Step 0.7 details
+
+- **Reproduction first.** `Backend/tests/integration/feedback.once.test.js`. A second submission got 200 and overwrote the rating. Two simultaneous submissions both got 200.
+- **Fix.** The logic moved from the controller into `complaintService.submitFeedback`. The write is `recordFeedbackOnce`, a conditional update on `status: RESOLVED` and `feedback.rating: null`. A second attempt gets 409. The error codes are unchanged (404, 401, 400). The NGO impact recalculation also moved into the service.
+- **Validation:** full suite: 57 files, 475 of 475 pass. Lint exit 0.
+
+### Step 0.8 details
+
+- **Reproduction first.** `Backend/tests/integration/complaints.tracking.test.js`. A `?token=` query string returned 200, and submit returned `trackingUrl`.
+- **Fix.** Submit no longer returns `trackingUrl`. Tracking reads only the `X-Tracking-Token` header; a query-string token returns 400. `PUBLIC_TRACKING_BASE_URL` was used only to build `trackingUrl`, so it is removed from `.env.example` and the test env.
+- **Checked before removing.** The frontend (`Frontend/src/services/api.js`) sends the header. `Backend/scripts/loadTest.js` sends the header. The e2e smoke spec has no tracking URLs. OpenAPI (`base.yaml`, `paths-public.yaml`) is updated.
+- **Validation:** full suite: 57 files, 476 of 476 pass. Lint exit 0.
+
+### Step 0.9 details
+
+- **Reproduction first.** `Backend/tests/integration/reports.validation.test.js` has a new case: a file named `fake.pdf` with plain-text content. Before the fix it returned 201.
+- **Fix.** `reportController.createPdfReport` checks that the first five bytes are `%PDF-` before parsing. Otherwise it returns 415. The upload is deleted in a `finally`, so it is removed after parsing as the plan requires, and also after a failure.
+- **Note.** The stored `pdfPath` is not read anywhere and no static route serves `uploads/`, so deleting the file does not break a reference.
+- **Validation:** `reports.validation.test.js` 9 of 9 pass. Phase-end full suite: 57 files, 477 of 477 pass. Lint exit 0.
+
+### Phase 0 test policy
+
+- Each step runs its targeted test files and lint. The full Backend suite runs once, at the end of the phase, to avoid repeated multi-minute runs.
 
 ---
 
 ## Environment notes
 
 - The Backend needed `npm ci` before the first test run. The npm output warned that some postinstall scripts were not allowed to run (including `mongodb-memory-server`). The integration tests still ran against the in-memory MongoDB.
+- A full `npm test` in `Backend` takes a few minutes, so it is run in the background and its result read when it finishes.
 
 ## Open items
 
-- **Commit `17b0307` includes an unrelated staged change.** The index already held a rename `CLAUDE.md → .claude/CLAUDE.md` (0 lines changed) before this session. The step 0.1 commit picked it up because the index was not cleared first. Fixing it means rewriting local history (amend or reset), which needs owner approval, so it is left as is for now. The commit is local only and not pushed.
-
-- `docs/ai-implementation-plan.md` is still untracked. It is the owner's document, so it has not been committed. Waiting for approval to commit it as `docs(docs): redesign ai plan around guarded agents`.
+- **Commit `17b0307` includes an unrelated staged change.** The index already held a rename `CLAUDE.md → .claude/CLAUDE.md` (0 lines changed) before this session. The step 0.1 commit picked it up because the index was not cleared first. Fixing it means rewriting local history (amend or reset), which needs owner approval, so it is left as is. The commit is local only and not pushed.
+- `docs/ai-implementation-plan.md` is still untracked. It is the owner's document, so it has not been committed.
 - `.claude/CLAUDE.md` has the §12 and §3 edits from the plan redesign, and they are not committed.
-- The clarification path does not store the ML audit fields yet. Step 0.2 is the next place to address that.
+- The clarification path does not store the ML audit fields yet (from step 0.1).
+- Phases 1–12 remain. They include the Python eval harness, the agent platform and the Frontend work, and are not started.

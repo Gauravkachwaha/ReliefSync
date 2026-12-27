@@ -229,7 +229,7 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/ComplaintId" }
         - { $ref: "#/components/parameters/TrackingToken" }
-      description: The token must be sent in the `X-Tracking-Token` header. A `token` query parameter is refused with 400.
+      description: The token must be sent in the `X-Tracking-Token` header. A `token` query parameter is refused with 400. While the complaint needs clarification, the response includes `clarificationQuestions` (at most three) and `clarificationLanguage` (`en`, `hi` or `hinglish`). Otherwise both are empty or null.
       responses:
         "200": { $ref: "#/components/responses/Ok" }
         "400": { $ref: "#/components/responses/ValidationError" }

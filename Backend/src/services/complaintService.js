@@ -810,6 +810,13 @@ class ComplaintService {
       trackingToken,
     );
 
+    // Questions are shown only while the citizen is expected to answer. The agent's questions
+    // win; the extraction's questions are the fallback.
+    const awaitingAnswer = complaint.status === "NEEDS_CLARIFICATION";
+    const agentQuestions = complaint.clarificationQuestions?.length
+      ? complaint.clarificationQuestions
+      : complaint.aiExtractedData?.clarificationQuestions || [];
+
     return {
       complaintId: complaint.complaintId,
       sourceType: complaint.sourceType,
@@ -820,8 +827,10 @@ class ComplaintService {
       needsClarification: Boolean(
         complaint.aiExtractedData?.needsClarification,
       ),
-      clarificationQuestions:
-        complaint.aiExtractedData?.clarificationQuestions || [],
+      clarificationQuestions: awaitingAnswer ? agentQuestions : [],
+      clarificationLanguage: awaitingAnswer
+        ? complaint.clarificationLanguage ?? null
+        : null,
       category: complaint.category,
       severity: complaint.severity,
       requiredPeople: complaint.requiredPeople,

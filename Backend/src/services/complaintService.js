@@ -773,13 +773,57 @@ class ComplaintService {
     const cleanLocationHint =
       locationHint?.trim() || complaint.locationHint || null;
 
+    // The merged text is new content from an anonymous citizen, so it gets the
+    // same spam and duplicate screening as a first submission before any reprocessing.
+    const [screeningResult, duplicateResult] = await Promise.all([
+      complaintSpamScreeningService.screenComplaintText(mergedText),
+      semanticDuplicateService.checkForPossibleDuplicate({
+        text: mergedText,
+        locationHint: cleanLocationHint,
+      }),
+    ]);
+
+    const isPossibleDuplicate =
+      duplicateResult.semanticDuplicateStatus === "POSSIBLE_DUPLICATE";
+
+    const nextStatus =
+      screeningResult.finalSpamDecision !== "ALLOW"
+        ? this.getStatusFromSpamDecision(screeningResult.finalSpamDecision)
+        : isPossibleDuplicate
+          ? "REVIEW_REQUIRED"
+          : "SUBMITTED";
+
     const updatedComplaint = await complaintRepository.updateById(
       complaint._id,
       {
         originalText: mergedText,
         locationHint: cleanLocationHint,
+
+        spamScore: screeningResult.finalSpamScore,
+        spamDecision: screeningResult.finalSpamDecision,
+        spamRuleFlags: screeningResult.ruleFlags,
+        ruleSpamScore: screeningResult.ruleSpamScore,
+        ruleSpamDecision: screeningResult.ruleSpamDecision,
+        finalSpamDecision: screeningResult.finalSpamDecision,
+
+        semanticDuplicateStatus: duplicateResult.semanticDuplicateStatus,
+        semanticDuplicateOfComplaintId: duplicateResult.semanticDuplicateOfComplaintId,
+        semanticDuplicateScore: duplicateResult.semanticDuplicateScore,
+        semanticDuplicateCheckedAt: duplicateResult.semanticDuplicateCheckedAt,
+
+        status: nextStatus,
       },
     );
+
+    if (nextStatus !== "SUBMITTED") {
+      return {
+        complaintId: updatedComplaint.complaintId,
+        status: updatedComplaint.status,
+        needsClarification: false,
+        clarificationQuestions: [],
+        message: this.getPublicMessage(updatedComplaint.status),
+      };
+    }
 
     const processedComplaint =
       await this.processAllowedComplaint(updatedComplaint);

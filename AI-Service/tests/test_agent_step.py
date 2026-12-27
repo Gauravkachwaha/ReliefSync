@@ -75,7 +75,7 @@ def test_returns_tool_calls_with_meta_and_no_text(client, auth_headers, agents_o
     assert body["toolCalls"] == [
         {"id": "call_1", "name": "get_case", "arguments": '{"caseId":"abc"}'}
     ]
-    assert body["meta"]["promptVersion"] == "triage-v1"
+    assert body["meta"]["promptVersion"] == "triage-v2"
     assert body["meta"]["inputTokens"] == 120
     assert "flood" not in str(body["meta"])
 

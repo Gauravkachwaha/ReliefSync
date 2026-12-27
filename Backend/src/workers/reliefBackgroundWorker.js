@@ -26,6 +26,7 @@ import { createWorkerShutdown } from "../utils/gracefulShutdown.js";
 import eventBus from "../services/eventBus.js";
 import { runEscalationTriage } from "../agents/escalationTriageAgent.js";
 import { runClarificationAgent } from "../agents/clarificationAgent.js";
+import { generateSituationReport } from "../agents/sitrepAgent.js";
 
 let worker = null;
 let workerConnection = null;
@@ -91,6 +92,17 @@ async function processBackgroundJob(job) {
 
   if (job.name === "escalation.triage") {
     return await runEscalationTriage({ escalationId: job.data.escalationId });
+  }
+
+  if (job.name === "sitrep.daily" || job.name === "sitrep.generate") {
+    const result = await generateSituationReport({ windowStart: job.data.windowStart ?? null });
+
+    // A failed run throws, so BullMQ retries it. Nothing is stored for a failed run.
+    if (result.status === "FAILED") {
+      throw new Error(`Situation report did not complete: ${result.stopReason}`);
+    }
+
+    return result;
   }
 
   if (job.name === "clarification.generate") {

@@ -1,3 +1,4 @@
+import { getAgentConfig } from "../config/agentConfig.js";
 import { getBullMqConfig } from "../config/bullmqConfig.js";
 import { getNgoOfferExpiryConfig } from "../config/ngoOfferExpiryConfig.js";
 import { getModelHealthConfig } from "../config/modelHealthConfig.js";
@@ -76,6 +77,30 @@ export async function ensureRecurringBackgroundJobs() {
     );
 
     logger.info(`⏰ Model health check active (every ${modelHealthConfig.sweepIntervalMs}ms)`);
+  }
+
+  const agentConfig = getAgentConfig();
+
+  if (agentConfig.sitrepEnabled) {
+    // Runs at the configured UTC time. The report for the previous UTC day is written once.
+    await queue.upsertJobScheduler(
+      "situation-report-daily-v1",
+      {
+        pattern: agentConfig.sitrepCron,
+        tz: "UTC",
+      },
+      {
+        name: "sitrep.daily",
+
+        data: {
+          requestedBy: "recurring-scheduler",
+        },
+
+        opts: defaultJobOpts,
+      },
+    );
+
+    logger.info(`⏰ Situation report scheduler active (cron ${agentConfig.sitrepCron} UTC)`);
   }
 
   await queue.upsertJobScheduler(

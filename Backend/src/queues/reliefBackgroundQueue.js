@@ -82,6 +82,18 @@ export async function enqueueEscalationTriage({ escalationId, jobId = String(esc
   );
 }
 
+// One job per UTC report window. A manual request and the daily job for the same day share the id.
+export async function enqueueSituationReport({ windowStart }) {
+  const queue = getReliefBackgroundQueue();
+  const startIso = new Date(windowStart).toISOString();
+
+  return await queue.add(
+    "sitrep.generate",
+    { windowStart: startIso, requestedAt: new Date().toISOString() },
+    { jobId: `sitrep:${startIso}` },
+  );
+}
+
 // One job per clarification round, so a retry of the same round is a no-op.
 export async function enqueueClarificationAgent({ complaintId, round }) {
   const queue = getReliefBackgroundQueue();

@@ -15,7 +15,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
 | 0 | Security and state-machine fixes (Backend) | ✅ (0.1–0.9 done; phase-end suite 57 files, 477 of 477) |
-| 1 | AI safety fixes | ⏳ |
+| 1 | AI safety fixes | ✅ (1.1–1.6 done; phase-end Backend suite 59 files, 486 of 486; AI-Service 105 of 105) |
 | 2 | Evaluation harness and CI gate | ⏳ |
 | 3 | LLMOps | ⏳ |
 | 4 | Human review feedback | ⏳ |
@@ -42,7 +42,13 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 0.6 | Revoke all sessions on refresh token reuse | ✅ | `08a3691` | Full Backend suite: 473 of 473 |
 | 0.7 | Accept citizen feedback only once | ✅ | `2fdfe58` | Full Backend suite: 475 of 475 |
 | 0.8 | Stop returning tracking tokens in URLs | ✅ | `25244fb` | Full Backend suite: 476 of 476 |
-| 0.9 | Verify the `%PDF-` signature on report upload | ✅ | see git log: `fix(backend): verify pdf signature on report upload` | Phase-end full suite: 57 files, 477 of 477 |
+| 0.9 | Verify the `%PDF-` signature on report upload | ✅ | `34decc8` | Phase-end full suite: 57 files, 477 of 477 |
+| 1.1 | Hindi and Hinglish emergency terms; whole-word keyword matching | ✅ | `99b8b5e` | AI-Service suite: 84 of 84 at the time |
+| 1.2 | Duplicate check matches Devanagari locations | ✅ | `e5cdfae` | Targeted: location, duplicate and integration files, 11 of 11 |
+| 1.3 | Rule-based extraction fallbacks are not cached | ⚠️ | `cc774ee` | Targeted: 49 of 49; promptVersion part deferred to 1.6 wiring |
+| 1.4 | Explicit OpenAI timeout and retries | ✅ | `562dd0c` | AI-Service suite: 89 of 89 |
+| 1.5 | Redact phone numbers, emails and IDs before LLM calls | ✅ | `efc45cb` | AI-Service suite: 100 of 100 |
+| 1.6 | Delimit complaint text in LLM prompts; PROMPT_VERSION | ⚠️ | `171de54` | AI-Service suite: 105 of 105; version not yet in API response |
 
 ### Step 0.1 details
 
@@ -115,10 +121,17 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 
 ## Environment notes
 
+- **Phase 1 lint and tests need a larger Node heap on this machine.** `npm run lint` (`eslint .`) and `npm test` ran out of memory at the default heap. Both pass with `NODE_OPTIONS=--max-old-space-size=4096`. Phase-end results above used that setting.
+- **AI-Service tests** run from `AI-Service` with `python -m pytest`; the venv needed pytest, httpx and ruff installed. ML libraries are stubbed in `conftest.py`.
+
 - The Backend needed `npm ci` before the first test run. The npm output warned that some postinstall scripts were not allowed to run (including `mongodb-memory-server`). The integration tests still ran against the in-memory MongoDB.
 - A full `npm test` in `Backend` takes a few minutes, so it is run in the background and its result read when it finishes.
 
 ## Open items
+
+- **Step 1.3 deferred part:** the cache key does not include a `promptVersion` yet. The version is not returned in the AI response (the response model is fixed), so it arrives with the API work.
+- **Step 2.5 (publish baseline eval numbers)** depends on the Phase 2 harness.
+- **Default OpenAI timeout (step 1.4):** 20 seconds is above the backend's 10-second AI timeout. The owner should decide whether to lower the default.
 
 - **Commit `17b0307` includes an unrelated staged change.** The index already held a rename `CLAUDE.md → .claude/CLAUDE.md` (0 lines changed) before this session. The step 0.1 commit picked it up because the index was not cleared first. Fixing it means rewriting local history (amend or reset), which needs owner approval, so it is left as is. The commit is local only and not pushed.
 - `docs/ai-implementation-plan.md` is still untracked. It is the owner's document, so it has not been committed.

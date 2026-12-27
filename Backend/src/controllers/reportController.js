@@ -21,12 +21,30 @@ const removeUploadedFile = (file) => {
   fs.unlink(path.join(process.cwd(), "uploads/reports", file.filename), () => {});
 };
 
+// A real PDF starts with "%PDF-". The extension alone is easy to fake.
+const hasPdfSignature = async (filePath) => {
+  const handle = await fs.promises.open(filePath, "r");
+
+  try {
+    const header = Buffer.alloc(5);
+    const { bytesRead } = await handle.read(header, 0, 5, 0);
+
+    return bytesRead === 5 && header.toString("latin1") === "%PDF-";
+  } finally {
+    await handle.close();
+  }
+};
+
 const createPdfReport = async (req, res) => {
   if (!req.file) {
     throw AppError.badRequest("Title and PDF file are required");
   }
 
   try {
+    if (!(await hasPdfSignature(req.file.path))) {
+      throw new AppError(415, "Uploaded file is not a valid PDF");
+    }
+
     const report = await reportService.createPdfReport(
       { title: req.body.title, rawText: "" },
       req.user.ngoId,
@@ -39,10 +57,9 @@ const createPdfReport = async (req, res) => {
       message: "PDF report uploaded and text extracted successfully",
       data: report,
     });
-  } catch (err) {
-    // Clean up the uploaded file if anything fails.
+  } finally {
+    // The text is extracted (or extraction failed) by now, so the upload is no longer needed.
     removeUploadedFile(req.file);
-    throw err;
   }
 };
 

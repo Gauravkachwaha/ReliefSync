@@ -188,3 +188,61 @@ def test_rejects_unknown_agent_and_oversized_input_with_422(client, auth_headers
     response = client.post("/internal/agent/step", json=mutate(VALID_BODY), headers=auth_headers)
 
     assert response.status_code == 422
+
+
+def test_accepts_tool_results_and_replays_assistant_tool_calls(client, auth_headers, agents_on, monkeypatch):
+    import json
+
+    captured = stub_model(monkeypatch, fake_message(content=json.dumps({"action": "NO_ACTION"})))
+    body = {
+        **VALID_BODY,
+        "messages": [
+            {"role": "user", "content": "Triage escalation 65a000000000000000000001"},
+            {
+                "role": "assistant",
+                "tool_calls": [{"id": "call_1", "name": "get_escalation_case", "arguments": "{\"escalationId\":\"65a000000000000000000001\"}"}],
+            },
+            {"role": "tool", "tool_call_id": "call_1", "content": "{\"found\":true}"},
+        ],
+    }
+
+    response = client.post("/internal/agent/step", json=body, headers=auth_headers)
+
+    assert response.status_code == 200
+    replayed = captured["messages"]
+    assert replayed[2] == {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "call_1",
+                "type": "function",
+                "function": {"name": "get_escalation_case", "arguments": "{\"escalationId\":\"65a000000000000000000001\"}"},
+            }
+        ],
+    }
+    assert replayed[3]["role"] == "tool"
+    assert replayed[3]["tool_call_id"] == "call_1"
+    assert replayed[3]["content"].startswith("<untrusted>")
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"role": "tool", "content": "{}"},
+        {"role": "tool", "tool_call_id": "call_1"},
+        {"role": "user", "content": "hi", "tool_call_id": "call_1"},
+        {"role": "user", "content": "hi", "tool_calls": [{"id": "c", "name": "n"}]},
+        {"role": "assistant"},
+    ],
+)
+def test_rejects_malformed_turn_shapes_with_422(client, auth_headers, agents_on, monkeypatch, message):
+    stub_model(monkeypatch, fake_message(content="{}"))
+
+    response = client.post(
+        "/internal/agent/step",
+        json={**VALID_BODY, "messages": [message]},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422

@@ -2,7 +2,7 @@ import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from routes.cache import verify_service_key
 from services.agent_prompts import AGENT_SPECS
@@ -26,9 +26,32 @@ router = APIRouter(
 )
 
 
+class AgentToolCall(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=64)
+    arguments: str = Field(default="{}", max_length=2000)
+
+
 class AgentMessage(BaseModel):
     role: Literal["user", "assistant", "tool"]
-    content: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
+    content: str | None = Field(default=None, max_length=MAX_MESSAGE_CHARS)
+    # Assistant turns that requested tools, and the tool results that answer them.
+    tool_calls: list[AgentToolCall] = Field(default_factory=list, max_length=MAX_TOOLS)
+    tool_call_id: str | None = Field(default=None, min_length=1, max_length=64)
+
+    @model_validator(mode="after")
+    def check_shape(self):
+        if self.role == "user" and not self.content:
+            raise ValueError("user messages need content")
+        if self.role == "tool" and (not self.tool_call_id or not self.content):
+            raise ValueError("tool messages need tool_call_id and content")
+        if self.role == "assistant" and not (self.content or self.tool_calls):
+            raise ValueError("assistant messages need content or tool_calls")
+        if self.role != "assistant" and self.tool_calls:
+            raise ValueError("only assistant messages can request tools")
+        if self.role != "tool" and self.tool_call_id:
+            raise ValueError("only tool messages carry tool_call_id")
+        return self
 
 
 class AgentTool(BaseModel):

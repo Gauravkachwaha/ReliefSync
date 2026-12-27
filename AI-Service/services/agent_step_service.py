@@ -32,6 +32,34 @@ def agents_enabled() -> bool:
     return os.getenv("AGENTS_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _to_model_message(message: dict[str, Any]) -> dict[str, Any]:
+    if message["role"] == "tool":
+        return {
+            "role": "tool",
+            "tool_call_id": message["tool_call_id"],
+            "content": wrap_untrusted("untrusted", redact_pii(message["content"]) or ""),
+        }
+
+    if message["tool_calls"]:
+        return {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": call["id"],
+                    "type": "function",
+                    "function": {"name": call["name"], "arguments": call["arguments"]},
+                }
+                for call in message["tool_calls"]
+            ],
+        }
+
+    return {
+        "role": message["role"],
+        "content": wrap_untrusted("untrusted", redact_pii(message["content"]) or ""),
+    }
+
+
 def run_step(
     *,
     agent: str,
@@ -45,8 +73,7 @@ def run_step(
 
     conversation = [{"role": "system", "content": spec.system_prompt}]
     for message in messages:
-        content = wrap_untrusted("untrusted", redact_pii(message["content"]) or "")
-        conversation.append({"role": message["role"], "content": content})
+        conversation.append(_to_model_message(message))
 
     assistant, usage = openai_client_service.complete_step(
         messages=conversation,

@@ -37,6 +37,11 @@ class NgoRepository {
   }
 
   // Only verified NGOs with the required help category can enter routing.
+  // Service-area names of VERIFIED NGOs only. Public data: names, not NGO records.
+  async findVerifiedServiceAreas() {
+    return await NGO.distinct("serviceAreas", { verificationStatus: "VERIFIED" });
+  }
+
   async findVerifiedByCategory(category) {
     return await NGO.find({
       verificationStatus: "VERIFIED",

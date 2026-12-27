@@ -433,6 +433,27 @@ paths:
         "200": { $ref: "#/components/responses/Ok" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/super-admin/model-health:
+    get:
+      tags: [Super Admin]
+      summary: Recent model drift snapshots
+      description: |
+        One snapshot per UTC day, newest first, each with the figures the drift check
+        judged: fallback rate, rule and model disagreement, correction rate and PSI.
+        The response includes the thresholds and the minimum sample count in force, so
+        a dashboard can show which figures were above their limit.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: How many windows to return (1 to 60, default 14).
+          schema: { type: integer, minimum: 1, maximum: 60, default: 14 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/super-admin/ai-metrics:
     get:
       tags: [Super Admin]

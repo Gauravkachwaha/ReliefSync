@@ -12,6 +12,7 @@ import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import systemHealthService from "../services/systemHealthService.js";
 import aiMetricsService from "../services/aiMetricsService.js";
 import reviewService from "../services/reviewService.js";
+import modelHealthService from "../services/modelHealthService.js";
 import operationsMetricsService from "../services/operationsMetricsService.js";
 import { buildPagination, paginate } from "../utils/pagination.js";
 import { AppError } from "../utils/AppError.js";
@@ -249,6 +250,10 @@ const getSystemAnalytics = async (req, res) => {
   });
 };
 
+const getModelHealth = async (req, res) => {
+  res.json({ success: true, data: await modelHealthService.listRecent(req.validatedQuery.limit) });
+};
+
 const getAiMetrics = async (req, res) => {
   res.json({ success: true, data: await aiMetricsService.getSummary(req.validatedQuery) });
 };
@@ -276,5 +281,6 @@ export {
   getAuditLogs,
   getSystemAnalytics,
   getAiMetrics,
+  getModelHealth,
   correctClassification,
 };

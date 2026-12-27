@@ -108,6 +108,18 @@ class ModelHealthService {
 
     return { windowKey: snapshot.windowKey, created, alerted: breaches.length > 0, breaches };
   }
+
+  // Recent windows for the dashboard, with the thresholds they are judged against.
+  async listRecent(limit) {
+    const config = getModelHealthConfig();
+    const snapshots = await modelHealthSnapshotRepository.listRecent(limit);
+
+    return {
+      snapshots,
+      thresholds: config.thresholds,
+      minSamples: config.minSamples,
+    };
+  }
 }
 
 export default new ModelHealthService();

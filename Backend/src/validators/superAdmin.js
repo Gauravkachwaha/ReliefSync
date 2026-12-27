@@ -103,6 +103,17 @@ const isoDate = z
   .refine((value) => !Number.isNaN(Date.parse(value)), { error: "from and to must be ISO dates" })
   .transform((value) => new Date(value));
 
+// Recent model-health windows, newest first. The limit is bounded so one request stays small.
+export const modelHealthQuery = z.object({
+  limit: z.coerce
+    .number({ error: "limit must be a number" })
+    .int({ error: "limit must be a whole number" })
+    .min(1, { error: "limit must be at least 1" })
+    .max(60, { error: "limit cannot exceed 60" })
+    .optional()
+    .transform((value) => value ?? 14),
+});
+
 export const aiMetricsQuery = z
   .object({
     from: isoDate.optional(),

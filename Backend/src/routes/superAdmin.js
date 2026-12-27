@@ -6,6 +6,7 @@ import {
   auditLogQuery,
   classificationCorrectionBody,
   escalationIdParams,
+  modelHealthQuery,
   escalationQuery,
   ngoIdParams,
   ngoQueueQuery,
@@ -27,6 +28,7 @@ import {
   getAuditLogs,
   getSystemAnalytics,
   getAiMetrics,
+  getModelHealth,
   getSystemHealth,
   getOperations,
   correctClassification,
@@ -70,6 +72,7 @@ router.patch(
 router.get("/audit-logs", validate({ query: auditLogQuery }), getAuditLogs);
 router.get("/analytics", getSystemAnalytics);
 router.get("/ai-metrics", validate({ query: aiMetricsQuery }), getAiMetrics);
+router.get("/model-health", validate({ query: modelHealthQuery }), getModelHealth);
 router.get("/system-health", getSystemHealth);
 
 export default router;

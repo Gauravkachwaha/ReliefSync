@@ -21,7 +21,8 @@ export async function runAgent({
 }) {
   const startedAt = now();
   const tools = registry.definitionsFor(ctx.role);
-  const messages = [{ role: "user", content: input.briefing }];
+  // Earlier turns of a conversation come first. The caller passes only turns it stored itself.
+  const messages = [...(input.history ?? []), { role: "user", content: input.briefing }];
 
   const steps = [];
   const guardrailEvents = [];

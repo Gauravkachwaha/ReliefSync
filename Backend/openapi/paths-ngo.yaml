@@ -26,6 +26,50 @@ paths:
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/ngo/assistant/messages:
+    post:
+      tags: [NGO]
+      summary: Ask the NGO assistant a question
+      description: |
+        Read-only. The assistant answers from this NGO's own cases, volunteers, offers and impact only,
+        and it cites the case IDs it read. A cited case must have come from a tool result in the same
+        turn. Conversation history is kept on the server. Returns `503` with code `DEPENDENCY_UNAVAILABLE`
+        when the assistant is off, the model fails, or an answer cannot be verified; nothing is stored then.
+        Limited per user per minute.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [message]
+              properties:
+                conversationId: { type: string, description: "Continue an existing conversation owned by the caller" }
+                message: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { description: The assistant is unavailable }
+  /api/ngo/assistant/conversations/{id}:
+    get:
+      tags: [NGO]
+      summary: Read one of this NGO's assistant conversations
+      description: Only the user who started the conversation can read it. Anyone else gets `404`.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/ngo/case-offers:
     get:
       tags: [NGO]

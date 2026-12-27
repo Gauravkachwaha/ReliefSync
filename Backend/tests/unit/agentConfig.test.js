@@ -32,6 +32,8 @@ describe("agent config", () => {
       enabled: false,
       triageEnabled: false,
       clarificationEnabled: false,
+      assistantEnabled: false,
+      assistantRateLimitPerMinute: 10,
       maxSteps: 6,
       maxToolCalls: 10,
       timeoutMs: 30000,

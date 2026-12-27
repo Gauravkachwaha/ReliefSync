@@ -198,7 +198,9 @@ class AiWorkflowCacheService {
     }
   }
 
-  async getOrCompute({ namespace, payload, ttlSeconds, compute }) {
+  // shouldCache(result) lets a caller refuse to store a result, for example a
+  // rule-based fallback that a later, better answer should replace.
+  async getOrCompute({ namespace, payload, ttlSeconds, compute, shouldCache = () => true }) {
     const cachedValue = await this.getJson(namespace, payload);
 
     if (cachedValue !== null) {
@@ -208,6 +210,10 @@ class AiWorkflowCacheService {
     }
 
     const computedValue = await compute();
+
+    if (!shouldCache(computedValue)) {
+      return computedValue;
+    }
 
     const cacheWasSaved = await this.setJson(
       namespace,

@@ -91,6 +91,9 @@ class AiService {
       namespace: "rule-extraction",
       payload: cachePayload,
       ttlSeconds: this.getTtl("AI_EXTRACTION_CACHE_TTL_SECONDS", 21600),
+      // A rule-based fallback must not be cached for hours: it would hide the
+      // LLM result a later request could get once OpenAI is back.
+      shouldCache: (result) => result?.processing_mode === "openai_llm",
       compute: async () => {
         try {
           const response = await aiClient.post("/internal/complaints/extract", {

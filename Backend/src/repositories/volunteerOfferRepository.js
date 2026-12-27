@@ -199,6 +199,33 @@ class VolunteerOfferRepository {
       },
     );
   }
+
+  // Used when a volunteer is suspended. Returns the offers it cancelled so the
+  // caller can offer those cases to someone else.
+  async cancelPendingForVolunteer(volunteerId) {
+    const pending = await VolunteerOffer.find({
+      volunteerId,
+      status: "PENDING",
+    })
+      .select("complaintId")
+      .lean();
+
+    if (pending.length === 0) {
+      return [];
+    }
+
+    await VolunteerOffer.updateMany(
+      { _id: { $in: pending.map((offer) => offer._id) }, status: "PENDING" },
+      {
+        $set: {
+          status: "CANCELLED",
+          respondedAt: new Date(),
+        },
+      },
+    );
+
+    return pending;
+  }
 }
 
 export default new VolunteerOfferRepository();

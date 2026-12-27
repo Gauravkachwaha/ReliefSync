@@ -146,6 +146,32 @@ class NgoCaseOfferRepository {
     return result;
   }
 
+  // Used when an NGO is rejected or suspended: its open offers stop at once.
+  // Returns the affected complaint IDs so the caller can redispatch them.
+  async cancelPendingForNgo(ngoId) {
+    const pending = await NgoCaseOffer.find({ ngoId, status: "PENDING" })
+      .select("complaintId")
+      .lean();
+
+    if (pending.length === 0) {
+      return [];
+    }
+
+    await NgoCaseOffer.updateMany(
+      { ngoId, status: "PENDING" },
+      {
+        $set: {
+          status: "CANCELLED",
+          respondedAt: new Date(),
+        },
+      },
+    );
+
+    void announceOffersClosed("offer.cancelled", [ngoId]);
+
+    return [...new Set(pending.map((offer) => String(offer.complaintId)))];
+  }
+
   async expirePendingOffersForNgoId(ngoId) {
     const result = await NgoCaseOffer.updateMany(
       {

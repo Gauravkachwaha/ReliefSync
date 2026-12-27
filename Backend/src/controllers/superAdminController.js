@@ -7,6 +7,7 @@ import NGO from "../models/NGO.js";
 import Volunteer from "../models/Volunteer.js";
 import complaintService from "../services/complaintService.js";
 import ngoRedispatchService from "../services/ngoRedispatchService.js";
+import ngoVerificationService from "../services/ngoVerificationService.js";
 import fingerprintClaimService from "../services/fingerprintClaimService.js";
 import systemHealthService from "../services/systemHealthService.js";
 import operationsMetricsService from "../services/operationsMetricsService.js";
@@ -29,11 +30,7 @@ const getNgoVerificationQueue = async (req, res) => {
 const updateNgoVerification = async (req, res) => {
   const { verificationStatus } = req.body;
 
-  const ngo = await ngoRepository.updateById(req.params.ngoId, { verificationStatus });
-
-  if (!ngo) {
-    throw AppError.notFound("NGO not found");
-  }
+  const ngo = await ngoVerificationService.setStatus(req.params.ngoId, verificationStatus);
 
   res.json({
     success: true,

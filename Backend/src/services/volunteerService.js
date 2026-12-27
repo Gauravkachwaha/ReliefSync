@@ -1,7 +1,9 @@
 import { toPoint } from "../utils/geo.js";
 import bcrypt from "bcryptjs";
 import volunteerRepository from "../repositories/volunteerRepository.js";
+import volunteerOfferRepository from "../repositories/volunteerOfferRepository.js";
 import userRepository from "../repositories/userRepository.js";
+import volunteerOfferService from "./volunteerOfferService.js";
 
 const allowedAvailability = ["available", "busy", "on_assignment", "offline"];
 
@@ -448,6 +450,13 @@ class VolunteerService {
 
     if (!updatedVolunteer) {
       throw this.createServiceError("Volunteer not found", 404);
+    }
+
+    // A suspended or deactivated volunteer must not keep open offers.
+    if (sanitizedUpdate.verificationStatus === "SUSPENDED" || sanitizedUpdate.isActive === false) {
+      const cancelledOffers = await volunteerOfferRepository.cancelPendingForVolunteer(id);
+
+      await volunteerOfferService.reDispatchForExpiredOffers(cancelledOffers);
     }
 
     return updatedVolunteer;

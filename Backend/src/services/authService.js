@@ -4,6 +4,7 @@ import userRepository from "../repositories/userRepository.js";
 import ngoRepository from "../repositories/ngoRepository.js";
 import crypto from "crypto";
 import { getJwtSecrets } from "../config/jwtConfig.js";
+import { logger } from "../utils/logger.js";
 
 // Computed on first use, at the same cost factor as registered passwords.
 let dummyPasswordHash = null;
@@ -177,6 +178,12 @@ class AuthService {
       MAX_REFRESH_SESSIONS,
     );
     if (!rotatedUser) {
+      // A valid JWT whose hash is no longer stored was already used. Treat it as
+      // stolen: every session of this account ends, so the attacker's copy and the
+      // victim's current session both need a fresh login.
+      await userRepository.clearRefreshTokenHashes(user._id);
+      logger.warn({ userId: String(user._id) }, "security.refresh_reuse: all sessions revoked");
+
       const error = new Error("Refresh token has been revoked");
       error.status = 401;
       throw error;

@@ -53,6 +53,28 @@ describe("refresh token rotation", () => {
     expect(replay.body.success).toBe(false);
   });
 
+  it("revokes every session when a used refresh token is replayed", async () => {
+    const firstCookie = await login();
+    const otherCookie = await login();
+
+    const rotated = await request(app).post("/api/auth/refresh").set("Cookie", firstCookie);
+    expect(rotated.status).toBe(200);
+    const rotatedCookie = refreshCookieFrom(rotated);
+
+    const replay = await request(app).post("/api/auth/refresh").set("Cookie", firstCookie);
+    expect(replay.status).toBe(401);
+
+    // The other device's session and the freshly rotated one both stop working.
+    const other = await request(app).post("/api/auth/refresh").set("Cookie", otherCookie);
+    expect(other.status).toBe(401);
+
+    const rotatedAgain = await request(app).post("/api/auth/refresh").set("Cookie", rotatedCookie);
+    expect(rotatedAgain.status).toBe(401);
+
+    const stored = await User.findById(user._id).select("+refreshTokenHashes");
+    expect(stored.refreshTokenHashes).toEqual([]);
+  });
+
   it("rejects a missing refresh cookie", async () => {
     const res = await request(app).post("/api/auth/refresh");
 

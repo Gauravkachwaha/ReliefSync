@@ -64,6 +64,12 @@ class UserRepository {
     ).populate("ngoId");
   }
 
+  async clearRefreshTokenHashes(id) {
+    return await User.findByIdAndUpdate(id, {
+      $set: { refreshTokenHashes: [] },
+    });
+  }
+
   async removeRefreshTokenHash(id, tokenHash) {
     return await User.findByIdAndUpdate(id, {
       $pull: { refreshTokenHashes: tokenHash },

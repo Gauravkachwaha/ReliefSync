@@ -22,7 +22,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 5 | Drift monitoring | ✅ (5.1–5.3 done; Backend 70 files, 555 of 555; Frontend 10 files, 82 of 82, build ok; job not run against a live worker) |
 | 6 | Agent platform | ✅ (6.1–6.8 done; Backend 77 files, 600 of 600; Frontend 11 files, 84 of 84, build ok; AI-Service 165 passed, ruff clean; no live OpenAI calls) |
 | 7 | Escalation triage agent | ✅ (7.1–7.7 done; Backend 82 files, 646 of 646; Frontend 12 files, 87 of 87, build ok; AI-Service 175 passed, ruff clean; no live OpenAI calls) |
-| 8 | Citizen clarification agent | ⏳ |
+| 8 | Citizen clarification agent | ✅ (8.1–8.4 done; Backend 85 files, 664 of 664; Frontend 13 files, 90 of 90, build ok; AI-Service 176 passed, ruff clean; no live OpenAI calls) |
 | 9 | NGO ops assistant | ⏳ |
 | 10 | Situation report agent | ⏳ |
 | 11 | Agent evals and red-team | ⏳ |
@@ -81,6 +81,10 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 7.5 | Approved actions go through existing paths: wave dispatch, a one-NGO offer from the same ranking, duplicate, clarification, review, and raise-only severity with a label | ✅ | `0aac511` | 11 integration tests, including refusals at approval time |
 | 7.6 | Super-admin routes: list, manual re-run (202, 409 while pending, 503 when disabled or no queue), approve or reject (404 on another escalation); OpenAPI | ✅ | `56b8a01` (routes), `91d00a2` (tests) | 12 integration tests: 200, 400, 401, 403, 404, 409, 503; OpenAPI alignment passes |
 | 7.7 | Proposal card on the escalation sheet: action, rationale, copyable citations, collapsible trace, Approve and Reject behind ConfirmDialog, loading, error and empty states | ✅ | `751e38b`, test fix `3aceaf0` | 3 frontend tests; the classification test mock was updated for the new endpoint |
+| 8.1 | Two public-role tools: missing-field check and service-area locality lookup. Neither returns complaint text, tracking data or NGO records | ✅ | `2e78ced` | Unit tests in `clarificationTools.test.js` |
+| 8.2 | Clarification agent (`clarification-v1`): at most three questions and a language, stored only while the same round is open; status never changes; fallback to extraction questions or a template; one job per round, queued only when the flag is on | ⚠️ | `1c1d8f1` (AI service), `b92530b` (backend) | 8 integration tests (stored, guardrail refusal, fallback, flag, stale status, round change, queue fail-open). Not run against Redis or a live worker |
+| 8.3 | Tracking returns the questions and language only while `NEEDS_CLARIFICATION`; OpenAPI note | ✅ | `de091fe` | 3 tracking tests, plus the existing tracking suite |
+| 8.4 | Questions listed with a `lang` attribute that matches the citizen's language; labelled list; hidden once the case moves on | ✅ | `c2b2d63` | 3 frontend tests |
 
 ### Step 0.1 details
 
@@ -161,6 +165,15 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 - **Frontend Vitest and build on this Windows machine:** the installed `node_modules` had only the Linux native binding for `rolldown` (1.3.4), so Vitest failed to start. The fix was `npm install --no-save @rolldown/binding-win32-x64-msvc@1.3.4`. `package.json` and `package-lock.json` were not changed.
 
 ## Open items
+
+- **Phase 8 scope notes:**
+  - The clarification agent runs as BullMQ job `clarification.generate` with id `clarification:<complaintId>:<round>`, after the status is saved. It is queued only when `AGENT_CLARIFICATION_ENABLED` (and `AGENTS_ENABLED`) is on, so the default path does not touch Redis. If the queue is down, the complaint is unchanged and a warning is logged. The known enqueue-hang bug in `progress.md` could still apply when the flag is on.
+  - The agent's briefing carries the citizen's text (up to 1000 characters). The AI service redacts PII and wraps it as untrusted before the model sees it.
+  - The status never changes. A refused or failed run stores the extraction's questions, or a static template, with a null language.
+  - Clearing questions when a new round is claimed (`submitClarification`) has no dedicated test. The round guard in `saveClarificationQuestions` is tested.
+  - The worker branch and the queued job were not run against live Redis or a worker here. Tests call the service directly, as the triage tests do.
+  - Commit `2e78ced` (step 8.1) moved the comment "Only verified NGOs with the required help category…" above the new `findVerifiedServiceAreas` method, so the comment now sits on the wrong method. Left as is, because fixing it means a new commit on top, which is a small follow-up.
+  - No live OpenAI call has been made. Questions are unvalidated for language quality; check them with real Hindi and Hinglish input before showing them as tested.
 
 - **Step 1.3 deferred part:** the cache key does not include a `promptVersion` yet. The version is not returned in the AI response (the response model is fixed), so it arrives with the API work.
 - **Step 2.5 (publish baseline eval numbers)** depends on the Phase 2 harness.

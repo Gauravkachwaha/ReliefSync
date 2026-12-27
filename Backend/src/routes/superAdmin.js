@@ -17,6 +17,16 @@ import {
   spamDecisionBody,
 } from "../validators/superAdmin.js";
 import { operationsQuery } from "../validators/operations.js";
+import {
+  escalationProposalParams,
+  proposalDecisionBody,
+  proposalDecisionParams,
+} from "../validators/agentProposal.js";
+import {
+  decideEscalationProposal,
+  listEscalationProposals,
+  runEscalationTriageNow,
+} from "../controllers/agentProposalController.js";
 import requireSuperAdmin from "../middlewares/superAdminMiddleware.js";
 import {
   getNgoVerificationQueue,
@@ -67,6 +77,22 @@ router.patch(
   "/escalations/:escalationId/resolve",
   validate({ params: escalationIdParams, body: resolveEscalationBody }),
   resolveEscalation,
+);
+
+router.get(
+  "/escalations/:escalationId/agent-proposals",
+  validate({ params: escalationProposalParams }),
+  listEscalationProposals,
+);
+router.post(
+  "/escalations/:escalationId/agent-proposals",
+  validate({ params: escalationProposalParams }),
+  runEscalationTriageNow,
+);
+router.patch(
+  "/escalations/:escalationId/agent-proposals/:proposalId",
+  validate({ params: proposalDecisionParams, body: proposalDecisionBody }),
+  decideEscalationProposal,
 );
 
 router.get("/audit-logs", validate({ query: auditLogQuery }), getAuditLogs);

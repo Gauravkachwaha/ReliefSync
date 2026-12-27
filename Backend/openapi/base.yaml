@@ -107,6 +107,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: A dependency is down or disabled, for example the triage agent or its queue (`DEPENDENCY_UNAVAILABLE`).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
     RateLimited:
       description: Too many requests from this network (`RATE_LIMITED`).
       content:

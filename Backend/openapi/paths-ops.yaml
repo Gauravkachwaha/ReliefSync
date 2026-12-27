@@ -364,6 +364,82 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/super-admin/escalations/{escalationId}/agent-proposals:
+    get:
+      tags: [Super Admin]
+      summary: List triage agent proposals for an escalation
+      description: |
+        Newest first, at most 20. Each proposal carries its status, the action the agent
+        proposed, and a trace of the run (steps and stop reason, no prompts or citizen text).
+        agentEnabled reports whether the triage agent is switched on.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: escalationId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Super Admin]
+      summary: Run the triage agent again for an escalation
+      description: |
+        Queues a new triage run and returns 202. Returns 409 when the escalation already has a
+        pending proposal, and 503 when the agent is disabled or the queue is unavailable. The
+        run never changes the escalation; it only creates a proposal for a human to decide.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: escalationId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      responses:
+        "202": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /api/super-admin/escalations/{escalationId}/agent-proposals/{proposalId}:
+    patch:
+      tags: [Super Admin]
+      summary: Approve or reject a triage proposal
+      description: |
+        Approve records the decision and then applies the proposed action through the existing
+        services. Each action re-checks the case, and the outcome is returned as actionOutcome
+        (APPLIED or NOT_APPLIED) with actionReason. Only a PENDING, unexpired proposal can be decided;
+        otherwise the response is 409. An ASSIGN_NGO target must still be VERIFIED, or the
+        response is 409.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: escalationId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-fA-F0-9]{24}$" }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [APPROVE, REJECT] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /api/super-admin/complaints/{complaintId}/classification:
     patch:
       tags: [Super Admin]

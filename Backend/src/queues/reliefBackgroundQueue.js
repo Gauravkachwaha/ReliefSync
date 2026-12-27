@@ -72,13 +72,13 @@ export async function enqueueSystemHealthCheck({
 }
 
 // jobId is the escalation id, so a repeated enqueue for the same escalation is a no-op.
-export async function enqueueEscalationTriage({ escalationId }) {
+export async function enqueueEscalationTriage({ escalationId, jobId = String(escalationId) }) {
   const queue = getReliefBackgroundQueue();
 
   return await queue.add(
     "escalation.triage",
     { escalationId: String(escalationId), requestedAt: new Date().toISOString() },
-    { jobId: String(escalationId) },
+    { jobId },
   );
 }
 

@@ -17,6 +17,17 @@ class AgentProposalRepository {
     }
   }
 
+  async findByEscalation(escalationId, limit = 20) {
+    return await AgentProposal.find({ escalationId })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
+  }
+
+  async findPendingByEscalation(escalationId) {
+    return await AgentProposal.findOne({ escalationId, status: "PENDING" }).lean();
+  }
+
   // Records what happened when an approved proposal was applied, for the audit trail.
   async recordActionOutcome(id, { applied, reason }) {
     return await AgentProposal.findByIdAndUpdate(

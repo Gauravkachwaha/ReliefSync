@@ -15,6 +15,26 @@ const STATUS_BY_SOURCE = {
   agentRuns: ["SUCCESS", "FAILED"],
 };
 
+// LLM traces carry usage and steps. Only IDs, names, counts and outcomes are shown, never text.
+const isLlmTrace = (run) => run.kind === "LLM_AGENT";
+
+function TraceSummary({ run }) {
+  const steps = run.steps || [];
+  const tokens = (run.usage?.inputTokens || 0) + (run.usage?.outputTokens || 0);
+  const calls = run.usage?.modelCalls || 0;
+  const path = steps
+    .slice(0, 8)
+    .map((step) => (step.kind === "TOOL" ? `${step.name} ${step.outcome.toLowerCase()}` : `model ${step.outcome.toLowerCase()}`))
+    .join(" → ");
+
+  return (
+    <div className="text-xs text-ink-secondary">
+      <div>{calls} model {calls === 1 ? "call" : "calls"} · {tokens.toLocaleString()} tokens</div>
+      {path && <div className="line-clamp-1 font-mono" title={path}>{path}</div>}
+    </div>
+  );
+}
+
 export default function AuditLogs() {
   const [source, setSource] = useState("notifications");
   const [status, setStatus] = useState("");
@@ -42,10 +62,25 @@ export default function AuditLogs() {
   ];
   const agentColumns = [
     { key: "time", header: "Time", cell: (r) => <span className="whitespace-nowrap">{formatDateTime(r.createdAt)}</span> },
-    { key: "agent", header: "Agent", cell: (r) => r.agentType },
+    {
+      key: "agent",
+      header: "Agent",
+      cell: (r) => (isLlmTrace(r) ? (
+        <span>
+          {r.agentName}
+          {r.promptVersion && <span className="ml-2">{mono(r.promptVersion)}</span>}
+        </span>
+      ) : r.agentType),
+    },
     { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
     { key: "case", header: "Case", priority: 2, cell: (r) => mono(r.complaintId?.complaintId || "—") },
-    { key: "summary", header: "Decision", priority: 2, cell: (r) => <span className="line-clamp-1 text-ink-secondary">{r.decisionSummary || "—"}</span> },
+    {
+      key: "summary",
+      header: "Decision",
+      priority: 2,
+      cell: (r) => <span className="line-clamp-1 text-ink-secondary">{isLlmTrace(r) && r.stopReason ? `Stopped: ${r.stopReason}` : r.decisionSummary || "—"}</span>,
+    },
+    { key: "trace", header: "Trace", priority: 2, cell: (r) => (isLlmTrace(r) ? <TraceSummary run={r} /> : <span className="text-ink-muted">—</span>) },
   ];
 
   return (

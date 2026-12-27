@@ -1,0 +1,11 @@
+{
+  "_note": "Measured baseline for the offline rules system on the complaints dataset. Change it only by re-measuring with run_eval and committing the new value with its reason. Never lower it to make a change pass.",
+  "system": "rules",
+  "dataset": "complaints",
+  "dataset_version": "d3942831d045",
+  "measured_on": "2026-12-28",
+  "critical_recall": 0.6111111111111112,
+  "severity_downgrades": 33,
+  "category_accuracy": 0.4666666666666667,
+  "severity_accuracy": 0.49333333333333335
+}

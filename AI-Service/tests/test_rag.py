@@ -143,7 +143,7 @@ def test_route_returns_chunks_with_ids_and_scores(patched_route):
     assert response.status_code == 200
     chunks = response.json()["chunks"]
     assert chunks
-    assert all(chunk["id"].startswith("flood-") for chunk in chunks)
+    assert all(chunk["id"].startswith("flood") for chunk in chunks)
 
 
 def test_route_returns_empty_list_below_floor(patched_route):

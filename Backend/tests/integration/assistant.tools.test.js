@@ -10,7 +10,6 @@ const registry = createToolRegistry(ASSISTANT_TOOLS);
 let ngoA;
 let adminA;
 let ngoB;
-let adminB;
 let acceptedByA;
 let offeredToA;
 let offeredToB;
@@ -26,7 +25,7 @@ async function run(name, args, ctx = ctxFor(ngoA, adminA)) {
 
 beforeEach(async () => {
   ({ ngo: ngoA, user: adminA } = await createNgoMember("admin", { impactScore: 40, impactBadges: ["FIRST_RESPONSE"] }));
-  ({ ngo: ngoB, user: adminB } = await createNgoMember("admin", { impactScore: 999 }));
+  ({ ngo: ngoB } = await createNgoMember("admin", { impactScore: 999 }));
 
   acceptedByA = await createComplaint({
     status: "NGO_ACCEPTED",

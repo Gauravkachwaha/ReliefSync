@@ -133,21 +133,58 @@ def verify_service_key(x_service_key: Optional[str]) -> None:
 # Complaint extraction helpers
 # -----------------------------
 
+# Letters, digits and the whole Devanagari block. Python's \w does not count
+# Devanagari vowel signs (matras) or the nukta as word characters, so without
+# this "आग" would match the start of "आगे" (ahead).
+_WORD_CHAR = r"[\w\u0900-\u097F]"
+
+
+def contains_keyword(text: str, keyword: str) -> bool:
+    """True when keyword appears as a whole word, in English or Devanagari."""
+    pattern = rf"(?<!{_WORD_CHAR}){re.escape(keyword.lower())}(?!{_WORD_CHAR})"
+
+    return re.search(pattern, text.lower()) is not None
+
+
+# Hindi (Devanagari) and Hinglish (Hindi written in Latin letters) emergency terms.
+HINDI_DISASTER_TERMS = ["आग", "aag", "बाढ़", "baadh", "भूकंप", "तूफान", "toofan"]
+
+HINDI_CRITICAL_TERMS = [
+    "आग",
+    "aag",
+    "aag lagi",
+    "फंसे",
+    "फंसा",
+    "फंसी",
+    "फंस",
+    "खून",
+    "khoon",
+    "बचाओ",
+    "bachao",
+]
+
+HINDI_MEDICAL_TERMS = ["खून", "घायल", "अस्पताल", "एम्बुलेंस", "ambulance"]
+
+
 def detect_category(text: str) -> str:
     text = text.lower()
 
     disaster_keywords = [
         "flood",
+        "floods",
         "earthquake",
         "fire",
+        "fires",
         "cyclone",
         "landslide",
         "disaster",
         "storm",
+        "storms",
         "trapped",
+        *HINDI_DISASTER_TERMS,
     ]
 
-    if any(keyword in text for keyword in disaster_keywords):
+    if any(contains_keyword(text, keyword) for keyword in disaster_keywords):
         return "DISASTER_RELIEF"
 
     category_keywords = {
@@ -161,6 +198,7 @@ def detect_category(text: str) -> str:
             "bleeding",
             "ambulance",
             "health",
+            *HINDI_MEDICAL_TERMS,
         ],
         "FOOD_RELIEF": [
             "food",
@@ -202,7 +240,7 @@ def detect_category(text: str) -> str:
     }
 
     for category, keywords in category_keywords.items():
-        if any(keyword in text for keyword in keywords):
+        if any(contains_keyword(text, keyword) for keyword in keywords):
             return category
 
     return "GENERAL_SUPPORT"
@@ -221,6 +259,7 @@ def detect_severity(text: str, category: str) -> str:
         "emergency",
         "immediately",
         "urgent",
+        *HINDI_CRITICAL_TERMS,
     ]
 
     high_keywords = [
@@ -234,13 +273,13 @@ def detect_severity(text: str, category: str) -> str:
         "unsafe",
     ]
 
-    if any(keyword in text for keyword in critical_keywords):
+    if any(contains_keyword(text, keyword) for keyword in critical_keywords):
         return "CRITICAL"
 
     if category in ["MEDICAL_SUPPORT", "DISASTER_RELIEF"]:
         return "HIGH"
 
-    if any(keyword in text for keyword in high_keywords):
+    if any(contains_keyword(text, keyword) for keyword in high_keywords):
         return "HIGH"
 
     return "MEDIUM"
@@ -358,6 +397,7 @@ def calculate_priority(
         "active fire",
         "severe injury",
         "immediate danger",
+        *HINDI_CRITICAL_TERMS,
     ]
 
     high_keywords = [
@@ -377,7 +417,7 @@ def calculate_priority(
     if severity in ["critical", "very high"]:
         return "critical", "AI extraction marked this complaint as critical."
 
-    if any(keyword in text for keyword in critical_keywords):
+    if any(contains_keyword(text, keyword) for keyword in critical_keywords):
         return "critical", "The report contains immediate life-risk indicators."
 
     if required_people >= 100:
@@ -386,7 +426,7 @@ def calculate_priority(
     if severity == "high":
         return "high", "AI extraction marked this complaint as high severity."
 
-    if any(keyword in text for keyword in high_keywords):
+    if any(contains_keyword(text, keyword) for keyword in high_keywords):
         return "high", "The report contains urgent disaster or vulnerability indicators."
 
     if required_people >= 20:

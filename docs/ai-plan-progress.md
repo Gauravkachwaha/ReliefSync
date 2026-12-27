@@ -20,7 +20,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 3 | LLMOps | ✅ (3.1–3.5 done; Backend 63 files, 509 of 509; Frontend 9 files, 75 of 75, build ok; AI-Service 141 passed; live OpenAI not run) |
 | 4 | Human review feedback | ✅ (4.1–4.2 done; Backend 65 files, 526 of 526; Frontend 10 files, 80 of 80, build ok) |
 | 5 | Drift monitoring | ✅ (5.1–5.3 done; Backend 70 files, 555 of 555; Frontend 10 files, 82 of 82, build ok; job not run against a live worker) |
-| 6 | Agent platform | ⏳ |
+| 6 | Agent platform | ✅ (6.1–6.8 done; Backend 77 files, 600 of 600; Frontend 11 files, 84 of 84, build ok; AI-Service 165 passed, ruff clean; no live OpenAI calls) |
 | 7 | Escalation triage agent | ⏳ |
 | 8 | Citizen clarification agent | ⏳ |
 | 9 | NGO ops assistant | ⏳ |
@@ -65,6 +65,15 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 5.1 | `ModelHealthSnapshot` per UTC day: distributions, confidence, disagreement, fallback, correction rate, PSI | ✅ | `5173440` | 13 tests (pure metrics, snapshot, idempotency) |
 | 5.2 | Daily BullMQ check; super-admin alert on breach; env-driven thresholds and minimum samples | ⚠️ | `944a5f3` | 25 tests across 5.1 and 5.2. Worker branch and scheduler are not run against Redis here |
 | 5.3 | Drift table on AI Quality (`GET /api/super-admin/model-health` added with it) | ✅ | `1a508ba` (backend), `7ff2307` (frontend) | 3 endpoint tests; 9 page tests including breach marking and too-few-samples |
+| 6.1 | Agent run logs hold no complaint text (length and hash only) | ✅ | `347c325` | 2 of 2 privacy reproduction tests (failed before the fix); pipeline test passes |
+| 6.2 | `POST /internal/agent/step`: stateless step, server-built prompt, PII redaction, `<untrusted>` wrapping, strict final schema | ✅ | `d824dee` | 43 endpoint and auth tests with a patched OpenAI client |
+| 6.2b | Step contract accepts tool-call turns (`tool_call_id`, assistant `tool_calls`); malformed turns get 422 | ✅ | `13dbcee` | Endpoint tests (49 with auth); without this the OpenAI tool loop could not be replayed |
+| 6.3 | `getAgentConfig()`: off by default, triage needs its own flag, capped budgets | ✅ | `6c2165b` | 4 of 4 config unit tests |
+| 6.4 | `AgentRun` trace fields (kind, steps, usage, stopReason, guardrail events, 90-day TTL) | ✅ | `108752a` | 4 trace tests; legacy AgentRun and pagination tests still pass |
+| 6.5 | Read-only tool registry; tenancy from ctx; redacted, bounded results; JS PII port | ✅ | `420bd29` | 14 unit tests (registry, serializer, PII parity) |
+| 6.6 | Guarded runner (bounded loop, stop reasons) and triage safety checks; `aiService.agentStep`; scripted fake client | ✅ | `c878419` | 13 runner unit tests, lint clean |
+| 6.7 | `AgentProposal` with conditional approval, one pending per escalation, re-check of VERIFIED targets | ✅ | `d80e3cb` | 8 integration tests, including a concurrent double-approve (one 200, one 409) |
+| 6.8 | LLM traces on the audit logs page | ✅ | `7c22406` | 2 page tests (LLM and rule rows) |
 
 ### Step 0.1 details
 
@@ -173,4 +182,12 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
   - Each run reads at most `MODEL_HEALTH_SAMPLE_CAP` (default 5000) scored complaints. The snapshot records `sampleCapped` when that limit is hit.
   - PSI is measured against the previous stored window, not the same window last week.
   - The daily check and the alert were not run through a live Redis or worker in this environment. Their tests call the service directly.
-- Phases 6–12 remain. They include the agent platform, the agents, the red-team evals and the write-up, and are not started.
+- **Phase 6 scope notes:**
+  - Nothing runs an agent yet. No code path creates an `AgentRun` of kind `LLM_AGENT` or an `AgentProposal`. The escalation trigger, its approval endpoints and its UI arrive with Phase 7. Until then the agent platform is tested but unused, and it is off by default (`AGENTS_ENABLED=false`).
+  - Approval only records the decision. Action handlers that run after approval are a Phase 7 deliverable, so an approved proposal changes nothing yet.
+  - The triage agent has two read-only tools: `get_escalation_case` and `list_verified_ngos` (super admin only, up to 20 names). An NGO or volunteer tool role is not defined yet.
+  - Routing proposals are checked against the NGO's status at proposal time and again at approval time. Severity changes and spam decisions are outside the triage schema, so the model cannot propose them.
+  - The `AgentRun` TTL index applies to existing rows as well. Legacy agent logs now expire 90 days after they were created.
+  - CI uses the scripted agent client only. No live OpenAI call has been made, and no agent cost or quality figure has been published.
+  - The AI-service step endpoint is stateless. The Backend loop has no live run against the AI service in this environment, so the HTTP path is covered by mocked `aiService` tests, not by an end-to-end run.
+- Phases 7–12 remain. They include the escalation triage agent, the citizen clarification agent, the NGO ops assistant, the situation report agent, the red-team evals and the write-up, and are not started.

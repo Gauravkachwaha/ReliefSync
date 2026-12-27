@@ -246,3 +246,25 @@ def test_rejects_malformed_turn_shapes_with_422(client, auth_headers, agents_on,
     )
 
     assert response.status_code == 422
+
+
+def test_clarification_agent_is_accepted_and_versioned(client, auth_headers, agents_on, monkeypatch):
+    import json
+
+    stub_model(
+        monkeypatch,
+        fake_message(content=json.dumps({"language": "en", "questions": ["Where are you?"]})),
+    )
+
+    response = client.post(
+        "/internal/agent/step",
+        json={
+            "agent": "clarification",
+            "messages": [{"role": "user", "content": "We need food"}],
+            "tools": [],
+        },
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["meta"]["promptVersion"] == "clarification-v1"

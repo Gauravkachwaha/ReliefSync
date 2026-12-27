@@ -70,7 +70,7 @@ class AgentTool(BaseModel):
 
 
 class AgentStepRequest(BaseModel):
-    agent: Literal["escalation_triage"]
+    agent: Literal["escalation_triage", "clarification"]
     messages: list[AgentMessage] = Field(min_length=1, max_length=MAX_MESSAGES)
     tools: list[AgentTool] = Field(default_factory=list, max_length=MAX_TOOLS)
 

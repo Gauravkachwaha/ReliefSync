@@ -10,6 +10,16 @@ import semanticDuplicateService from "./semanticDuplicateService.js";
 import fingerprintClaimService from "./fingerprintClaimService.js";
 import aiService from "./aiService.js";
 import ngoImpactService from "./ngoImpactService.js";
+
+// Agent run logs keep the size and a short hash of the complaint text, never the text itself.
+// Citizens write personal details into complaints, and these logs are read by admins.
+const describeComplaintText = (text) => {
+  const value = String(text ?? "");
+  return {
+    textLength: value.length,
+    textSha256Prefix: crypto.createHash("sha256").update(value, "utf8").digest("hex").slice(0, 16),
+  };
+};
 import ngoRedispatchService from "./ngoRedispatchService.js";
 import agentLogService from "./agentLogService.js";
 import Complaint from "../models/Complaint.js";
@@ -407,7 +417,7 @@ class ComplaintService {
         toolCalls: [
           {
             toolName: "extractComplaintData",
-            args: { text: updatedComplaint.originalText, locationHint: updatedComplaint.locationHint },
+            args: { ...describeComplaintText(updatedComplaint.originalText), locationHint: updatedComplaint.locationHint },
             result: {
               category: updatedComplaint.category,
               severity: updatedComplaint.severity,
@@ -429,7 +439,7 @@ class ComplaintService {
             {
               toolName: "requestMissingDetails",
               args: {
-                text: updatedComplaint.originalText,
+                ...describeComplaintText(updatedComplaint.originalText),
                 locationHint: updatedComplaint.locationHint,
                 needsClarification: true
               },

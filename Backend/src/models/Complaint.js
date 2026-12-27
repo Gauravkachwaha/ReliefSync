@@ -412,6 +412,12 @@ const complaintSchema = new mongoose.Schema(
       default: "SUBMITTED",
       index: true,
     },
+    clarificationCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
     feedback: {
       rating: {
         type: Number,

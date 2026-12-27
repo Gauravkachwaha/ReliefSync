@@ -62,6 +62,47 @@ class ComplaintRepository {
     });
   }
 
+  // Moves a case out of NEEDS_CLARIFICATION into PROCESSING and counts the
+  // round, in one conditional write. Returns null when another request already
+  // claimed the case or the round cap is reached.
+  async claimForClarification(id, maxRounds, fields) {
+    return await Complaint.findOneAndUpdate(
+      {
+        _id: id,
+        status: "NEEDS_CLARIFICATION",
+        clarificationCount: { $lt: maxRounds },
+      },
+      {
+        $set: { ...fields, status: "PROCESSING" },
+        $inc: { clarificationCount: 1 },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    );
+  }
+
+  async moveExhaustedClarificationToReview(id, maxRounds) {
+    return await Complaint.findOneAndUpdate(
+      {
+        _id: id,
+        status: "NEEDS_CLARIFICATION",
+        clarificationCount: { $gte: maxRounds },
+      },
+      { $set: { status: "REVIEW_REQUIRED" } },
+      { returnDocument: "after" },
+    );
+  }
+
+  async finishProcessing(id, status) {
+    return await Complaint.findOneAndUpdate(
+      { _id: id, status: "PROCESSING" },
+      { $set: { status } },
+      { returnDocument: "after" },
+    );
+  }
+
   async countActiveAcceptedCasesByNgoId(ngoId) {
     return await Complaint.countDocuments({
       acceptedNgoId: ngoId,

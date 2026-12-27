@@ -1,3 +1,4 @@
+import { getClarificationConfig } from "../config/clarificationConfig.js";
 import { getLocationConfig } from "../config/locationConfig.js";
 import { isValidLatLng, toPoint } from "../utils/geo.js";
 import crypto from "crypto";
@@ -753,6 +754,16 @@ class ComplaintService {
       trackingToken,
     );
 
+    if (complaint.status === "PROCESSING") {
+      const error = new Error(
+        "This complaint is already being clarified",
+      );
+
+      error.status = 409;
+
+      throw error;
+    }
+
     if (complaint.status !== "NEEDS_CLARIFICATION") {
       const error = new Error(
         "This complaint is not currently awaiting clarification",
@@ -762,6 +773,8 @@ class ComplaintService {
 
       throw error;
     }
+
+    const { maxRounds } = getClarificationConfig();
 
     const cleanAdditionalText = additionalText.trim();
 
@@ -793,8 +806,12 @@ class ComplaintService {
           ? "REVIEW_REQUIRED"
           : "SUBMITTED";
 
-    const updatedComplaint = await complaintRepository.updateById(
+    // Claiming is the only write that may start processing. A concurrent answer
+    // loses the conditional update and gets 409; an answer past the round cap
+    // goes to review without running the pipeline.
+    const claimedComplaint = await complaintRepository.claimForClarification(
       complaint._id,
+      maxRounds,
       {
         originalText: mergedText,
         locationHint: cleanLocationHint,
@@ -810,23 +827,52 @@ class ComplaintService {
         semanticDuplicateOfComplaintId: duplicateResult.semanticDuplicateOfComplaintId,
         semanticDuplicateScore: duplicateResult.semanticDuplicateScore,
         semanticDuplicateCheckedAt: duplicateResult.semanticDuplicateCheckedAt,
-
-        status: nextStatus,
       },
     );
 
-    if (nextStatus !== "SUBMITTED") {
+    if (!claimedComplaint) {
+      const reviewComplaint =
+        await complaintRepository.moveExhaustedClarificationToReview(
+          complaint._id,
+          maxRounds,
+        );
+
+      if (!reviewComplaint) {
+        const error = new Error(
+          "This complaint is already being clarified",
+        );
+
+        error.status = 409;
+
+        throw error;
+      }
+
       return {
-        complaintId: updatedComplaint.complaintId,
-        status: updatedComplaint.status,
+        complaintId: reviewComplaint.complaintId,
+        status: reviewComplaint.status,
         needsClarification: false,
         clarificationQuestions: [],
-        message: this.getPublicMessage(updatedComplaint.status),
+        message: this.getPublicMessage(reviewComplaint.status),
+      };
+    }
+
+    if (nextStatus !== "SUBMITTED") {
+      const finishedComplaint = await complaintRepository.finishProcessing(
+        complaint._id,
+        nextStatus,
+      );
+
+      return {
+        complaintId: finishedComplaint.complaintId,
+        status: finishedComplaint.status,
+        needsClarification: false,
+        clarificationQuestions: [],
+        message: this.getPublicMessage(finishedComplaint.status),
       };
     }
 
     const processedComplaint =
-      await this.processAllowedComplaint(updatedComplaint);
+      await this.processAllowedComplaint(claimedComplaint);
 
     return {
       complaintId: processedComplaint.complaintId,

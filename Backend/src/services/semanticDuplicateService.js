@@ -34,9 +34,11 @@ class SemanticDuplicateService {
   }
 
   normalizeText(value = "") {
+    // Keep letters, digits and combining marks in every script. Devanagari vowel
+    // signs are marks (\p{M}), so dropping them would split words like "अलीगंज".
     return String(value)
       .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
       .replace(/\s+/g, " ")
       .trim();
   }
@@ -48,9 +50,11 @@ class SemanticDuplicateService {
   }
 
   getLocationTokens(locationHint) {
+    // Short words are kept for non-Latin scripts, where a place name is often
+    // two or three characters (e.g. "नगर"). Latin words still need four.
     return this.normalizeText(locationHint)
       .split(" ")
-      .filter((token) => token.length >= 4);
+      .filter((token) => token.length >= (/^\p{ASCII}+$/u.test(token) ? 4 : 2));
   }
 
   hasCompatibleLocation(firstLocation, secondLocation) {

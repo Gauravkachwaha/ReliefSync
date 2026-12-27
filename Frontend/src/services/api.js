@@ -591,6 +591,28 @@ export const api = {
       });
       return handleResponse(res);
     },
+    getAgentProposals: async (escalationId) => {
+      const res = await apiFetch(`${API_URL}/super-admin/escalations/${escalationId}/agent-proposals`, {
+        method: "GET",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
+    runAgentTriage: async (escalationId) => {
+      const res = await apiFetch(`${API_URL}/super-admin/escalations/${escalationId}/agent-proposals`, {
+        method: "POST",
+        headers: getHeaders(),
+      });
+      return handleResponse(res);
+    },
+    decideAgentProposal: async (escalationId, proposalId, decision, note) => {
+      const res = await apiFetch(`${API_URL}/super-admin/escalations/${escalationId}/agent-proposals/${proposalId}`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({ decision, note }),
+      });
+      return handleResponse(res);
+    },
     getAuditLogs: async (params) => {
       const res = await apiFetch(`${API_URL}/super-admin/audit-logs${toQuery(params)}`, {
         method: "GET",

@@ -259,6 +259,58 @@ graph TD
 
 ---
 
+## AI pipeline and agents
+
+Deterministic rules run first on every report. Models add signal and can raise severity. They never lower it, and they never make a routing decision. The agents sit beside the pipeline. Each one runs its loop in Express, calls the AI service only for the next step, and works through read-only tools that take tenancy from the server.
+
+```mermaid
+flowchart LR
+    classDef ai fill:#EAF1FA,stroke:#2F5E9E,color:#171612;
+    classDef server fill:#171612,stroke:#171612,color:#FAF9F5;
+    classDef human fill:#FDF1E2,stroke:#9A4500,color:#171612;
+
+    subgraph Pipeline["Complaint pipeline (deterministic first)"]
+        direction LR
+        Submit["Anonymous report"] --> Spam["Spam screen<br/>rules + BERT"]
+        Spam --> Dedupe["Duplicates<br/>Redis claim + e5 similarity"]
+        Dedupe --> Extract["Extraction<br/>gpt-4o-mini, rule fallback"]
+        Extract --> Classify["Classification<br/>rules + zero-shot, severity only goes up"]
+        Classify --> Route["Routing<br/>VERIFIED NGOs, in waves"]
+    end
+
+    subgraph Agents["Agents (off by default, loop in Express)"]
+        direction TB
+        Loop["Agent loop<br/>step, tool, token and time budgets"]
+        Step["AI service /internal/agent/step<br/>stateless step proxy"]
+        Tools["Read-only tools<br/>tenant context from the server"]
+        Guards["Guards<br/>grounding, tenancy, severity, verified NGOs"]
+        Loop --> Step
+        Loop --> Tools
+        Step --> Guards
+    end
+
+    Route -. NO_ELIGIBLE escalation .-> Triage["Escalation triage"]
+    Triage --> Loop
+    Clarify["Citizen clarification"] --> Loop
+    Assist["NGO ops assistant"] --> Loop
+    Sitrep["Daily situation report"] --> Loop
+
+    Guards --> Proposal["Triage proposal"]:::human
+    Proposal --> Approve{"Super admin approval"}:::human
+    Approve -->|approved| Action["Existing action paths only"]
+    Approve -->|rejected| Stop["No change"]
+    Guards --> Questions["Up to 3 questions saved<br/>status unchanged"]
+    Guards --> Answer["Cited answer to one NGO"]
+    Guards --> Report["Stored report for super admins"]
+
+    class Spam,Dedupe,Extract,Classify,Step ai;
+    class Loop,Tools,Guards server;
+```
+
+Extraction falls back to rules when the LLM is unavailable, and duplicate claims fall back to the database when Redis is down. An agent that fails, is refused by a guard or runs out of budget leaves the deterministic flow unchanged. Only triage can change routing, and only after a human approves it.
+
+---
+
 ## Complaint lifecycle
 
 Every complaint is one document moving through a strict state machine (`Complaint.status`). Nothing is inferred from side tables, so anyone can read one record and know exactly where a case stands.
@@ -450,6 +502,9 @@ Every variable is documented, with a safe placeholder, in the matching `.env.exa
 | `DASHBOARD_*` | Backend | Overdue threshold and sample limits for operations metrics |
 | `PUBLIC_SUBMIT_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | Backend | Abuse limits (raise only for load tests) |
 | `API_DOCS_ENABLED` | Backend | Serve `/api/docs` in production |
+| `AGENTS_ENABLED`, `AGENT_TRIAGE_ENABLED`, `AGENT_CLARIFICATION_ENABLED`, `AGENT_ASSISTANT_ENABLED`, `AGENT_SITREP_ENABLED` | Backend | Agent master switch and one switch per agent. All off by default |
+| `AGENT_ASSISTANT_RATE_PER_MINUTE`, `AGENT_MAX_STEPS`, `AGENT_MAX_TOOL_CALLS`, `AGENT_TIMEOUT_MS`, `AGENT_MAX_TOKENS_PER_RUN` | Backend | Per-user assistant limit and per-run budgets |
+| `SITREP_CRON` | Backend | When the daily situation report is generated (UTC, default `15 0 * * *`) |
 | `VITE_API_URL` | Frontend | API base URL when it is not `http://localhost:5000/api` |
 
 ---
@@ -465,12 +520,21 @@ cd Frontend   && npm run e2e                     # Playwright in system Chrome, 
 
 | Suite | Size | Highlights |
 | :--- | :--- | :--- |
-| Backend | 460+ tests | Refresh rotation and replay, NGO isolation, concurrent offer acceptance, duplicate submissions, redispatch idempotency, emergency-language protection, Redis and AI outages, event-stream scoping, account recovery, location ranking, SMS consent and caps |
-| AI service | 77 tests | Service-key auth, request bounds, cache fail-open, extraction fallback, readiness |
-| Frontend | 68 tests | API client refresh single-flight, route guards, accessible fields, dialogs and tables, report draft recovery, live-event reconnects |
+| Backend | 740 tests in 95 files | Scripted agent trajectories (tool order, tenancy refusals, budget stops), refresh rotation and replay, NGO isolation, concurrent offer acceptance, duplicate submissions, redispatch idempotency, emergency-language protection, Redis and AI outages, event-stream scoping, account recovery, location ranking, SMS consent and caps |
+| AI service | 178 tests | Service-key auth, request bounds, cache fail-open, extraction fallback, readiness |
+| Frontend | 101 tests | API client refresh single-flight, route guards, accessible fields, dialogs and tables, report draft recovery, live-event reconnects |
+| Agent evals | 95 synthetic scenarios | Shape and metric tests run in CI. Live runs call the AI service and need `--live` |
 | End to end | 5 flows × desktop and phone | Report then track, wrong token, NGO login, access control, keyboard and mobile navigation |
 
 GitHub Actions run lint, tests and build for each project on every pull request and push to `main`, plus dependency review, `npm audit`, `pip-audit` and a gitleaks secret scan. An OpenAPI alignment test fails the build if a mounted route is missing from the specification.
+
+## Evaluation
+
+Model quality is measured offline on synthetic datasets, and each run writes a dated report to `AI-Service/evals/reports/`. A CI gate fails if the committed baseline regresses. The rules baseline on the 150-row complaints set: CRITICAL recall 0.611 and 33 severity downgrades, up from 0.278 and 46 before the Phase 1 safety fixes. Category accuracy is 0.467, which is still low. The LLM and zero-shot systems have no measured numbers yet, because their evals call OpenAI.
+
+The agents have offline tests and scenario data only. No live agent numbers have been published.
+
+Full figures, the method and what is still weak are in the [AI case study](docs/ai-case-study.md).
 
 ---
 
@@ -518,12 +582,12 @@ The interactive reference is served at **`/api/docs`** (raw specification at `/a
 | `public/complaints` | `POST /public/complaints`, `GET /public/complaints/:id`, `POST /public/complaints/:id/clarify` | Public, rate-limited; tracking needs the private token |
 | `public/ngos` | `GET /public/ngos` | Public |
 | `auth` | `POST /auth/login`, `POST /auth/register-ngo`, `POST /auth/refresh`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email` | Public, rate-limited |
-| `ngo` | `GET /ngo/case-offers`, `PATCH /ngo/case-offers/:id/respond`, `PATCH /ngo/me` | NGO admin and coordinator |
+| `ngo` | `GET /ngo/case-offers`, `PATCH /ngo/case-offers/:id/respond`, `PATCH /ngo/me`, `POST /ngo/assistant/messages`, `GET /ngo/assistant/conversations/:id` | NGO admin and coordinator; the assistant is limited per user and scoped to the NGO |
 | `volunteers` | `GET /volunteers`, `PATCH /volunteers/me/availability`, `PATCH /volunteers/me/notification-preferences` | NGO staff and volunteers |
 | `volunteer-offers`, `volunteer-assignments` | `PATCH /volunteer-offers/:id/respond`, `PATCH /volunteer-assignments/:id/progress` | Volunteers |
 | `needs`, `matching`, `assignments`, `reports` | `GET /matching/needs/:id/recommendations`, `PUT /assignments/:id/status`, `POST /reports/text` | NGO staff |
 | `dashboard` | `GET /dashboard/overview`, `GET /dashboard/operations` | NGO staff, own NGO only |
-| `super-admin` | `GET /super-admin/ngos`, `GET /super-admin/spam-queue`, `GET /super-admin/escalations`, `GET /super-admin/operations`, `GET /super-admin/system-health` | Super admin |
+| `super-admin` | `GET /super-admin/ngos`, `GET /super-admin/spam-queue`, `GET /super-admin/escalations`, `GET /super-admin/operations`, `GET /super-admin/system-health`, `GET /super-admin/sitreps`, `POST /super-admin/sitreps` | Super admin |
 | `events` | `GET /events/stream` | Any signed-in user, scoped to their own NGO, volunteer record or the platform |
 | `health` | `GET /health/live`, `GET /health/ready` | Public |
 

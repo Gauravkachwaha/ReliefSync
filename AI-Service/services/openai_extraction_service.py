@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from typing import Any, Optional
 
-from services.openai_client_service import openai_client_service
+from services.openai_client_service import LlmUsage, openai_client_service
 from services.pii_redaction import redact_pii
 from services.prompt_safety import DATA_ONLY_RULE, wrap_complaint_text
 
@@ -180,18 +180,18 @@ class OpenAiExtractionService:
         self,
         text: str,
         location_hint: Optional[str],
-    ) -> dict[str, Any]:
+    ) -> tuple[dict[str, Any], LlmUsage]:
         if not self.enabled:
             raise RuntimeError("OpenAI extraction is disabled")
 
-        raw, _usage = openai_client_service.complete_json(
+        raw, usage = openai_client_service.complete_json(
             system_prompt=SYSTEM_PROMPT,
             user_prompt=self.build_user_prompt(text, location_hint),
             schema_name="complaint_extraction",
             schema=EXTRACTION_SCHEMA,
         )
 
-        return self.sanitize(raw, location_hint)
+        return self.sanitize(raw, location_hint), usage
 
 
 openai_extraction_service = OpenAiExtractionService()

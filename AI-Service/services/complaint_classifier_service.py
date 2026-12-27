@@ -8,7 +8,8 @@ from typing import Any
 from transformers import pipeline
 
 from services.cache_service import cache_service
-from services.openai_client_service import openai_client_service
+from services.llm_meta import build_meta, fallback_reason_for
+from services.openai_client_service import LlmUsage, openai_client_service
 from services.pii_redaction import redact_pii
 from services.prompt_safety import DATA_ONLY_RULE, wrap_complaint_text
 
@@ -333,7 +334,7 @@ class ComplaintClassifierService:
             ),
         }
 
-    def classify_with_openai(self, clean_text: str) -> dict[str, Any]:
+    def classify_with_openai(self, clean_text: str) -> tuple[dict[str, Any], LlmUsage]:
         if not self.openai_enabled:
             raise RuntimeError("OpenAI classifier is disabled")
 
@@ -357,7 +358,7 @@ class ComplaintClassifierService:
             " " + DATA_ONLY_RULE
         )
 
-        raw, _usage = openai_client_service.complete_json(
+        raw, usage = openai_client_service.complete_json(
             system_prompt=system_prompt,
             user_prompt=wrap_complaint_text(redact_pii(clean_text)),
             schema_name="complaint_classification",
@@ -381,7 +382,7 @@ class ComplaintClassifierService:
             "category": category_result,
             "severity": severity_result,
             "shadowMode": True,
-        }
+        }, usage
 
     def classify_with_local_model(self, clean_text: str) -> dict[str, Any]:
         self.ensure_loaded()
@@ -426,16 +427,30 @@ class ComplaintClassifierService:
             return {
                 **cached_result,
                 "cacheHit": True,
+                "meta": build_meta(
+                    prompt_version=None,
+                    model=cached_result["modelName"],
+                    usage=LlmUsage(
+                        model=cached_result["modelName"],
+                        input_tokens=0,
+                        output_tokens=0,
+                        latency_ms=0,
+                    ),
+                ),
             }
 
+        usage = None
+        fallback_reason = None
+
         try:
-            result = self.classify_with_openai(clean_text)
+            result, usage = self.classify_with_openai(clean_text)
         except Exception as error:
             print(
                 "⚠️ OpenAI classification unavailable, falling back to "
                 f"local zero-shot model: {error}"
             )
 
+            fallback_reason = fallback_reason_for(error)
             result = self.classify_with_local_model(clean_text)
 
         cache_was_saved = cache_service.set_json(
@@ -450,9 +465,18 @@ class ComplaintClassifierService:
                 "💾 Complaint-classifier result saved to Redis cache"
             )
 
+        # The local model has no prompt, so promptVersion stays null after a fallback.
+        meta = build_meta(
+            prompt_version=PROMPT_VERSION if usage is not None else None,
+            model=result["modelName"],
+            usage=usage,
+            fallback_reason=fallback_reason,
+        )
+
         return {
             **result,
             "cacheHit": False,
+            "meta": meta,
         }
 
 

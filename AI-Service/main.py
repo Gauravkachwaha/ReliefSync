@@ -19,6 +19,8 @@ from routes.complaint_classifier import (
 from routes.cache import router as cache_router
 from services.cache_service import cache_service
 from services.logging_setup import request_logging_middleware
+from services.llm_meta import build_meta, fallback_reason_for
+from services.openai_extraction_service import PROMPT_VERSION as EXTRACTION_PROMPT_VERSION
 from services.openai_extraction_service import openai_extraction_service
 from services.openai_client_service import openai_client_service
 from services.spam_model_service import spam_model_service
@@ -624,8 +626,13 @@ def extract_complaint(
 ):
     verify_service_key(x_service_key)
 
+    llm_attempted = False
+    usage = None
+    fallback_reason = None
+
     try:
-        extracted = openai_extraction_service.extract(
+        llm_attempted = True
+        extracted, usage = openai_extraction_service.extract(
             text=payload.text,
             location_hint=payload.location_hint,
         )
@@ -638,14 +645,28 @@ def extract_complaint(
             f"extraction: {error}"
         )
 
+        fallback_reason = fallback_reason_for(error)
         result = build_rule_based_extraction(
             text=payload.text,
             location_hint=payload.location_hint,
         )
 
+    # Only an attempted LLM call has a prompt version; the rule-based path has none.
+    meta = (
+        build_meta(
+            prompt_version=EXTRACTION_PROMPT_VERSION,
+            model=openai_client_service.model_name,
+            usage=usage,
+            fallback_reason=fallback_reason,
+        )
+        if llm_attempted
+        else build_meta(prompt_version=None, model="rule_based_mvp")
+    )
+
     return {
         "success": True,
         "data": result,
+        "meta": meta,
     }
 
 

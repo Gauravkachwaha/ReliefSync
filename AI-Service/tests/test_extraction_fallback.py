@@ -1,4 +1,7 @@
 import main
+from services.openai_client_service import LlmUsage
+
+USAGE = LlmUsage(model="gpt-4o-mini", input_tokens=120, output_tokens=40, latency_ms=350)
 
 BODY = {
     "text": "Heavy flood, around 20 people are trapped on the roof near Gomti Nagar bridge",
@@ -26,7 +29,7 @@ def extract(client, auth_headers):
 
 
 def test_uses_the_llm_result_when_available(client, auth_headers, monkeypatch):
-    monkeypatch.setattr(main.openai_extraction_service, "extract", lambda **_: LLM_RESULT)
+    monkeypatch.setattr(main.openai_extraction_service, "extract", lambda **_: (LLM_RESULT, USAGE))
 
     data = extract(client, auth_headers)
 
@@ -48,7 +51,7 @@ def test_falls_back_to_rules_when_the_llm_call_fails(client, auth_headers, monke
 
 
 def test_falls_back_to_rules_when_the_llm_returns_an_invalid_shape(client, auth_headers, monkeypatch):
-    monkeypatch.setattr(main.openai_extraction_service, "extract", lambda **_: {"category": "x"})
+    monkeypatch.setattr(main.openai_extraction_service, "extract", lambda **_: ({"category": "x"}, USAGE))
 
     assert extract(client, auth_headers)["processing_mode"] == "rule_based_mvp"
 

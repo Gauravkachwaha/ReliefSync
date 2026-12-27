@@ -18,30 +18,7 @@
 
 </div>
 
----
 
-## Contents
-
-- [Why ReliefSync AI](#why-reliefsync-ai)
-- [Product tour](#product-tour)
-- [Key features](#key-features)
-- [Architecture](#architecture)
-- [AI pipeline and agents](#ai-pipeline-and-agents)
-- [Complaint lifecycle](#complaint-lifecycle)
-- [Safety, privacy and security](#safety-privacy-and-security)
-- [Tech stack](#tech-stack)
-- [Design system](#design-system)
-- [Repository structure](#repository-structure)
-- [Getting started](#getting-started)
-- [Configuration](#configuration)
-- [Testing and quality](#testing-and-quality)
-- [Operations](#operations)
-- [Deployment](#deployment)
-- [API overview](#api-overview)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-
----
 
 ## Why ReliefSync AI
 

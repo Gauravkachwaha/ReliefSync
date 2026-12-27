@@ -19,7 +19,7 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 2 | Evaluation harness and CI gate | ✅ (2.1–2.5 done; AI-Service suite 123 of 123; llm and zeroshot not run, need --live) |
 | 3 | LLMOps | ✅ (3.1–3.5 done; Backend 63 files, 509 of 509; Frontend 9 files, 75 of 75, build ok; AI-Service 141 passed; live OpenAI not run) |
 | 4 | Human review feedback | ✅ (4.1–4.2 done; Backend 65 files, 526 of 526; Frontend 10 files, 80 of 80, build ok) |
-| 5 | Drift monitoring | ⏳ |
+| 5 | Drift monitoring | ✅ (5.1–5.3 done; Backend 70 files, 555 of 555; Frontend 10 files, 82 of 82, build ok; job not run against a live worker) |
 | 6 | Agent platform | ⏳ |
 | 7 | Escalation triage agent | ⏳ |
 | 8 | Citizen clarification agent | ⏳ |
@@ -62,6 +62,9 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
 | 3 fix | `AiCallLog` model reused when its module reloads (surfaced by phase-end run) | ✅ | `c645fb0` | requestIdPropagation test passes again |
 | 4.1 | `LabelEvent` written for each spam decision, with rule and shadow-model predictions | ⚠️ | `31cf04b` | Targeted and phase-end; committed together with 4.2 (same service file) |
 | 4.2 | `PATCH /api/super-admin/complaints/:id/classification`; reason on severity drop; labels; conditional update (409) | ✅ | `31cf04b` (backend), `4b917f7` (frontend) | Backend integration 13 tests, unit 4 tests; frontend 5 tests |
+| 5.1 | `ModelHealthSnapshot` per UTC day: distributions, confidence, disagreement, fallback, correction rate, PSI | ✅ | `5173440` | 13 tests (pure metrics, snapshot, idempotency) |
+| 5.2 | Daily BullMQ check; super-admin alert on breach; env-driven thresholds and minimum samples | ⚠️ | `944a5f3` | 25 tests across 5.1 and 5.2. Worker branch and scheduler are not run against Redis here |
+| 5.3 | Drift table on AI Quality (`GET /api/super-admin/model-health` added with it) | ✅ | `1a508ba` (backend), `7ff2307` (frontend) | 3 endpoint tests; 9 page tests including breach marking and too-few-samples |
 
 ### Step 0.1 details
 
@@ -163,4 +166,11 @@ Status legend: ✅ done · 🔄 in progress · ⏳ pending · ⚠️ done with c
   - Changing category or severity does **not** re-route the complaint or touch existing NGO offers. Routing after a correction is a decision for a later step.
   - `LabelEvent.predicted.ml` is the shadow classifier's label. `predicted.mlModel` says which model produced it.
   - A failed spam label write is logged, not returned as an error, because the reviewer's decision has already been applied.
-- Phases 5–12 remain. They include drift monitoring, the agent platform and the agents, and are not started.
+- **Phase 5 scope notes:**
+  - The rule side of the disagreement figure is the extraction label (rule-based, or the LLM when OpenAI answered). The plan asked for rules, LLM and zero-shot to be compared separately. Only one shadow prediction is stored, so the LLM and zero-shot figures are not split out.
+  - The plan's agent failure rate and `stopReason` mix are not included. They read `AgentRun`, which Phase 6 creates.
+  - `correctionRate` is corrections made in the window divided by complaints scored in the window. The two counts are not from the same set of complaints, so it is an approximation.
+  - Each run reads at most `MODEL_HEALTH_SAMPLE_CAP` (default 5000) scored complaints. The snapshot records `sampleCapped` when that limit is hit.
+  - PSI is measured against the previous stored window, not the same window last week.
+  - The daily check and the alert were not run through a live Redis or worker in this environment. Their tests call the service directly.
+- Phases 6–12 remain. They include the agent platform, the agents, the red-team evals and the write-up, and are not started.

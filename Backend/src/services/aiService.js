@@ -285,6 +285,20 @@ class AiService {
     }
   }
 
+  // Guideline retrieval for the triage agent's searchGuidelines tool. Returns { chunks }.
+  async retrieveGuidelines({ query, topK }) {
+    try {
+      const response = await aiClient.post("/internal/rag/retrieve", {
+        query,
+        top_k: topK,
+      });
+
+      return response.data;
+    } catch (error) {
+      throw this.getServiceError(error, "retrieve guidelines");
+    }
+  }
+
   // One stateless model turn for an agent. The loop and tool execution stay in Express.
   async agentStep({ agent, messages, tools }) {
     try {

@@ -29,6 +29,15 @@ class ComplaintRepository {
     }).sort({ createdAt: -1 });
   }
 
+  // Resolved cases in one category, for "how was this handled before". No citizen text.
+  async findResolvedByCategory(category, limit) {
+    return await Complaint.find({ category, status: "RESOLVED" })
+      .select("_id category severity status updatedAt")
+      .sort({ updatedAt: -1 })
+      .limit(limit)
+      .lean();
+  }
+
   async findRecentSemanticCandidates(sinceDate, maxCandidates = 150) {
     return await Complaint.find({
       createdAt: { $gte: sinceDate },

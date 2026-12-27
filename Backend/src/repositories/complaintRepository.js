@@ -121,6 +121,15 @@ class ComplaintRepository {
     );
   }
 
+  // Stores the agent's questions only while the same clarification round is still open.
+  async saveClarificationQuestions({ id, round, questions, language }) {
+    return await Complaint.findOneAndUpdate(
+      { _id: id, status: "NEEDS_CLARIFICATION", clarificationCount: round },
+      { $set: { clarificationQuestions: questions, clarificationLanguage: language } },
+      { returnDocument: "after", runValidators: true },
+    );
+  }
+
   // Citizen feedback is accepted once: the write only matches a resolved
   // complaint that has no rating yet.
   async recordFeedbackOnce(id, feedback) {

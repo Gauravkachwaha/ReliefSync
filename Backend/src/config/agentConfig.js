@@ -25,6 +25,7 @@ export function getAgentConfig() {
   return {
     enabled,
     triageEnabled: enabled && getFlagEnv("AGENT_TRIAGE_ENABLED", false),
+    clarificationEnabled: enabled && getFlagEnv("AGENT_CLARIFICATION_ENABLED", false),
 
     // Each step is one model call. Steps and tool calls are bounded per run.
     maxSteps: getPositiveIntegerEnv("AGENT_MAX_STEPS", 6, 10),

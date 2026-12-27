@@ -16,6 +16,7 @@ export async function runAgent({
   registry,
   stepClient,
   verifyNgo,
+  validateFinal = validateTriageProposal,
   now = Date.now,
 }) {
   const startedAt = now();
@@ -68,7 +69,7 @@ export async function runAgent({
     }
 
     if (step.type === "final") {
-      const verdict = await validateTriageProposal(step.final, {
+      const verdict = await validateFinal(step.final, {
         verifyNgo,
         groundedIds,
         currentSeverity: ctx.currentSeverity ?? null,

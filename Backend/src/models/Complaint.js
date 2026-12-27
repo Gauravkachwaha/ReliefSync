@@ -435,6 +435,18 @@ const complaintSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
+    // Written by the clarification agent for the current round. Advisory text only:
+    // the agent never changes status.
+    clarificationQuestions: {
+      type: [{ type: String, maxlength: 200 }],
+      validate: [(value) => value.length <= 3, "At most three clarification questions"],
+      default: [],
+    },
+    clarificationLanguage: {
+      type: String,
+      enum: ["en", "hi", "hinglish", null],
+      default: null,
+    },
 
     feedback: {
       rating: {

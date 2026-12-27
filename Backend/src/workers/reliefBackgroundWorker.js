@@ -25,6 +25,7 @@ import { withJobLogging } from "../utils/jobLogging.js";
 import { createWorkerShutdown } from "../utils/gracefulShutdown.js";
 import eventBus from "../services/eventBus.js";
 import { runEscalationTriage } from "../agents/escalationTriageAgent.js";
+import { runClarificationAgent } from "../agents/clarificationAgent.js";
 
 let worker = null;
 let workerConnection = null;
@@ -90,6 +91,13 @@ async function processBackgroundJob(job) {
 
   if (job.name === "escalation.triage") {
     return await runEscalationTriage({ escalationId: job.data.escalationId });
+  }
+
+  if (job.name === "clarification.generate") {
+    return await runClarificationAgent({
+      complaintId: job.data.complaintId,
+      round: job.data.round,
+    });
   }
 
   throw new Error(`Unsupported background job type: ${job.name}`);

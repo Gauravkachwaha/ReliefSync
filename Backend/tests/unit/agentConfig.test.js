@@ -31,6 +31,7 @@ describe("agent config", () => {
     expect(getAgentConfig()).toEqual({
       enabled: false,
       triageEnabled: false,
+      clarificationEnabled: false,
       maxSteps: 6,
       maxToolCalls: 10,
       timeoutMs: 30000,

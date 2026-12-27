@@ -1,4 +1,6 @@
+import { getAgentConfig } from "../config/agentConfig.js";
 import { getClarificationConfig } from "../config/clarificationConfig.js";
+import { enqueueClarificationAgent } from "../queues/reliefBackgroundQueue.js";
 import { getLocationConfig } from "../config/locationConfig.js";
 import { isValidLatLng, toPoint } from "../utils/geo.js";
 import crypto from "crypto";
@@ -327,6 +329,23 @@ class ComplaintService {
     return "Complaint submitted successfully. Save your private tracking link.";
   }
 
+  // The clarification agent is advisory and off by default. Queueing runs after the status is
+  // saved, and a failure is logged without changing the complaint or the citizen's response.
+  async queueClarificationIfEnabled(complaint) {
+    if (!getAgentConfig().clarificationEnabled) {
+      return;
+    }
+
+    try {
+      await enqueueClarificationAgent({
+        complaintId: complaint._id,
+        round: complaint.clarificationCount ?? 0,
+      });
+    } catch (error) {
+      logger.warn(`⚠️ Clarification agent could not be queued: ${error.message}`);
+    }
+  }
+
   async processAllowedComplaint(complaint) {
     await complaintRepository.updateById(complaint._id, {
       status: "PROCESSING",
@@ -432,6 +451,8 @@ class ComplaintService {
 
       // If clarification is needed, log Clarification Agent run
       if (nextStatus === "NEEDS_CLARIFICATION") {
+        await this.queueClarificationIfEnabled(updatedComplaint);
+
         await agentLogService.logRun({
           complaintId: updatedComplaint._id,
           agentType: "Clarification Agent",
@@ -888,6 +909,10 @@ class ComplaintService {
       {
         originalText: mergedText,
         locationHint: cleanLocationHint,
+
+        // Questions from the previous round must not show for this one.
+        clarificationQuestions: [],
+        clarificationLanguage: null,
 
         spamScore: screeningResult.finalSpamScore,
         spamDecision: screeningResult.finalSpamDecision,

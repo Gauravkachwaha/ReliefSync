@@ -82,6 +82,17 @@ export async function enqueueEscalationTriage({ escalationId, jobId = String(esc
   );
 }
 
+// One job per clarification round, so a retry of the same round is a no-op.
+export async function enqueueClarificationAgent({ complaintId, round }) {
+  const queue = getReliefBackgroundQueue();
+
+  return await queue.add(
+    "clarification.generate",
+    { complaintId: String(complaintId), round, requestedAt: new Date().toISOString() },
+    { jobId: `clarification:${String(complaintId)}:${round}` },
+  );
+}
+
 export async function enqueueNgoOfferExpirySweep({
   requestedBy = "manual",
 } = {}) {
